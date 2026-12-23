@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,6 +76,7 @@
 <span><span class="fu">rcmdcheck</span><span class="fu">::</span><span class="fu"><a href="http://r-lib.github.io/rcmdcheck/reference/rcmdcheck.html" class="external-link">rcmdcheck</a></span><span class="op">(</span>args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"--as-cran"</span>, <span class="st">"--no-manual"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Set <code>RETICULATE_PYTHON</code> to a Python with <code>earthengine-api</code>. Git Bash does not read the R environment file in Documents, and without it reticulate tries to download its own Python. Set <code>NOT_CRAN=true</code> too, or the Earth Engine tests are skipped.</p>
 <p>No test connects to Google, except <code>test-live.R</code> when it is asked for (see below). <code>tests/testthat/helper-ee.R</code> starts Earth Engine with the offline function list of its Python library, so calculations can be built and inspected (<code>ee_graph()</code>, <code>capture_export()</code>) but not run. Use this to show that a refactor leaves the calculation unchanged, at no cost.</p>
+<p><strong>Releases</strong> (only when the user asks): write the version in <code>DESCRIPTION</code> and as the first heading of <code>NEWS.md</code>, merge into <code>main</code>, wait for its checks, and push the tag <code>v&lt;version&gt;</code>. GitHub then makes the release, with the notes of that heading. Afterwards, <code>DESCRIPTION</code> goes to <code>&lt;version&gt;.9000</code> and <code>NEWS.md</code> gets the heading <code># severus (development version)</code>. Work is done in a branch and merged by pull request. If the Mac check says “not acquired by Runner”, GitHub had no machine free: run it again.</p>
 </div>
 <div class="section level2">
 <h2 id="architecture">Architecture<a class="anchor" aria-label="anchor" href="#architecture"></a></h2>

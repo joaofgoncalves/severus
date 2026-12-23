@@ -66,6 +66,6 @@ sev_job_list(config = config)
 #> 1       L2A   32755     NA     NA       NA           NA       NA 2021-04-30
 #> 2       L2A   32755     NA     NA       NA           NA       NA 2021-07-29
 #>   provisional error note             created             updated finished
-#> 1       FALSE  <NA> <NA> 2026-12-23 22:07:42 2026-12-23 22:07:42     <NA>
-#> 2       FALSE  <NA> <NA> 2026-12-23 22:07:42 2026-12-23 22:07:42     <NA>
+#> 1       FALSE  <NA> <NA> 2026-12-23 22:22:39 2026-12-23 22:22:39     <NA>
+#> 2       FALSE  <NA> <NA> 2026-12-23 22:22:39 2026-12-23 22:22:39     <NA>
 ```

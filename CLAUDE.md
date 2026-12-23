@@ -91,6 +91,15 @@ built and inspected (`ee_graph()`, `capture_export()`) but not run. Use
 this to show that a refactor leaves the calculation unchanged, at no
 cost.
 
+**Releases** (only when the user asks): write the version in
+`DESCRIPTION` and as the first heading of `NEWS.md`, merge into `main`,
+wait for its checks, and push the tag `v<version>`. GitHub then makes
+the release, with the notes of that heading. Afterwards, `DESCRIPTION`
+goes to `<version>.9000` and `NEWS.md` gets the heading
+`# severus (development version)`. Work is done in a branch and merged
+by pull request. If the Mac check says “not acquired by Runner”, GitHub
+had no machine free: run it again.
+
 ## Architecture
 
 **Settings** (`config.R`):
