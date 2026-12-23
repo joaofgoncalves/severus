@@ -2,7 +2,8 @@
 
 docs_file <- function(...){
   path <- testthat::test_path("..", "..", ...)
-  skip_if(!all(file.exists(path)), "not in the source folder")
+  # An installed package can have the README, but not the guides
+  skip_if(!all(file.exists(c(path, testthat::test_path("..", "..", "vignettes")))), "not in the source folder")
   path
 }
 
@@ -69,6 +70,11 @@ test_that("no document has private details", {
   bad <- c("me@example.org", "C:/Users/someone", paste0("4/1", strrep("a", 30)), paste0("AIza", strrep("b", 30)),
            "BEGIN PRIVATE KEY", "123456789012", "happy-river-123456")
   expect_true(all(mapply(grepl, private, bad)))
+})
+
+test_that("the package has one author", {
+  authors <- eval(parse(text = read.dcf(docs_file("DESCRIPTION"), "Authors@R")))
+  expect_equal(format(authors, include = c("given", "family")), "Joao Goncalves")
 })
 
 test_that("links and pictures of the README exist", {

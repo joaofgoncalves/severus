@@ -24,14 +24,7 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Joao Goncalves \email{joao.goncalves@cibio.up.pt}
-
-Other contributors:
-\itemize{
-  \item Duarte Velho [contributor]
-  \item Bruno Marcos [contributor]
-  \item Ana Paula Portela [contributor]
-}
+\strong{Maintainer}: Joao Goncalves \email{joao.goncalves@cibio.up.pt} (Also wrote all the code of SeverusPT, the earlier version)
 
 }
 \keyword{internal}

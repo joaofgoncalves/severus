@@ -101,7 +101,7 @@ test_that("products are listed and can be put on a map", {
   shiny::testServer(sev_app_server(config), {
     session$setInputs(page = "Products", product = sev_app_products(config)$path[1], productFire = "")
     expect_match(output$productPath$html, "SEV_")
-    expect_match(output$productMeta$html, "How it was made")
+    expect_match(output$productMeta$html, "Satellite images.*Landsat|Satellite images.*Sentinel")
     expect_match(output$productMap, "addRasterImage")
     session$setInputs(productFire = productFires()$id[2])
     expect_match(output$productMap, "addRasterImage")
@@ -364,6 +364,30 @@ test_that("the version is chosen in Setup, checked, and shown in Plan", {
   expect_equal(sev_app_versions(config)[["v04 (next)"]], "v04")
 })
 
+test_that("the file metadata is shown in groups", {
+  # Every field has a group and a text
+  fields <- unlist(lapply(SEV_APP_METADATA, names), use.names = FALSE)
+  expect_setequal(fields, sev_meta_template(sev_config())$Parameter)
+  expect_false(any(duplicated(fields)))
+
+  file <- file.path(withr::local_tempdir(), "product.tif")
+  html <- function() as.character(sev_app_metadata(file))
+  expect_match(html(), "no metadata of its own")
+  expect_match(as.character(sev_app_metadata("")), "chosen product")
+
+  meta <- sev_meta_fill(sev_meta_template(sev_config(projectName = "S\u00e3o <b>", projectWebsite = "https://example.org")),
+                        list(BaseIndexFormula = "(NIR - SWIR2) / (NIR + SWIR2)", ProductStatus = "Provisional: not ended", BurntAreaDatasetURL = "N/A"))
+  sev_meta_write(rbind(meta, data.frame(Parameter = "MyField", Value = "42")), file)
+  expect_match(html(), "S\u00e3o &lt;b&gt;")
+  expect_match(html(), 'href="https://example.org"', fixed = TRUE)
+  expect_match(html(), 'class="warn">Provisional', fixed = TRUE)
+  expect_match(html(), "<h3>Other</h3>.*MyField.*42")
+  expect_no_match(html(), "No project or contact details|N/A|<h3>Burned areas")   # empty groups are left out
+
+  writeLines("not a table", paste0(file, ".meta.csv"))
+  expect_match(html(), "could not be read")
+})
+
 test_that("project and contact details are written in Setup, for new and old products", {
   config <- app_project()
   file   <- sev_app_products(config)$path
@@ -375,7 +399,7 @@ test_that("project and contact details are written in Setup, for new and old pro
     session$elapse(3000)
     expect_no_match(output$detailsNote$html, "updateMeta")
     session$setInputs(product = file[1])
-    expect_match(output$productMeta$html, "no project or contact details")
+    expect_match(output$productMeta$html, "No project or contact details.*Go to Setup")
 
     session$setInputs(projectName = " My study ", projectWebsite = "example.org", contactEmail = "nobody")
     expect_match(output$detailsNote$html, "full address of the website.*not look like an email.*Save to use them")
@@ -552,6 +576,21 @@ test_that("a file without dates gets one for each fire, from the calendar", {
   expect_equal(saved$datasets$Drawn$file, "fires/drawn_dated.gpkg")
   expect_equal(sev_app_years(saved$datasets$Drawn, saved), data.frame(year = c(2020L, 2021L), n = c(1, 2)))
   expect_equal(names(sev_app_year_choices(sev_app_years(saved$datasets$Drawn, saved))), c("2021 (2 fires)", "2020 (1 fire)"))
+})
+
+test_that("the names in a KML file are used, and not the numbers that GDAL can add", {
+  config <- sev_config(projectDir = normalizePath(withr::local_tempdir(), winslash = "/"))
+  kml    <- file.path(withr::local_tempdir(), "earth.kml")
+  # GDAL looks at the content, so this gives the fields of its other KML reader (LIBKML)
+  id     <- function(...){
+    unlink(kml)
+    sf::st_write(shapes(id = paste0("earth.", 1:3), ...), kml, driver = "GeoJSON", quiet = TRUE)
+    sev_app_upload(kml, "earth.kml", config)$id
+  }
+  expect_equal(id(Name = c("a", "b", "c")), "Name")
+  expect_equal(id(Name = c("a", "a", "c")), "id")
+  expect_equal(id(Name = c("a", NA, "c")), "id")
+  expect_equal(id(), "id")
 })
 
 test_that("shapes without any field, and KML files, can be used", {

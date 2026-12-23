@@ -16,6 +16,12 @@
   closed. The same bar follows one fire, also after the page is loaded again.
 * `sev_app("my-folder")` opens a project, to see its jobs again after closing the app. The app says
   so when the work starts, and has a link to the exports in Earth Engine.
+* The page **Products** of `sev_app()` shows the file metadata below the map, in groups, instead of
+  one long column.
+* The app uses the names of the shapes of a KML file to identify the fires, also where GDAL adds
+  its own numbers.
+* The only author of the package is João Gonçalves, who also wrote all the code of SeverusPT, the
+  earlier version.
 * The project and contact details of the metadata (`ProjectName`, `ProjectWebsite`, `ContactEntity`,
   `ContactAddress` and `ContactEmail`) can be written in `sev_app()`. `sev_meta_update()`, or a button
   in the app, writes them in products that exist. `vignette("severus")` shows all ways to set them.

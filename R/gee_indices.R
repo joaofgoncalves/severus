@@ -1,7 +1,7 @@
 
 # Satellite spectral indices
 #
-# Authors: Joao Goncalves & Duarte Velho
+# Author: Joao Goncalves
 #
 
 ## ----------------------------------------------------------------------------------- ##

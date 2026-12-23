@@ -179,6 +179,20 @@ sev_app_css <- function() "
   .run-line { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
   .run-line .spinner-border { flex: none; color: #A63C17; }
   .gee-icon { flex: none; display: inline-flex; } .gee-icon svg { width: 1.35rem; height: 1.35rem; }
+  .meta-top { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; justify-content: space-between; }
+  .meta-top label { display: flex; gap: 0.5rem; align-items: center; font-size: 0.875rem; font-weight: 400; color: #5c5550; cursor: pointer; }
+  .meta-top input { margin: 0; }
+  @media (min-width: 768px) { .meta { columns: 2; column-gap: 2.5rem; } }
+  @media (min-width: 1200px) { .meta { columns: 3; } }
+  .meta section { break-inside: avoid; margin-bottom: 1.5rem; }
+  .meta h3 { font-size: 1rem; font-weight: 600; margin: 0; padding-bottom: 0.4rem; border-bottom: 2px solid #d8d0ca; }
+  .meta dl { margin: 0; }
+  .meta dl > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 1rem; padding: 0.35rem 0; border-bottom: 1px solid #ece6e1; font-size: 0.875rem; }
+  .meta dt { font-weight: 400; color: #5c5550; }
+  .meta dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .meta .formula, .meta .field { font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.8rem; }
+  .meta .field { display: none; font-size: 0.72rem; } .show-fields .meta .field { display: block; }
+  @media (max-width: 575px) { .meta dl > div { grid-template-columns: 1fr; } }
   .bar.thin { height: 0.5rem; margin: 0.6rem 0 0.4rem; }
   .windows .keys { font-size: 0.875rem; color: #5c5550; margin-bottom: 0.5rem; }
   .windows .key { display: inline-block; width: 0.9rem; height: 0.7rem; margin: 0 0.35rem 0 0; border-radius: 3px; }
@@ -436,7 +450,7 @@ sev_page_usage <- function(config){
 
 
 sev_page_products <- function(){
-  bslib::layout_columns(
+  shiny::tagList(bslib::layout_columns(
     col_widths = bslib::breakpoints(sm = 12, lg = c(4, 8)),
     bslib::card(
       bslib::card_header("Files"),
@@ -448,12 +462,17 @@ sev_page_products <- function(){
                  # The folder is on the computer where R is running
                  shiny::conditionalPanel("/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname)",
                                          shiny::actionButton("openFolder", "Open the folder", class = "btn-outline-secondary"))),
-      shiny::uiOutput("productPath"),
-      shiny::uiOutput("productMeta")),
+      shiny::uiOutput("productPath")),
     shiny::div(
       bslib::card(full_screen = TRUE, bslib::card_header("Map"), leaflet::leafletOutput("productMap", height = 560)),
       shiny::uiOutput("monitorPlot"))
-  )
+  ),
+  bslib::card(
+    bslib::card_header(class = "meta-top", "File metadata", shiny::tags$label(
+      shiny::tags$input(type = "checkbox", class = "form-check-input", autocomplete = "off",
+                        onclick = "this.closest('.card').classList.toggle('show-fields', this.checked)"),
+      "Show the field names used in the files")),
+    shiny::uiOutput("productMeta")))
 }
 
 
@@ -1437,18 +1456,8 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     })
 
     output$productMeta <- shiny::renderUI({
-      now$details
-      path <- paste0(input$product, ".meta.csv")
-      if(length(path) != 1 || !file.exists(path)) return(NULL)
-      m <- utils::read.csv(path, colClasses = "character", na.strings = NULL, fileEncoding = "UTF-8")
-      details <- m[[ncol(m)]][m[[1]] %in% names(SEV_META_DETAILS)]
-      m <- m[nzchar(m[[ncol(m)]]) & m[[ncol(m)]] != "N/A", ]
-      bslib::accordion(open = FALSE, bslib::accordion_panel(
-        "How it was made",
-        if(!any(nzchar(details))) shiny::p(class = "help", "The metadata has no project or contact details. Write them in Setup, under \"Project and contact details for the metadata\". ",
-                                           sev_app_go("Setup", "Go to Setup", "btn-link btn-sm p-0 align-baseline")),
-        shiny::tags$dl(lapply(seq_len(nrow(m)), function(i) shiny::tagList(
-          shiny::tags$dt(m[[1]][i]), shiny::tags$dd(m[[ncol(m)]][i]))))))
+      now$details   # after changing the project and contact details
+      sev_app_metadata(input$product %||% "")
     })
 
     output$getProduct <- shiny::downloadHandler(
@@ -1587,7 +1596,12 @@ sev_app_upload <- function(path, name, config){
   if(nrow(x) == 0) stop("The file has no shapes.")
   x <- sf::st_drop_geometry(x)
   if(startsWith(same(path), same(paste0(config$projectDir, "/")))) path <- substring(path, nchar(config$projectDir) + 2)
-  return(c(list(path = path), sev_app_fields(as.list(x))))
+  fields <- sev_app_fields(as.list(x))
+  # Some versions of GDAL add an "id" to KML files, made from the name of the file (earth.1).
+  # The names of the shapes say more, if each one has its own
+  if(grepl("[.]kml$", path, ignore.case = TRUE) && !is.null(x$Name) &&
+     all(nzchar(x$Name) & !is.na(x$Name)) && !anyDuplicated(x$Name)) fields$id <- "Name"
+  return(c(list(path = path), fields))
 }
 
 

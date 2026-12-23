@@ -45,7 +45,7 @@ sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL, config
     MIRBI   = sev_calc_mirbi,
     CSI     = sev_calc_csi,
 
-    # New indices added from Duarte Velho contributed code:
+    # Other indices:
     BAI   = sev_calc_bai,
     DBSI  = sev_calc_dbsi,
     NBR2  = sev_calc_nbr2,

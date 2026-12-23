@@ -71,7 +71,7 @@ The app needs no code. A line at the top says what the next step is, and the **?
 2. **Fires.** Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.
 3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: [Large catalogues and the quota](vignettes/catalogues.Rmd) compares their cost and time.
 4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use `sev_app("my-folder")` with the folder of the project.
-5. **Products.** See the rasters on the map, and open their folder.
+5. **Products.** See the rasters on the map, with the metadata of each file below it, and open their folder.
 
 The app and R code use the same project folder, so you can change between them.
 
@@ -200,4 +200,4 @@ What changed in each version is in [NEWS](NEWS.md). Problems and ideas are welco
 
 `severus` starts from the code of the [SeverusPT](https://severus.pt) project, which mapped burn severity in mainland Portugal with funding from the Portuguese Foundation for Science and Technology (FCT). That project was led by BIOPOLIS/CIBIO/InBIO, University of Porto, with the Polytechnic Institute of Viana do Castelo. This package is independent of it and is meant for any region.
 
-Author: João Gonçalves
+Author: João Gonçalves, who also wrote all the code of the earlier SeverusPT version.

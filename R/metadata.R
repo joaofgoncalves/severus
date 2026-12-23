@@ -96,7 +96,7 @@ sev_index_name <- function(spiAcronym, config = sev_config_get()) {
     ALB  = "Albedo",
     FVC  = "Fractional Vegetation Cover",
 
-    # Indices contributed by Duarte Velho:
+    # Other indices:
     BAI   = "Burned Area Index",
     DBSI  = "Dry Bareness Index",
     NBR2  = "Normalized Burn Ratio 2",
@@ -153,7 +153,7 @@ sev_index_formula <- function(spiAcronym, satCode, config = sev_config_get()) {
       '-1*((SWIR2 - NIR - GREEN - BLUE) / (SWIR2 + NIR + GREEN + BLUE))'
     },
 
-    # Indices contributed by Duarte Velho:
+    # Other indices:
     BAI   = "1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))",
     DBSI  = "((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED))",
     NBR2  = "(SWIR1 - SWIR2) / (SWIR1 + SWIR2)",

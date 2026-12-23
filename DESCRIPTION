@@ -4,10 +4,8 @@ Title: Burn Severity Mapping with Google Earth Engine
 Version: 1.0.0
 Authors@R: c(
     person("Joao", "Goncalves", role = c("aut", "cre"),
-           email = "joao.goncalves@cibio.up.pt"),
-    person("Duarte", "Velho", role = "ctb"),
-    person("Bruno", "Marcos", role = "ctb"),
-    person("Ana Paula", "Portela", role = "ctb"))
+           email = "joao.goncalves@cibio.up.pt",
+           comment = "Also wrote all the code of SeverusPT, the earlier version"))
 Description: Calculates burn severity rasters from satellite time series in
     'Google Earth Engine', for any set of dated burned area polygons. Each fire
     is compared with the same period of a year before it, using median
