@@ -160,6 +160,8 @@ sev_meta_to_md <- function(df) {
 #' @param filename A character string representing the name of the Markdown file.
 #' @examples
 #' sev_meta_write_md(head(iris), tempfile(fileext = ".md"))
+#' @return Nothing. The file is saved.
+#'
 #' @export
 #'
 

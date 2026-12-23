@@ -24,3 +24,15 @@ The job numbers, invisibly.
 \code{sev_job_edit()} changes the parameters of a job that has not started.
 \code{sev_job_remove()} deletes jobs from the database. Product files are kept.
 }
+\examples{
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+                     projectDir = tempfile("severus"))
+tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+                           severityIndicator = c("DELTA", "RBR"),
+                           burntAreaDataset = "MyFires", referenceYear = 2020,
+                           postFireRef = c(3, 6), config = config)
+sev_job_add(tasks, config = config)
+sev_job_edit(1, minFireSize = 50, note = "Only large fires", config = config)
+sev_job_remove(2, config = config)
+
+}

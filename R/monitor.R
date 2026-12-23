@@ -94,6 +94,9 @@ sev_monitor_fire <- function(fires, satCode, baseIndex = "NBR", indicators = "RB
   }
   if(nrow(fires) == 0) stop("There are no fires to follow.", call. = FALSE)
 
+  snow <- sev_snow_note(sf::st_bbox(sf::st_transform(fires, 4326))[c("ymin", "ymax")], satCode, modisProduct, config)
+  if(!is.null(snow)) cli::cli_alert_warning(snow)
+
   classes <- sev_check_classes(classes, indicators)
   res     <- sev_sensor_get(satCode, modisProduct, procLevel)$resolution
   files   <- table <- controls <- list()
@@ -622,6 +625,13 @@ sev_monitor_stats <- function(files, areas, classes, resolution){
 #'
 #' @return The values in the plot, invisibly.
 #'
+#' @examples
+#' \dontrun{
+#' m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 24, stats = TRUE,
+#'                       control = sev_control_ring())
+#' sev_plot_monitor(m)
+#' }
+#'
 #' @export
 #'
 
@@ -636,7 +646,7 @@ sev_plot_monitor <- function(x, layer = NULL, fire = NULL, ...){
   tab  <- tab[tab$fire_id == fire & tab$layer == layer & tab$n > 0, ]
   if(nrow(tab) == 0) stop("There are no values of ", layer, " for fire ", fire, ".", call. = FALSE)
 
-  color <- c(burned = "#B5451B", control = "#3B7A57")
+  color <- c(burned = "#B5451B", control = "#2A6FBB")
   lim   <- range(tab$p25, tab$p75, if(layer %in% c("PRE", "POST")) NULL else 0)
   if(length(unique(tab$area)) > 1) lim[2] <- lim[2] + 0.2 * diff(lim)   # room for the legend
   args  <- utils::modifyList(list(

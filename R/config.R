@@ -115,8 +115,9 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @param s2ClearScore Minimum Cloud Score+ of a clear pixel, from 0 to 1. See
 #' [sev_mask_clouds_s2cs()].
 #' @param maskDilated Also mask the pixels next to clouds in Landsat images?
-#' @param maskSnow Also mask snow? Useful in cold regions. Not available for MODIS
-#' vegetation products.
+#' @param maskSnow Also mask snow? Use it where there is snow in some of the time windows,
+#' because snow before and after a fire can hide it. The masks of VIIRS and of the MODIS
+#' vegetation products always remove snow.
 #' @param fireLoop How the fires of a batch are put together: `"iterate"`, one after
 #' another, or `"map"`, side by side. Each fire is calculated in the same way, with its
 #' own ignition date, and the results are the same. `"map"` is faster and uses less

@@ -296,3 +296,25 @@ sev_task_check <- function(task, config = sev_config_get(), fireDates = NULL,
   return(list(ok = length(problems) == 0, problems = problems, warnings = warnings,
               completeOn = completeOn))
 }
+
+
+# Snow before and after a fire looks the same and hides it, so say when it is likely and is
+# not masked. The masks of VIIRS and of the MODIS vegetation products always remove it.
+sev_snow_note <- function(latitude, satCode, modisProduct, config){
+
+  always <- satCode %in% c("VIIRS", "VNP13A1", "VJ213A1") || modisProduct %in% c("MOD13Q1", "MYD13Q1")
+  far    <- max(abs(latitude)) > SEV_SNOW_LATITUDE
+
+  if(config$maskSnow || always || !far) return(NULL)
+  sprintf(paste("Some fires are at more than %d degrees of latitude, and snow is not masked.",
+                "Snow can hide a burned area: see maskSnow in sev_config()."), SEV_SNOW_LATITUDE)
+}
+
+SEV_SNOW_LATITUDE <- 45
+
+
+# Latitude of the fires in a table with their limits
+sev_fires_latitude <- function(fireTable, crs){
+  xy <- cbind((fireTable$xmin + fireTable$xmax) / 2, (fireTable$ymin + fireTable$ymax) / 2)
+  sf::sf_project(sf::st_crs(crs), sf::st_crs(4326), xy, keep = TRUE)[, 2]
+}

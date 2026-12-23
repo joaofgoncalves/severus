@@ -11,6 +11,9 @@ sev_meta_write_json(x, outFilePath)
 
 \item{outFilePath}{The file path for the JSON output file.}
 }
+\value{
+Nothing. The file is saved.
+}
 \description{
 This function exports a data frame to a prettified JSON file.
 }

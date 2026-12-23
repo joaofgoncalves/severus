@@ -303,6 +303,12 @@ sev_area_ha <- function(x){
 #' fire. Many fires on the first day of a year or month often mean that the real date was
 #' not known.
 #'
+#' @examples
+#' square <- sf::st_buffer(sf::st_sfc(sf::st_point(c(148.5, -36.5)), crs = 4326), 1000)
+#' fires  <- sf::st_sf(day = c("2019-12-26", NA), geometry = c(square, square))
+#' fires  <- sev_fires_read(fires, dateField = "day")
+#' sev_fires_check(fires)
+#'
 #' @export
 #'
 

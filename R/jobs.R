@@ -89,6 +89,17 @@ sev_group_tasks <- function(tasks){
 #' @return The numbers of the new jobs, invisibly. Jobs that already exist are not added
 #' again.
 #'
+#' @examples
+#' # Planning needs no connection to Google
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+#'                      projectDir = tempfile("severus"))
+#' tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+#'                            severityIndicator = c("DELTA", "RBR"),
+#'                            burntAreaDataset = "MyFires", referenceYear = 2020,
+#'                            postFireRef = c(3, 6), config = config)
+#' sev_job_add(tasks, config = config)
+#' sev_job_list(config = config)
+#'
 #' @export
 #'
 
@@ -149,6 +160,17 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
 #' @param config Settings created with [sev_config()].
 #'
 #' @return The job numbers, invisibly.
+#'
+#' @examples
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+#'                      projectDir = tempfile("severus"))
+#' tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+#'                            severityIndicator = c("DELTA", "RBR"),
+#'                            burntAreaDataset = "MyFires", referenceYear = 2020,
+#'                            postFireRef = c(3, 6), config = config)
+#' sev_job_add(tasks, config = config)
+#' sev_job_edit(1, minFireSize = 50, note = "Only large fires", config = config)
+#' sev_job_remove(2, config = config)
 #'
 #' @export
 #'
@@ -321,6 +343,18 @@ sev_job_rows <- function(table, order, jobID, config){
 #'
 #' @return `sev_job_export()` returns the path and `sev_job_import()` the new job numbers,
 #' invisibly.
+#'
+#' @examples
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+#'                      projectDir = tempfile("severus"))
+#' tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+#'                            severityIndicator = c("DELTA", "RBR"),
+#'                            burntAreaDataset = "MyFires", referenceYear = 2020,
+#'                            postFireRef = c(3, 6), config = config)
+#' sev_job_add(tasks, config = config)
+#' path <- tempfile(fileext = ".csv")
+#' sev_job_export(path, config = config)
+#' read.csv(path)[c("satCode", "referenceYear", "postFireRef")]
 #'
 #' @export
 #'

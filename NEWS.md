@@ -13,6 +13,10 @@
   because TM and ETM+ reflectance is adjusted to OLI before.
 * Index formulas in the metadata are now the same as the calculated ones. The minus sign of
   NBRSWIR, MIRBI and NBRP was not written.
+* Jobs and `sev_monitor_fire()` warn when fires are at more than 45 degrees of latitude and
+  snow is not masked. In a fire in Canada, snow lowered the RBR of months 10 to 12 from 0.35
+  to 0.01.
+* `sev_plot_monitor()` uses colours that people with colour blindness can tell apart.
 
 # severus 0.3.0
 

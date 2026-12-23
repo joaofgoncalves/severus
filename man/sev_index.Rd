@@ -24,7 +24,8 @@ Describes a spectral index with a formula, so it can be used like the ones of th
 Give it to \code{\link[=sev_config]{sev_config()}} in \code{indices}, and use its code as \code{baseIndex}.
 }
 \details{
-Bands are reflectance, from 0 to 1.
+Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values:
+NBR and NDVI leave these pixels out, and formulas do not.
 
 Severity is the index before the fire minus the index after it. If your index rises after
 a fire, multiply it by -1, so that burned areas have positive values.

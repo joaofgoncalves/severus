@@ -1322,7 +1322,8 @@ sev_calc_tctw_mod09a1 <- function(img){
 #' @return A list of class `sev_index`.
 #'
 #' @details
-#' Bands are reflectance, from 0 to 1.
+#' Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values:
+#' NBR and NDVI leave these pixels out, and formulas do not.
 #'
 #' Severity is the index before the fire minus the index after it. If your index rises after
 #' a fire, multiply it by -1, so that burned areas have positive values.

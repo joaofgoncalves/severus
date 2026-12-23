@@ -10,6 +10,8 @@
 #' @examples
 #' sev_meta_write_json(head(iris), tempfile(fileext = ".json"))
 #'
+#' @return Nothing. The file is saved.
+#'
 #' @export
 #'
 
@@ -323,6 +325,14 @@ sev_meta_template <- function(config = sev_config_get()){
 #' @return A data frame with the columns `Parameter` and `Value`.
 #'
 #' @seealso [sev_meta_write()] to save it.
+#'
+#' @examples
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+#' tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
+#'                             severityIndicator = "RBR", burntAreaDataset = "MyFires",
+#'                             referenceYear = 2020, postFireRef = 3, config = config)
+#' meta <- sev_meta_build(sev_task_get(tasks, taskID = 1), config)
+#' head(meta)
 #'
 #' @export
 #'

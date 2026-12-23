@@ -17,6 +17,15 @@ A data frame with the columns \code{Parameter} and \code{Value}.
 \description{
 Describes how a product was made: data, methods, dates and settings.
 }
+\examples{
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
+                            severityIndicator = "RBR", burntAreaDataset = "MyFires",
+                            referenceYear = 2020, postFireRef = 3, config = config)
+meta <- sev_meta_build(sev_task_get(tasks, taskID = 1), config)
+head(meta)
+
+}
 \seealso{
 \code{\link[=sev_meta_write]{sev_meta_write()}} to save it.
 }

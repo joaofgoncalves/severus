@@ -23,3 +23,11 @@ The values in the plot, invisibly.
 Shows the median of each period, with the range between the 25th and 75th percentiles,
 for the burned area and the control.
 }
+\examples{
+\dontrun{
+m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 24, stats = TRUE,
+                      control = sev_control_ring())
+sev_plot_monitor(m)
+}
+
+}

@@ -65,8 +65,9 @@ which misses most clouds from January 2022 to February 2024.}
 
 \item{maskDilated}{Also mask the pixels next to clouds in Landsat images?}
 
-\item{maskSnow}{Also mask snow? Useful in cold regions. Not available for MODIS
-vegetation products.}
+\item{maskSnow}{Also mask snow? Use it where there is snow in some of the time windows,
+because snow before and after a fire can hide it. The masks of VIIRS and of the MODIS
+vegetation products always remove snow.}
 
 \item{fireLoop}{How the fires of a batch are put together: \code{"iterate"}, one after
 another, or \code{"map"}, side by side. Each fire is calculated in the same way, with its

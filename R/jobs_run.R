@@ -103,6 +103,17 @@ sev_job_sync <- function(jobID = NULL, maxActive = 5, maxShare = 1, removeRemote
 #'
 #' @return The job numbers, invisibly. Use [sev_job_run()] to run them.
 #'
+#' @examples
+#' \dontrun{
+#' # After a failure
+#' sev_job_retry(3)
+#' sev_job_run()
+#'
+#' # The export was fine, but the files were lost
+#' sev_job_retry(3, from = "download")
+#' sev_job_run()
+#' }
+#'
 #' @export
 #'
 
@@ -153,6 +164,11 @@ sev_job_retry <- function(jobID, from = c("failed", "download", "prepare"), conf
 #' @param config Settings created with [sev_config()].
 #'
 #' @return The job numbers, invisibly.
+#'
+#' @examples
+#' \dontrun{
+#' sev_job_cancel(3)
+#' }
 #'
 #' @export
 #'
@@ -290,6 +306,11 @@ sev_run_prepare <- function(con, jobID, config, verbose){
     sev_db_log(con, paste0("Waiting until ", completeOn, ", when the time windows of all fires are complete"),
                jobID, stage = "prepare", verbose = verbose)
     return()
+  }
+
+  snow <- sev_snow_note(sev_fires_latitude(fires, sev_task_crs(task, jobCfg)), job$satCode, job$modisProduct, jobCfg)
+  if(!is.null(snow)){
+    sev_db_log(con, snow, jobID, stage = "prepare", level = "warning", verbose = verbose)
   }
 
   batch <- sev_fires_batch(fires, jobCfg$batchFires, jobCfg$batchWidth)

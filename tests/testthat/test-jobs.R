@@ -57,6 +57,25 @@ test_that("broken polygons are skipped and reported", {
   expect_true(any(grepl("1 fires skipped.*bad", sev_job_log(1, config = config)$message)))
 })
 
+test_that("unmasked snow is reported where it is likely", {
+  south <- test_fires()
+  south[c("ymin", "ymax")] <- south[c("ymin", "ymax")] - 1.2e6
+  expect_lt(max(sev_fires_latitude(south, "EPSG:32755")), -45)
+
+  config <- job_config()
+  sev_job_add(job_tasks(config), config = config)
+  fake_google(fires = south)
+  run_quiet(config = config)
+  expect_true(any(grepl("maskSnow", sev_job_log(1, config = config)$message)))
+
+  expect_null(sev_snow_note(-36, "L8OLI", NA, config))
+  expect_null(sev_snow_note(60, "VIIRS", NA, config))
+  expect_null(sev_snow_note(60, "MOD", "MOD13Q1", config))
+  expect_match(sev_snow_note(c(30, 60), "MOD", "MOD09A1", config), "45 degrees")
+  config$maskSnow <- TRUE
+  expect_null(sev_snow_note(60, "L8OLI", NA, config))
+})
+
 test_that("a crash at any point does not repeat an export", {
   reference <- NULL
   for(point in c("none", "fires", "before sending", "after sending", "status", "download", "merge", "metadata")){

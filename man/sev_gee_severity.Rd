@@ -44,3 +44,12 @@ Indicators are multiplied by 10000 and stored as whole numbers. Pixels without c
 observations before or after the fire have no data. Where fires of the same year
 overlap, the most recent one is kept.
 }
+\examples{
+\dontrun{
+# Image of one task, to use in your own Earth Engine code
+fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2020)
+image <- sev_gee_severity(task, fires)
+image$bandNames()$getInfo()
+}
+
+}

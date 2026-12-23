@@ -185,6 +185,7 @@ Metrics are calculated locally from the downloaded rasters, so they add no GEE c
 - HLS and VIIRS values are already reflectance, so nothing is scaled. HLS and Landsat 8 agree within about 0.002 in four regions.
 - The VIIRS bands `SWIR1` to `SWIR3` are at 1.24, 1.61 and 2.25 um. NBR needs the last one. `VNP09H1` has no such band, so `VNP13A1` and `VJ213A1` are used.
 - VIIRS pixels rated 0 to 3 in `pixel_reliability` agree equally well with Landsat 8; those rated as shadow, snow or cloud do not.
+- Single fires in Greece, Brazil, Canada and South Africa were followed for 24 months with HLS. Unmasked snow hid the fire in Canada, with no message, so the package now warns above 45 degrees of latitude.
 - The code of the existing satellites was kept as it was. New ones are described only by data in `sev_sensor_data()`, so adding one means an entry there, a row in `sev_sensors()` and its cost.
 
 ### M8. Documentation and 1.0.0
