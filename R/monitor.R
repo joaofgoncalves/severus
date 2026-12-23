@@ -636,8 +636,10 @@ sev_plot_monitor <- function(x, layer = NULL, fire = NULL, ...){
   if(nrow(tab) == 0) stop("There are no values of ", layer, " for fire ", fire, ".", call. = FALSE)
 
   color <- c(burned = "#B5451B", control = "#3B7A57")
+  lim   <- range(tab$p25, tab$p75, if(layer %in% c("PRE", "POST")) NULL else 0)
+  if(length(unique(tab$area)) > 1) lim[2] <- lim[2] + 0.2 * diff(lim)   # room for the legend
   args  <- utils::modifyList(list(
-    x = range(tab$month), y = range(tab$p25, tab$p75, if(layer %in% c("PRE", "POST")) NULL else 0), type = "n",
+    x = range(tab$month), y = lim, type = "n",
     xlab = "Months after the fire", ylab = layer, main = paste("Fire", fire), xaxt = "n", las = 1, bty = "l"), list(...))
   do.call(graphics::plot, args)
   graphics::axis(1, at = unique(tab$month))
@@ -650,7 +652,7 @@ sev_plot_monitor <- function(x, layer = NULL, fire = NULL, ...){
     graphics::lines(t$month, t$median, type = "b", pch = 19, lwd = 2, col = color[[a]])
   }
   if(length(unique(tab$area)) > 1){
-    graphics::legend("topright", names(color), col = color, lwd = 2, pch = 19, bty = "n")
+    graphics::legend("top", names(color), col = color, lwd = 2, pch = 19, bty = "n", horiz = TRUE)
   }
   return(invisible(tab))
 }
