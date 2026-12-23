@@ -77,7 +77,7 @@ test_that("dates of an asset in another format stop with a hint", {
   expect_true(sev_check_date_text(c("2019-12-26", "2020-01-02")))
   expect_error(sev_check_date_text(c("2019-12-26", "26/12/2019")), "dateFormat.*dd/MM/yyyy")
   expect_error(sev_check_date_text("05/06/2019"), "05/06/2019.*dateFormat in sev_dataset\\(\\)[.]")
-  row <- list("a", "26/12/2019", 5, 0, 0, 1, 1)
+  row <- list("a", "26/12/2019", 5, 0, 0, 1, 1, "A-1")
   expect_error(sev_fires_frame(row), "26/12/2019")
   row[[2]] <- "2019-12-26 10:30"
   expect_equal(sev_fires_frame(row)$fireDate, as.Date("2019-12-26"))

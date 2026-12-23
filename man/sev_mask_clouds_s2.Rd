@@ -4,10 +4,12 @@
 \alias{sev_mask_clouds_s2}
 \title{Masks clouds and cirrus from Sentinel-2 imagery}
 \usage{
-sev_mask_clouds_s2(img)
+sev_mask_clouds_s2(img, snow = FALSE)
 }
 \arguments{
 \item{img}{An Earth Engine image object representing Sentinel-2 imagery.}
+
+\item{snow}{Also mask snow? Needs the scene classification of level 2 images.}
 }
 \value{
 An Earth Engine image object with clouds and cirrus masked.

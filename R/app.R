@@ -625,7 +625,7 @@ sev_app_server <- function(start){
     shiny::observe({
       f <- productFires()
       choices <- if(is.null(f)) c("All" = "") else {
-        c("The largest" = "", stats::setNames(f$id, sprintf("%s, %s, %s ha", f$id, f$fireDate, format(round(f$areaHa), trim = TRUE))))
+        c("The largest" = "", stats::setNames(f$id, sprintf("%s, %s, %s ha", ifelse(is.na(f$fireID), f$id, f$fireID), f$fireDate, format(round(f$areaHa), trim = TRUE))))
       }
       shiny::updateSelectizeInput(session, "productFire", choices = choices, server = TRUE)
     })

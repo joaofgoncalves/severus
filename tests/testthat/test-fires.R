@@ -206,3 +206,26 @@ test_that("public datasets are ready to use", {
   expect_named(config$datasets, c("GlobFire", "MTBS", "EFFIS"))
   expect_equal(config$datasets$EFFIS$code, "EF")
 })
+
+test_that("the day of a date with time is the one that is written", {
+  x <- data.frame(d = as.POSIXct(c("2020-08-01 00:30:00", "2019-12-26 08:00:00"), tz = "Australia/Sydney"))
+  expect_equal(sev_parse_date(x$d), as.Date(c("2020-08-01", "2019-12-26")))
+  withr::local_timezone("Europe/Lisbon")
+  expect_equal(sev_parse_date(as.POSIXct("2020-08-01 00:30:00")), as.Date("2020-08-01"))
+  expect_equal(sev_parse_date(as.POSIXct("2020-08-01 23:30:00", tz = "UTC")), as.Date("2020-08-01"))
+})
+
+test_that("unknown dates are left out in both calendar years of a fire year", {
+  expect_equal(sev_exclude_dates("{year}-01-01", 2019, 1), "2019-01-01")
+  expect_setequal(sev_exclude_dates("{year}-01-01", 2019, 7), c("2019-01-01", "2020-01-01"))
+  expect_length(sev_exclude_dates(NULL, 2019, 7), 0)
+
+  dir  <- withr::local_tempdir()
+  path <- file.path(dir, "f.gpkg")
+  sf::st_write(shapes(code = c("a", "b", "c"), day = c("2019-08-20", "2020-01-01", "2020-01-02")), path, quiet = TRUE)
+  config <- sev_config(projectDir = dir, crs = 32755, fireYearStart = 7, datasets = sev_dataset(
+    "F", code = "F", file = path, dateField = "day", idField = "code", excludeDates = "{year}-01-01"))
+  task <- sev_task_get(sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "F",
+                                         referenceYear = 2019, postFireRef = 3, config = config), taskID = 1)
+  expect_setequal(sev_task_fires_file(task, config)$fire_id, c("a", "c"))
+})

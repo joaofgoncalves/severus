@@ -1,3 +1,34 @@
+# severus 0.5.0
+
+Corrections from an independent review of the calculation and of the job engine. The review
+also confirmed that each fire is calculated from its own ignition date, whatever other fires
+are in the same batch, year or job.
+
+Results:
+
+* The post-fire window cannot start before the fire: `postFireRef` smaller than `preFireRef`
+  is refused.
+* MODIS and VIIRS composites join 8 or 16 days. Those of the pre-fire window now end before
+  the ignition date. This affects windows that end 12 or 24 months after the fire, and
+  `preFireType = "fixed"`.
+* Dates with time in files keep the day that is written. East of UTC, the day before could be
+  used.
+* `excludeDates = "{year}-01-01"` works for fire years that start in another month.
+* `maskSnow` also works with `s2CloudMask = "qa60"`.
+* Very large values, possible with BAI, no longer become no-data.
+* `sev_monitor_fire()` does not reuse files of another MODIS product or processing level.
+
+Jobs:
+
+* A job that starts again from the list of fires never uses its older exports.
+* Jobs whose products would have the same file name keep separate files.
+* Products stay provisional if they were calculated before the time windows ended.
+* An export that ended just before it was cancelled is kept, and one with no answer from
+  Google is not sent as a new one, so nothing is paid twice.
+* Exports of jobs that were not selected in `sev_job_run()` no longer block the others.
+* An export with missing files is not accepted.
+* `sev_job_fires()` has the identifier of each fire in the dataset (`fireID`).
+
 # severus 0.4.0
 
 * Harmonized Landsat Sentinel-2 can be used: `HLS`, or its parts `HLSL30` and `HLSS30`.

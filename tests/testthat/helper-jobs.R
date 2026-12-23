@@ -10,7 +10,7 @@ fake_google <- function(fires = test_fires(), cost = 0.5, fail = function(point,
   g$used    <- 0
 
   make_file <- function(e, path){
-    res  <- 30
+    res  <- e$resolution
     ext  <- sev_fires_extent(e$fires, res)
     r    <- terra::rast(terra::ext(ext[c("xmin", "xmax", "ymin", "ymax")]), resolution = res,
                         crs = "EPSG:32755", nlyrs = 3 + length(e$indicators))
@@ -35,8 +35,13 @@ fake_google <- function(fires = test_fires(), cost = 0.5, fail = function(point,
     sev_ee_count = function(task, config) list(n = nrow(fires), areaHa = sum(fires$areaHa)),
     sev_ee_submit = function(task, indicators, fires, name, requestID, config){
       g$fail("before sending", name)
+      # Earth Engine refuses the same request number (seen on 23 December 2026)
+      if(any(vapply(g$exports, function(x) x$request == requestID, logical(1)))){
+        stop("A different Operation was already started with the given request_id.")
+      }
       id <- paste0("GEE", length(g$exports) + 1)
-      g$exports[[id]] <- list(name = name, request = requestID, fires = fires, indicators = indicators)
+      g$exports[[id]] <- list(name = name, request = requestID, fires = fires, indicators = indicators,
+                              resolution = sev_spatial_resolution(task))
       g$fail("after sending", name)
       id
     },

@@ -12,8 +12,9 @@ sev_fires_table(fires, crs)
 \item{crs}{Coordinate system of the limits: EPSG code or WKT.}
 }
 \value{
-A data frame with one row per fire: \code{id}, \code{fireDate}, \code{areaHa}, \code{xmin},
-\code{ymin}, \code{xmax} and \code{ymax}.
+A data frame with one row per fire: \code{id} (the number that Earth Engine uses),
+\code{fireDate}, \code{areaHa}, \code{xmin}, \code{ymin}, \code{xmax}, \code{ymax}, and \code{fireID}, the identifier in the
+dataset.
 }
 \description{
 Gets the identifier, ignition date, area and limits of each fire from Google Earth

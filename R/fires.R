@@ -192,7 +192,9 @@ sev_with <- function(config, ...){
 # Text, dates or numbers as Date. Dates that cannot be read are NA.
 sev_parse_date <- function(x, dateFormat = NULL){
 
-  if(inherits(x, c("Date", "POSIXt"))) return(as.Date(x))
+  if(inherits(x, "Date"))   return(x)
+  # The day as it is written: as.Date() would move it to UTC
+  if(inherits(x, "POSIXt")) return(as.Date(format(x, "%Y-%m-%d")))
 
   if(identical(dateFormat, "time")){
     return(as.Date(floor(as.numeric(x) / 86400000), origin = "1970-01-01"))
@@ -465,6 +467,13 @@ sev_file_fires <- function(dataset, config){
 }
 
 
+# Dates that a dataset uses for unknown dates. A fire year can be in two calendar years.
+sev_exclude_dates <- function(excludeDates, year, fireYearStart){
+  years <- unique(format(sev_year_limits(year, fireYearStart), "%Y"))
+  unique(unlist(lapply(years, function(y) gsub("{year}", y, excludeDates, fixed = TRUE))))
+}
+
+
 # Fires of a task, when the dataset is a file
 sev_task_fires_file <- function(task, config){
 
@@ -472,7 +481,7 @@ sev_task_fires_file <- function(task, config){
   fires   <- sev_file_fires(dataset, config)
   year    <- sev_reference_year(task)
 
-  noDates <- as.Date(substr(gsub("{year}", year, dataset$excludeDates, fixed = TRUE), 1, 10))
+  noDates <- as.Date(substr(sev_exclude_dates(dataset$excludeDates, year, config$fireYearStart), 1, 10))
   fires   <- fires[fires$fire_year %in% year & fires$area_ha >= sev_min_fire_size(task) &
                      !(fires$fire_date %in% noDates) & !sf::st_is_empty(fires), ]
 
@@ -498,7 +507,8 @@ sev_fires_table_file <- function(fires, crs){
   box  <- matrix(box, nrow = 4)
 
   data.frame(id = fires$fire_id, fireDate = fires$fire_date, areaHa = fires$area_ha,
-             xmin = box[1, ], ymin = box[2, ], xmax = box[3, ], ymax = box[4, ])
+             xmin = box[1, ], ymin = box[2, ], xmax = box[3, ], ymax = box[4, ],
+             fireID = as.character(fires$fire_id))
 }
 
 

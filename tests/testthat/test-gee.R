@@ -130,3 +130,21 @@ test_that("pixels at the limit of a fire are opaque before fires are joined", {
   expect_match(graph, "Image.gt", fixed = TRUE)
   expect_match(graph, "Image.updateMask", fixed = TRUE)
 })
+
+test_that("snow is masked with both Sentinel-2 cloud masks", {
+  local_offline_ee()
+  for(mask in c("csplus", "qa60")) for(snow in c(TRUE, FALSE)){
+    graph <- ee_graph(sev_get_mask_fun("S2MSI", config = test_config(s2CloudMask = mask, maskSnow = snow))(ee$Image("a")))
+    expect_equal(grepl("SCL", graph), snow)
+  }
+})
+
+test_that("the window before the fire is limited only for composites", {
+  local_offline_ee()
+  graph <- function(...){
+    config <- test_config()
+    ee_graph(sev_gee_severity(sev_task_get(test_tasks(config, ...), taskID = 1), ee$FeatureCollection("a/b"), config))
+  }
+  expect_match(graph(satCode = "MOD", modisProduct = "MOD13Q1"), "Number.min", fixed = TRUE)
+  expect_false(grepl("Number.min", graph(), fixed = TRUE))
+})

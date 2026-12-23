@@ -254,7 +254,8 @@ sev_job_remove <- function(jobID, config = sev_config_get()){
 #' @param config Settings created with [sev_config()].
 #'
 #' @return A data frame. In `sev_job_list()`, `progress` is the share of batches that were
-#' downloaded and costs are in EECU-hours. Times are in UTC.
+#' downloaded and costs are in EECU-hours. In `sev_job_fires()`, `fireID` is the identifier in
+#' the dataset, and `id` the one that Earth Engine uses. Times are in UTC.
 #'
 #' @examples
 #' config <- sev_config(projectDir = tempdir())

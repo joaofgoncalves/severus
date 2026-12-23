@@ -12,8 +12,9 @@
 #' @param fires An `ee.FeatureCollection`, from [sev_fires_filter()].
 #' @param crs Coordinate system of the limits: EPSG code or WKT.
 #'
-#' @return A data frame with one row per fire: `id`, `fireDate`, `areaHa`, `xmin`,
-#' `ymin`, `xmax` and `ymax`.
+#' @return A data frame with one row per fire: `id` (the number that Earth Engine uses),
+#' `fireDate`, `areaHa`, `xmin`, `ymin`, `xmax`, `ymax`, and `fireID`, the identifier in the
+#' dataset.
 #'
 #' @export
 #'
@@ -30,10 +31,11 @@ sev_fires_table <- function(fires, crs){
     ur   <- ee$List(ring$get(2))
     ee$Feature(NULL, list(
       id = f$get("system:index"), date = f$get("fire_date"), area = f$get("area_ha"),
-      xmin = ll$get(0), ymin = ll$get(1), xmax = ur$get(0), ymax = ur$get(1)))
+      xmin = ll$get(0), ymin = ll$get(1), xmax = ur$get(0), ymax = ur$get(1),
+      fireID = ee$String(ee$List(list(f$get("fire_id"), f$get("system:index")))$reduce(ee$Reducer$firstNonNull()))))
   }))
 
-  cols <- c("id", "date", "area", "xmin", "ymin", "xmax", "ymax")
+  cols <- c("id", "date", "area", "xmin", "ymin", "xmax", "ymax", "fireID")
 
   # Earth Engine returns at most 5000 features at a time
   n    <- fires$size()$getInfo()
@@ -72,7 +74,8 @@ sev_fires_frame <- function(x){
              fireDate = as.Date(date),
              areaHa   = num(x[[3]]),
              xmin = num(x[[4]]), ymin = num(x[[5]]),
-             xmax = num(x[[6]]), ymax = num(x[[7]]))
+             xmax = num(x[[6]]), ymax = num(x[[7]]),
+             fireID = as.character(unlist(x[[8]])))
 }
 
 

@@ -115,7 +115,7 @@ sev_monitor_fire <- function(fires, satCode, baseIndex = "NBR", indicators = "RB
       areas$control <- sev_control_area(fire, control, res)
       controls[[i]] <- areas$control
     }
-    sev_monitor_same(dir, areas, water, cfg)
+    sev_monitor_same(dir, areas, water, satCode, modisProduct, procLevel, cfg)
 
     tasks <- sev_monitor_tasks(fire, satCode, modisProduct, procLevel, baseIndex, indicators,
                                months, step, provisional, cfg, verbose)
@@ -295,7 +295,7 @@ sev_monitor_config <- function(fire, config){
 
 # Stop if the files in the folder were made in another way. A small text file keeps what
 # was used.
-sev_monitor_same <- function(dir, areas, water, config){
+sev_monitor_same <- function(dir, areas, water, satCode, modisProduct, procLevel, config){
 
   shape <- function(x) cli::hash_md5(sf::st_as_text(sf::st_geometry(x), digits = 8))
   new   <- list(date     = as.character(areas$burned$fire_date),
@@ -303,6 +303,8 @@ sev_monitor_same <- function(dir, areas, water, config){
                 settings = cli::hash_md5(as.character(jsonlite::toJSON(config[c("crs", "s2CloudMask", "s2ClearScore", "maskDilated", "maskSnow")], null = "null"))))
   if(!is.null(areas$control)) new$control <- paste(shape(areas$control), water)
   for(index in config$indices) new[[paste("formula of", index$code)]] <- index$formula
+  # These are not in the names of the files
+  new[[paste("product or level of", satCode)]] <- paste(modisProduct, procLevel)
 
   path <- file.path(dir, "monitor.json")
   if(file.exists(path)){

@@ -136,7 +136,7 @@ sev_get_mask_fun <- function(satCode, modisProduct=NULL, config=sev_config_get()
   s2 <- if(config$s2CloudMask == "csplus"){
     function(img) sev_mask_clouds_s2cs(img, threshold=config$s2ClearScore, snow=snow)
   }else{
-    sev_mask_clouds_s2
+    function(img) sev_mask_clouds_s2(img, snow=snow)
   }
   mod09a1 <- function(img) sev_mask_clouds_mod09a1(img, snow=snow)
 
@@ -298,6 +298,7 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
   baseIndex          = sev_base_index(task)      # Base index name, eg NBR
   preFireWindowType  = sev_pre_fire_type(task)
   postFireWindowDays = sev_post_window_days(task)
+  compositeDays      = sev_composite_days(satCode, modisProduct)
 
   # Adjust to the proper homologous year depending on the number of days
   # since fire
@@ -320,6 +321,10 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
   sensors  = lapply(members, function(x) sev_gee_sensor(x, procLevel, modisProduct, baseIndex,
                                                         harmonize = satCode == "LTH",
                                                         config    = config))
+
+  # Whole numbers. Indices without limits, such as BAI, can pass the largest one, and the
+  # smallest means no data
+  scale_int = function(img) img$multiply(10000)$clamp(-2147483647, 2147483647)$toInt()
 
   # Image without data: keeps the calculation valid when a fire has no images
   emptyImg = ee$Image$constant(0)$toFloat()$rename("INDEX")$updateMask(0)
@@ -382,6 +387,13 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
         ee$Number(nr_yrs_to_subtract), 'year')
     }
 
+    # MODIS and VIIRS images join several days and have the date of the first one. In the
+    # pre-fire window, their last day must be before the fire
+    if(compositeDays > 1){
+      lastStart       = fd$advance(-(compositeDays - 1), 'day')
+      prefireDate_end = ee$Date(ee$Number(prefireDate_end$millis())$min(lastStart$millis()))
+    }
+
     # Pre- and post-fire reference images
     preFireCol  = index_series(prefireDate_sta, prefireDate_end, selFeat$geometry())
     postFireCol = index_series(postfireDate_sta, postfireDate_end, selFeat$geometry())
@@ -413,12 +425,12 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
         stop("Wrong value in severityIndicator for method sev_gee_severity")
       }
 
-      bands[[severityIndicator]] = img$multiply(10000)$toInt()$rename(severityIndicator)
+      bands[[severityIndicator]] = scale_int(img)$rename(severityIndicator)
     }
 
     # Spectral index before and after the fire
-    if("PRE" %in% extra)  bands$PRE  = preFire$multiply(10000)$toInt()$rename("PRE")
-    if("POST" %in% extra) bands$POST = postFire$multiply(10000)$toInt()$rename("POST")
+    if("PRE" %in% extra)  bands$PRE  = scale_int(preFire)$rename("PRE")
+    if("POST" %in% extra) bands$POST = scale_int(postFire)$rename("POST")
 
     # Ignition date and number of clear observations
     fireDays      = ee$Number(fd$millis())$divide(86400000)$round()
