@@ -808,7 +808,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       bslib::nav_select("planType", "Catalogue")
     })
 
-    output$fireMap <- leaflet::renderLeaflet(sev_app_fire_map(now$fires))
+    output$fireMap <- leaflet::renderLeaflet(sev_app_fire_map(now$fires, sev_app_background(shiny::isolate(input$fireMap_groups))))
 
     # A click on a fire
     shiny::observeEvent(now$fires, now$picked <- NULL, ignoreNULL = FALSE)
@@ -1209,7 +1209,8 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     })
 
     output$productMap <- leaflet::renderLeaflet({
-      if(!nzchar(input$product %||% "") || !file.exists(input$product)) return(sev_app_base_map())
+      background <- sev_app_background(shiny::isolate(input$productMap_groups))
+      if(!nzchar(input$product %||% "") || !file.exists(input$product)) return(sev_app_base_map(background))
       f   <- productFires()
       box <- NULL
       if(!is.null(f) && nrow(f) > 0){
@@ -1217,7 +1218,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
         if(is.na(i)) i <- 1
         box <- unlist(f[i, c("xmin", "xmax", "ymin", "ymax")])
       }
-      attempt(sev_app_raster_map(input$product, box)) %||% sev_app_base_map()
+      attempt(sev_app_raster_map(input$product, box, background)) %||% sev_app_base_map(background)
     })
 
     output$productMeaning <- shiny::renderUI({
@@ -1559,18 +1560,33 @@ sev_app_text_lines <- function(x){
 
 ## Maps ----
 
-sev_app_base_map <- function(){
+SEV_APP_BACKGROUNDS <- c("Map", "Images")
+
+# The background always stays below the rasters: with autoZIndex, the control would put
+# "Images" above them
+sev_app_base_map <- function(background = "Map"){
+  below <- leaflet::providerTileOptions(zIndex = 0)
   m <- leaflet::leaflet(options = leaflet::leafletOptions(worldCopyJump = TRUE))
-  m <- leaflet::addProviderTiles(m, "OpenStreetMap", group = "Map")
-  m <- leaflet::addProviderTiles(m, "Esri.WorldImagery", group = "Images")
-  m <- leaflet::addLayersControl(m, baseGroups = c("Map", "Images"), position = "topright")
+  m <- leaflet::addProviderTiles(m, "OpenStreetMap", group = "Map", options = below)
+  m <- leaflet::addProviderTiles(m, "Esri.WorldImagery", group = "Images", options = below)
+  m <- leaflet::hideGroup(m, setdiff(SEV_APP_BACKGROUNDS, background))     # before the control, which reads what is visible
+  m <- leaflet::addLayersControl(m, baseGroups = SEV_APP_BACKGROUNDS, position = "topright",
+                                 options = leaflet::layersControlOptions(autoZIndex = FALSE))
   leaflet::setView(m, 0, 20, 2)
 }
 
 
-sev_app_fire_map <- function(fires){
+# The background chosen in a map, to keep it when the map is drawn again. `groups` is what
+# leaflet says that is visible.
+sev_app_background <- function(groups){
+  chosen <- intersect(SEV_APP_BACKGROUNDS, unlist(groups))
+  if(length(chosen) == 1) chosen else SEV_APP_BACKGROUNDS[1]
+}
 
-  m <- sev_app_base_map()
+
+sev_app_fire_map <- function(fires, background = "Map"){
+
+  m <- sev_app_base_map(background)
   if(is.null(fires)) return(m)
   fires <- fires[!sf::st_is_empty(fires), ]
   if(nrow(fires) == 0) return(m)
@@ -1599,7 +1615,7 @@ sev_app_fire_map <- function(fires){
 
 
 # Part of a raster around a fire, or all of it, with at most half a million pixels
-sev_app_raster_map <- function(path, box = NULL){
+sev_app_raster_map <- function(path, box = NULL, background = "Map"){
 
   r <- terra::rast(path)
   if(!is.null(box)){
@@ -1611,7 +1627,7 @@ sev_app_raster_map <- function(path, box = NULL){
   name  <- sub("^[^_]+_([^_]+)_.*$", "\\1", basename(path))
   scale <- if(grepl("^(DATE|NPRE|NPOST)", name)) 1 else 10000
   r     <- r / scale
-  m     <- sev_app_base_map()
+  m     <- sev_app_base_map(background)
   v     <- terra::values(r)[, 1]
   v     <- v[!is.na(v)]
   if(length(v) == 0) stop("There is no data in this part of the product.")

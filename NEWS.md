@@ -31,6 +31,8 @@
   and can leave them out.
 * Corrected: dates such as `2024/08/31`, and dates with a time in other formats, were shown as
   correct in `sev_app()` but failed in Earth Engine assets.
+* Corrected: in the Products page of `sev_app()`, the raster disappeared when the background
+  changed to **Images**. The background is also kept when another fire or product is chosen.
 * `sev_app()` is easier to use:
     * A line at the top says what the next step is, and all fields have help.
     * The region can be drawn on a map, and the page says which coordinate system it gets.

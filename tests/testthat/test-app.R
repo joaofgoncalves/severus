@@ -115,6 +115,18 @@ test_that("products are listed and can be put on a map", {
 
 test_that("the maps of fires work with few, many and no fires", {
   few <- sev_fires_read(shapes(fire_date = c("2019-02-03", NA, "2019-12-26")))
+  # The background stays below the raster, and the one that was chosen is kept
+  calls <- function(m) stats::setNames(m$x$calls, vapply(m$x$calls, function(x) x$method, ""))
+  m     <- sev_app_fire_map(few)
+  tiles <- Filter(function(x) x$method == "addProviderTiles", m$x$calls)
+  expect_equal(vapply(tiles, function(x) x$args[[4]]$zIndex, 0), c(0, 0))
+  expect_false(calls(m)$addLayersControl$args[[3]]$autoZIndex)
+  expect_equal(calls(m)$hideGroup$args[[1]], "Images")
+  expect_equal(calls(sev_app_fire_map(few, "Images"))$hideGroup$args[[1]], "Map")
+  expect_equal(sev_app_background(NULL), "Map")
+  expect_equal(sev_app_background("Images"), "Images")
+  expect_equal(sev_app_background(c("Map", "Images")), "Map")
+
   expect_s3_class(sev_app_fire_map(few), "leaflet")
   expect_s3_class(sev_app_fire_map(few[0, ]), "leaflet")
   expect_s3_class(sev_app_fire_map(few[rep(1:3, 600), ]), "leaflet")
