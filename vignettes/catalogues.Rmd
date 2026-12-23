@@ -47,6 +47,8 @@ tasks <- sev_task_generate(
 sev_job_plan(tasks, count = TRUE)
 ```
 
+This plan has 676 fires and 6.4 million hectares, and an expected cost of about 14 EECU-hours. Counting takes half a minute.
+
 For your own polygons in an asset, describe its fields with `sev_dataset(asset = ...)`. `sev_asset_upload()` sends a large file to your assets, in parts, and checks the result.
 
 ### Fire years
@@ -78,6 +80,7 @@ Earth Engine measures processing in EECU-hours, and each plan has a quota per mo
 | 135 fires, 85,500 ha, western Iberia | Landsat 8 | 0.7 EECU-hours |
 | The same | Sentinel-2 | 1.6 EECU-hours |
 
+- The number of fires matters more than their area, because each one has its own dates and images.
 - Indicators of the same index are calculated together, so asking for three costs about the same as one.
 - `sev_job_plan(count = TRUE)` gives the expected cost. After some jobs, it learns from your own.
 - `sev_eecu_usage()` reads what the whole Google project used this month.
