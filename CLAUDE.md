@@ -41,6 +41,8 @@ Set `RETICULATE_PYTHON` to a Python with `earthengine-api`. Git Bash does not re
 
 No test connects to Google, except `test-live.R` when it is asked for (see below). `tests/testthat/helper-ee.R` starts Earth Engine with the offline function list of its Python library, so calculations can be built and inspected (`ee_graph()`, `capture_export()`) but not run. Use this to show that a refactor leaves the calculation unchanged, at no cost.
 
+**Releases** (only when the user asks): write the version in `DESCRIPTION` and as the first heading of `NEWS.md`, merge into `main`, wait for its checks, and push the tag `v<version>`. GitHub then makes the release, with the notes of that heading. Afterwards, `DESCRIPTION` goes to `<version>.9000` and `NEWS.md` gets the heading `# severus (development version)`. Work is done in a branch and merged by pull request. If the Mac check says "not acquired by Runner", GitHub had no machine free: run it again.
+
 ## Architecture
 
 **Settings** (`config.R`): `sev_config()` holds region, CRS, datasets, naming and account; `sev_dataset()` describes one burned area asset and its field names. Version numbers are in `version.R`, with the rules of the SeverusPT manual (`v03` in file names, `v3.0.0` in the metadata). The project and contact details of the metadata are in `SEV_META_DETAILS` (`metadata.R`); jobs do not keep a copy, because they do not change the results. A list of settings can be changed without `sev_config()`, so `sev_config_write()` checks the datasets again. Functions take `config = sev_config_get()`.

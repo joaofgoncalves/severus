@@ -1,3 +1,7 @@
+# severus (development version)
+
+No changes yet.
+
 # severus 1.0.0
 
 First stable version. It also includes what `NEWS.md` lists under 0.5.0 and 0.4.0, which were not
