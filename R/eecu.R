@@ -122,9 +122,9 @@ sev_eecu_general <- function(satCode, nFires, areaHa){
 }
 
 # Per fire
-SEV_EECU_RATE <- c(S2MSI = 0.02, L5TM = 0.006, L7ETM = 0.008, L8OLI = 0.006, L9OLI = 0.006, LTH = 0.010,
-                   MOD = 0.001, MYD = 0.001, HLS = 0.015, HLSL30 = 0.006, HLSS30 = 0.012,
-                   VIIRS = 0.001, VNP13A1 = 0.001, VJ213A1 = 0.001)
+SEV_EECU_RATE <- c(S2MSI = 0.012, L5TM = 0.006, L7ETM = 0.008, L8OLI = 0.006, L9OLI = 0.006, LTH = 0.010,
+                   MOD = 0.001, MYD = 0.001, HLS = 0.012, HLSL30 = 0.005, HLSS30 = 0.008,
+                   VIIRS = 0.0005, VNP13A1 = 0.0005, VJ213A1 = 0.0005)
 
 
 # Use of the month for the engine: from Google or, if that fails, from the past jobs
