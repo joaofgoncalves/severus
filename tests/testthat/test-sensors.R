@@ -14,7 +14,8 @@ test_that("windows are counted from each ignition date, one year apart", {
 test_that("the pre-fire window is before the fire for any number of months", {
   days <- as.Date("2023-01-01") + 0:800
   for(post in c(3, 12, 13, 15, 24, 26, 36, 60)){
-    pre <- lapply(days, function(d) sev_window_dates(first(postFireRef = post), d)$pre)
+    task <- first(postFireRef = post)
+    pre  <- lapply(days, function(d) sev_window_dates(task, d)$pre)
     expect_true(all(mapply(function(p, d) p[2] <= d, pre, days)))
   }
 })
