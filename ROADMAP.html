@@ -198,21 +198,22 @@
 <li>
 <strong>Storage:</strong> Google Drive or Google Cloud Storage. Large exports that GEE splits into several files are handled.</li>
 <li>
-<strong>EECU:</strong> <code><a href="reference/sev_eecu_usage.html">sev_eecu_usage()</a></code> reuses <code>scripts/gee_eecu_monthly.R</code>; <code><a href="reference/sev_eecu_estimate.html">sev_eecu_estimate()</a></code> predicts cost from sensor, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.</li>
+<strong>EECU:</strong> <code><a href="reference/sev_eecu_usage.html">sev_eecu_usage()</a></code> reuses <code>scripts/gee_eecu_monthly.R</code>; <code><a href="reference/sev_eecu_estimate.html">sev_eecu_estimate()</a></code> predicts cost from sensor, number of fires, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.</li>
 <li>
 <strong>Release 0.1.0</strong>: catalogues for any region.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="m4-burned-area-data">M4. Burned area data<a class="anchor" aria-label="anchor" href="#m4-burned-area-data"></a></h3>
+<h3 id="m4-burned-area-data-done">M4. Burned area data (done)<a class="anchor" aria-label="anchor" href="#m4-burned-area-data-done"></a></h3>
+<p>Files are used directly in jobs: the fires of each batch travel with the request, simplified by less than half a pixel if they are too large. This works for almost any catalogue, so an asset is optional and Cloud Storage is not needed.</p>
 <ul><li>
-<code>sev_fires_read()</code> accepts files, <code>sf</code> objects or GEE assets, with field mapping for any column names and date formats.</li>
+<code><a href="reference/sev_fires_read.html">sev_fires_read()</a></code> accepts files, <code>sf</code> objects or GEE assets, with field mapping for any column names and date formats.</li>
 <li>
-<code>sev_fires_check()</code> requires an ignition date and reports missing, future or suspicious dates, invalid shapes, duplicates, overlaps and shapes crossing the 180° meridian. Approximate dates are allowed but flagged.</li>
+<code><a href="reference/sev_fires_check.html">sev_fires_check()</a></code> requires an ignition date and reports missing, future or suspicious dates, invalid shapes, duplicates, overlaps and shapes crossing the 180° meridian. Approximate dates are allowed but flagged.</li>
 <li>Standard fields: <code>fire_id</code>, <code>fire_date</code>, <code>fire_year</code>, <code>area_ha</code>, <code>date_quality</code>. Area is calculated on the ellipsoid, so it is valid anywhere.</li>
 <li>
 <strong>Transfer chosen by size:</strong> with the request, as an asset without a bucket, or through Cloud Storage.</li>
 <li>
-<code>sev_asset_upload()</code> previews, validates, shows progress and verifies. It never overwrites or shares unless asked. It reuses the checks in <code>tasks/update_effis_asset_corrigido.R</code>.</li>
+<code><a href="reference/sev_asset_upload.html">sev_asset_upload()</a></code> previews, validates, shows progress and verifies. It never overwrites or shares unless asked. It reuses the checks in <code>tasks/update_effis_asset_corrigido.R</code>.</li>
 <li>
 <strong>Optional source helpers</strong>, all giving the same standard fields: EFFIS (any covered country), MTBS (USA, in GEE to 2024) and GlobFire (global, in GEE only to the start of 2021). Others can be added without touching the core.</li>
 </ul></div>

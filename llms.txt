@@ -56,6 +56,25 @@ sev_setup()                                # checks what is missing on this comp
 sev_config_write(config, "severus.yml")    # keep this file private
 ```
 
+Burned areas can also be in a file on your computer. Nothing has to be
+uploaded, and the region and coordinate system come from the fires:
+
+``` r
+
+fires <- sev_fires_read("fires.gpkg", dateField = "ignition", dateFormat = "dd/MM/yyyy")
+sev_fires_check(fires)   # missing or suspicious dates, repeated fires, overlaps
+
+config <- sev_config(
+  datasets   = sev_dataset("MyFires", code = "MF", file = "fires.gpkg",
+                           dateField = "ignition", dateFormat = "dd/MM/yyyy"),
+  geeProject = "my-project"
+)
+```
+
+Every fire needs an ignition date, at least an approximate one.
+[`sev_dataset_public()`](reference/sev_dataset_public.md) has ready
+descriptions of GlobFire, MTBS and EFFIS.
+
 ## Make a catalogue
 
 This uses Earth Engine processing quota (EECU) from your account.
@@ -109,6 +128,8 @@ Paula Portela.
 
 - [`sev_config()`](sev_config.md) : Project settings
 - [`sev_dataset()`](sev_dataset.md) : Describe a burned area dataset
+- [`sev_dataset_public()`](sev_dataset_public.md) : Describe a public
+  burned area dataset
 - [`sev_config_get()`](sev_config_get.md)
   [`sev_config_set()`](sev_config_get.md) : Get or set the active
   settings
@@ -139,6 +160,14 @@ Paula Portela.
 - [`sev_eecu_estimate()`](sev_eecu_estimate.md) : Expected Earth Engine
   cost
 - [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month
+
+## Burned areas
+
+- [`sev_fires_read()`](sev_fires_read.md) : Read burned area polygons
+- [`sev_fires_get()`](sev_fires_get.md) : Get fires from a dataset
+- [`sev_fires_check()`](sev_fires_check.md) : Check burned area polygons
+- [`sev_asset_upload()`](sev_asset_upload.md) : Save fires as an Earth
+  Engine asset
 
 ## Regions and dates
 

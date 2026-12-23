@@ -101,6 +101,13 @@ settings that change results. All contact with Earth Engine is in the
 `helper-jobs.R` replaces them in the tests and can fail or crash on
 purpose.
 
+**Burned areas** (`fires.R`):
+[`sev_fires_read()`](reference/sev_fires_read.md) gives any file or `sf`
+object the standard fields. A dataset with `file` skips the asset:
+`sev_task_fires_file()` selects the fires in R and `sev_batch_fires()`
+sends them with the request. Both routes give the same table to the job
+engine.
+
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected
 cost from past jobs.
 

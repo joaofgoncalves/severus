@@ -7,6 +7,7 @@
 <url><loc>/news/index.html</loc></url>
 <url><loc>/reference/index.html</loc></url>
 <url><loc>/reference/sev_adjust_etm_oli.html</loc></url>
+<url><loc>/reference/sev_asset_upload.html</loc></url>
 <url><loc>/reference/sev_bitwise_extract.html</loc></url>
 <url><loc>/reference/sev_calc_bai.html</loc></url>
 <url><loc>/reference/sev_calc_csi.html</loc></url>
@@ -46,12 +47,16 @@
 <url><loc>/reference/sev_crs_choose.html</loc></url>
 <url><loc>/reference/sev_current_date_time.html</loc></url>
 <url><loc>/reference/sev_dataset.html</loc></url>
+<url><loc>/reference/sev_dataset_public.html</loc></url>
 <url><loc>/reference/sev_eecu_estimate.html</loc></url>
 <url><loc>/reference/sev_eecu_usage.html</loc></url>
 <url><loc>/reference/sev_fill_lt7.html</loc></url>
 <url><loc>/reference/sev_fire_year.html</loc></url>
 <url><loc>/reference/sev_fires_batch.html</loc></url>
+<url><loc>/reference/sev_fires_check.html</loc></url>
 <url><loc>/reference/sev_fires_filter.html</loc></url>
+<url><loc>/reference/sev_fires_get.html</loc></url>
+<url><loc>/reference/sev_fires_read.html</loc></url>
 <url><loc>/reference/sev_fires_table.html</loc></url>
 <url><loc>/reference/sev_gee_collection.html</loc></url>
 <url><loc>/reference/sev_gee_download.html</loc></url>

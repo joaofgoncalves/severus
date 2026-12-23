@@ -217,25 +217,32 @@ changed: running again always continues, so there is no
 - **EECU:** [`sev_eecu_usage()`](reference/sev_eecu_usage.md) reuses
   `scripts/gee_eecu_monthly.R`;
   [`sev_eecu_estimate()`](reference/sev_eecu_estimate.md) predicts cost
-  from sensor, burned area and past jobs. Warnings at 50, 80 and 100% of
-  whatever quota the user sets.
+  from sensor, number of fires, burned area and past jobs. Warnings at
+  50, 80 and 100% of whatever quota the user sets.
 - **Release 0.1.0**: catalogues for any region.
 
-### M4. Burned area data
+### M4. Burned area data (done)
 
-- `sev_fires_read()` accepts files, `sf` objects or GEE assets, with
-  field mapping for any column names and date formats.
-- `sev_fires_check()` requires an ignition date and reports missing,
-  future or suspicious dates, invalid shapes, duplicates, overlaps and
-  shapes crossing the 180° meridian. Approximate dates are allowed but
-  flagged.
+Files are used directly in jobs: the fires of each batch travel with the
+request, simplified by less than half a pixel if they are too large.
+This works for almost any catalogue, so an asset is optional and Cloud
+Storage is not needed.
+
+- [`sev_fires_read()`](reference/sev_fires_read.md) accepts files, `sf`
+  objects or GEE assets, with field mapping for any column names and
+  date formats.
+- [`sev_fires_check()`](reference/sev_fires_check.md) requires an
+  ignition date and reports missing, future or suspicious dates, invalid
+  shapes, duplicates, overlaps and shapes crossing the 180° meridian.
+  Approximate dates are allowed but flagged.
 - Standard fields: `fire_id`, `fire_date`, `fire_year`, `area_ha`,
   `date_quality`. Area is calculated on the ellipsoid, so it is valid
   anywhere.
 - **Transfer chosen by size:** with the request, as an asset without a
   bucket, or through Cloud Storage.
-- `sev_asset_upload()` previews, validates, shows progress and verifies.
-  It never overwrites or shares unless asked. It reuses the checks in
+- [`sev_asset_upload()`](reference/sev_asset_upload.md) previews,
+  validates, shows progress and verifies. It never overwrites or shares
+  unless asked. It reuses the checks in
   `tasks/update_effis_asset_corrigido.R`.
 - **Optional source helpers**, all giving the same standard fields:
   EFFIS (any covered country), MTBS (USA, in GEE to 2024) and GlobFire

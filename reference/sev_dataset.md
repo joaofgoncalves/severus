@@ -16,7 +16,10 @@ sev_dataset(
   idField = NULL,
   dateFormat = NULL,
   excludeDates = NULL,
-  url = NULL
+  url = NULL,
+  file = NULL,
+  layer = NULL,
+  dateQuality = NULL
 )
 ```
 
@@ -70,6 +73,20 @@ sev_dataset(
 
   Web page of the dataset, written to the product metadata.
 
+- file:
+
+  File with the polygons, instead of an asset: any format that GDAL
+  reads. The path can be relative to the project folder.
+
+- layer:
+
+  Layer of the file, if it has several.
+
+- dateQuality:
+
+  For files, field with the quality of the dates, or one value for all
+  fires, such as `"approximate"`.
+
 ## Value
 
 A list of class `sev_dataset`.
@@ -107,6 +124,60 @@ sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
 #> NULL
 #> 
 #> $url
+#> NULL
+#> 
+#> $file
+#> NULL
+#> 
+#> $layer
+#> NULL
+#> 
+#> $dateQuality
+#> NULL
+#> 
+#> attr(,"class")
+#> [1] "sev_dataset"
+
+# Polygons in a file
+sev_dataset("Survey", code = "SV", file = "survey.gpkg", dateField = "day",
+            dateFormat = "dd/MM/yyyy")
+#> $name
+#> [1] "Survey"
+#> 
+#> $code
+#> [1] "SV"
+#> 
+#> $asset
+#> NULL
+#> 
+#> $dateField
+#> [1] "day"
+#> 
+#> $yearField
+#> NULL
+#> 
+#> $areaField
+#> NULL
+#> 
+#> $idField
+#> NULL
+#> 
+#> $dateFormat
+#> [1] "dd/MM/yyyy"
+#> 
+#> $excludeDates
+#> NULL
+#> 
+#> $url
+#> NULL
+#> 
+#> $file
+#> [1] "survey.gpkg"
+#> 
+#> $layer
+#> NULL
+#> 
+#> $dateQuality
 #> NULL
 #> 
 #> attr(,"class")

@@ -4,6 +4,8 @@
 
 - [`sev_config()`](sev_config.md) : Project settings
 - [`sev_dataset()`](sev_dataset.md) : Describe a burned area dataset
+- [`sev_dataset_public()`](sev_dataset_public.md) : Describe a public
+  burned area dataset
 - [`sev_config_get()`](sev_config_get.md)
   [`sev_config_set()`](sev_config_get.md) : Get or set the active
   settings
@@ -34,6 +36,14 @@
 - [`sev_eecu_estimate()`](sev_eecu_estimate.md) : Expected Earth Engine
   cost
 - [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month
+
+## Burned areas
+
+- [`sev_fires_read()`](sev_fires_read.md) : Read burned area polygons
+- [`sev_fires_get()`](sev_fires_get.md) : Get fires from a dataset
+- [`sev_fires_check()`](sev_fires_check.md) : Check burned area polygons
+- [`sev_asset_upload()`](sev_asset_upload.md) : Save fires as an Earth
+  Engine asset
 
 ## Regions and dates
 

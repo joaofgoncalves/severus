@@ -83,6 +83,20 @@
 <li>Broken polygons are skipped and reported.</li>
 <li>The CSV task table with states was replaced by a database in the project folder.</li>
 </ul></div>
+<div class="section level3">
+<h3 id="burned-areas-0-1-0">Burned areas<a class="anchor" aria-label="anchor" href="#burned-areas-0-1-0"></a></h3>
+<ul><li>A dataset can be a file: <code>sev_dataset(file = "fires.gpkg")</code>. Fires are sent with each request, so no asset or bucket is needed.</li>
+<li>
+<code><a href="../reference/sev_fires_read.html">sev_fires_read()</a></code> reads any vector file or <code>sf</code> object, with any field names and date format, repairs the shapes and calculates the area.</li>
+<li>
+<code><a href="../reference/sev_fires_check.html">sev_fires_check()</a></code> reports missing, future and suspicious dates, repeated fires and overlaps, before any quota is used.</li>
+<li>
+<code><a href="../reference/sev_fires_get.html">sev_fires_get()</a></code> brings the fires of a year from an asset or a file.</li>
+<li>
+<code><a href="../reference/sev_dataset_public.html">sev_dataset_public()</a></code> describes GlobFire, MTBS and EFFIS.</li>
+<li>
+<code><a href="../reference/sev_asset_upload.html">sev_asset_upload()</a></code> saves fires as an Earth Engine asset, without a bucket.</li>
+</ul></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
