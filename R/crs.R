@@ -75,11 +75,13 @@ sev_crs_choose <- function(x){
 sev_crs_resolve <- function(config = sev_config_get()){
 
   if(identical(config$crs, "auto")){
-    if(is.null(config$region)){
+    region <- config$region
+    if(is.null(region)) region <- sev_files_region(config)
+    if(is.null(region)){
       stop("Set region or crs in sev_config(), so the products have a coordinate system.",
            call. = FALSE)
     }
-    chosen <- sev_crs_choose(config$region)
+    chosen <- sev_crs_choose(region)
     code   <- chosen$label
     wkt    <- chosen$wkt
   }else{
@@ -173,4 +175,16 @@ sev_lonlat_box <- function(x){
   }
 
   return(c(xmin = xmin, ymin = lat[1], xmax = xmax, ymax = lat[2]))
+}
+
+
+# Region of the fires, when all datasets are files
+sev_files_region <- function(config){
+
+  isFile <- vapply(config$datasets, function(x) !is.null(x$file), logical(1))
+  if(length(isFile) == 0 || !all(isFile)) return(NULL)
+
+  boxes <- lapply(config$datasets, function(x) sf::st_geometry(sev_file_fires(x, config)))
+  boxes <- do.call(c, unname(boxes))
+  return(sev_lonlat_box(boxes[!sf::st_is_empty(boxes)]))
 }

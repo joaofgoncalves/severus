@@ -64,8 +64,11 @@ sev_task_values <- function(config = sev_config_get()){
 sev_check_values <- function(value, what, verbose=TRUE, config=sev_config_get()) {
 
   # Validate numeric values
-  if(what %in% c("preFireRef", "postFireRef", "minFireSize")){
+  if(what %in% c("preFireRef", "postFireRef")){
     return(is.numeric(value) && !anyNA(value) && all(value > 0))
+  }
+  if(what == "minFireSize"){
+    return(is.numeric(value) && !anyNA(value) && all(value >= 0))
   }
 
   if(what == "referenceYear"){

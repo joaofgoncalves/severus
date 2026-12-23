@@ -6,6 +6,7 @@ reference:
   contents:
   - sev_config
   - sev_dataset
+  - sev_dataset_public
   - sev_config_get
   - sev_config_read
   - sev_setup
@@ -14,6 +15,12 @@ reference:
   contents:
   - starts_with("sev_job_")
   - starts_with("sev_eecu_")
+- title: Burned areas
+  contents:
+  - sev_fires_read
+  - sev_fires_get
+  - sev_fires_check
+  - sev_asset_upload
 - title: Regions and dates
   contents:
   - sev_crs_choose

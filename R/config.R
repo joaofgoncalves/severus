@@ -12,6 +12,11 @@
 #' @param name Name used to refer to the dataset, for example in a task table.
 #' @param code Short code (letters only) used in product file names.
 #' @param asset Google Earth Engine asset with the polygons.
+#' @param file File with the polygons, instead of an asset: any format that GDAL reads. The
+#' path can be relative to the project folder.
+#' @param layer Layer of the file, if it has several.
+#' @param dateQuality For files, field with the quality of the dates, or one value for all
+#' fires, such as `"approximate"`.
 #' @param dateField Field with the ignition date.
 #' @param yearField Field with the year of each fire, if there is one. Otherwise the
 #' year is taken from the ignition date. If your fire year does not start in January,
@@ -33,12 +38,17 @@
 #' sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
 #'             dateField = "ignition")
 #'
+#' # Polygons in a file
+#' sev_dataset("Survey", code = "SV", file = "survey.gpkg", dateField = "day",
+#'             dateFormat = "dd/MM/yyyy")
+#'
 #' @export
 #'
 
 sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
                         yearField = NULL, areaField = NULL, idField = NULL,
-                        dateFormat = NULL, excludeDates = NULL, url = NULL){
+                        dateFormat = NULL, excludeDates = NULL, url = NULL,
+                        file = NULL, layer = NULL, dateQuality = NULL){
 
   sev_check_string(name, "name")
   sev_check_string(code, "code")
@@ -49,7 +59,13 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
   sev_check_string(idField, "idField", nullOk = TRUE)
   sev_check_string(dateFormat, "dateFormat", nullOk = TRUE)
   sev_check_string(url, "url", nullOk = TRUE)
+  sev_check_string(file, "file", nullOk = TRUE)
+  sev_check_string(layer, "layer", nullOk = TRUE)
+  sev_check_string(dateQuality, "dateQuality", nullOk = TRUE)
 
+  if(!is.null(asset) && !is.null(file)){
+    stop("Give an asset or a file, not both.")
+  }
   if(!grepl("^[A-Za-z]+$", code)){
     stop("code must have letters only, because it is joined to the year in file names.")
   }
@@ -64,7 +80,10 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
     idField      = idField,
     dateFormat   = dateFormat,
     excludeDates = excludeDates,
-    url          = url
+    url          = url,
+    file         = file,
+    layer        = layer,
+    dateQuality  = dateQuality
   )
 
   class(out) <- "sev_dataset"

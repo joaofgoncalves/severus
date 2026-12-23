@@ -47,7 +47,7 @@ sev_job_plan <- function(tasks, count = FALSE, config = sev_config_get()){
       size <- sev_ee_count(task, config)
       jobs$nFires[i]       <- size$n
       jobs$areaHa[i]       <- size$areaHa
-      jobs$eecuEstimate[i] <- sev_eecu_estimate(sev_sat_code(task), size$areaHa, config)$eecu
+      jobs$eecuEstimate[i] <- sev_eecu_estimate(sev_sat_code(task), size$n, size$areaHa, config)$eecu
     }
   }
   return(jobs)

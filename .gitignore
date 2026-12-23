@@ -16,3 +16,6 @@ severus.yml
 /docs/
 /*.Rcheck/
 /*.tar.gz
+/work/
+/products/
+/monitor/

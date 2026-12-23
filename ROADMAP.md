@@ -114,10 +114,12 @@ The design and its reasons are in `dev/job-engine.md`. Two names changed: runnin
 
 - **Running:** several jobs run at once and are checked together. A failed batch is retried alone, without repeating the others. After a crash, submissions are matched to GEE by name, so nothing is paid for twice.
 - **Storage:** Google Drive or Google Cloud Storage. Large exports that GEE splits into several files are handled.
-- **EECU:** `sev_eecu_usage()` reuses `scripts/gee_eecu_monthly.R`; `sev_eecu_estimate()` predicts cost from sensor, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.
+- **EECU:** `sev_eecu_usage()` reuses `scripts/gee_eecu_monthly.R`; `sev_eecu_estimate()` predicts cost from sensor, number of fires, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.
 - **Release 0.1.0**: catalogues for any region.
 
-### M4. Burned area data
+### M4. Burned area data (done)
+
+Files are used directly in jobs: the fires of each batch travel with the request, simplified by less than half a pixel if they are too large. This works for almost any catalogue, so an asset is optional and Cloud Storage is not needed.
 
 - `sev_fires_read()` accepts files, `sf` objects or GEE assets, with field mapping for any column names and date formats.
 - `sev_fires_check()` requires an ignition date and reports missing, future or suspicious dates, invalid shapes, duplicates, overlaps and shapes crossing the 180° meridian. Approximate dates are allowed but flagged.

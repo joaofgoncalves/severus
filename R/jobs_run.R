@@ -284,11 +284,12 @@ sev_run_prepare <- function(con, jobID, config, verbose){
   }
 
   batch <- sev_fires_batch(fires, jobCfg$batchFires, jobCfg$batchWidth)
-  cost  <- sev_eecu_estimate(job$satCode, sum(fires$areaHa), config)
+  cost  <- sev_eecu_estimate(job$satCode, nrow(fires), sum(fires$areaHa), config)
+  scale <- cost$eecu / sev_eecu_general(job$satCode, nrow(fires), sum(fires$areaHa))
 
   DBI::dbWithTransaction(con, {
     sev_clear_job(con, jobID)
-    for(i in seq_len(max(batch))) sev_add_batch(con, job, i, fires[batch == i, ], cost$eecu / sum(fires$areaHa))
+    for(i in seq_len(max(batch))) sev_add_batch(con, job, i, fires[batch == i, ], scale)
     sev_db_set(con, "jobs", jobID, status = "running", stage = "export", nFires = nrow(fires),
                areaHa = sum(fires$areaHa), nBatches = max(batch), eecuEstimate = cost$eecu,
                completeOn = completeOn, error = NA)
@@ -304,11 +305,12 @@ sev_clear_job <- function(con, jobID){
 }
 
 
-sev_add_batch <- function(con, job, number, fires, costPerHa){
+# `scale` is the ratio between the real and the general cost in past jobs
+sev_add_batch <- function(con, job, number, fires, scale){
 
   DBI::dbAppendTable(con, "batches", data.frame(
     jobID = job$jobID, number = number, status = "ready", nFires = nrow(fires),
-    areaHa = sum(fires$areaHa), eecuEstimate = sum(fires$areaHa) * costPerHa))
+    areaHa = sum(fires$areaHa), eecuEstimate = scale * sev_eecu_general(job$satCode, nrow(fires), sum(fires$areaHa))))
 
   batchID <- sev_db_get(con, "SELECT last_insert_rowid() AS id")$id
   DBI::dbAppendTable(con, "fires", data.frame(
@@ -391,6 +393,8 @@ sev_export_failed <- function(con, b, message, verbose){
   if(large && b$nFires > 1){
 
     fires <- sev_db_get(con, "SELECT * FROM fires WHERE batchID = ?", b$batchID)
+    job   <- sev_db_job(con, b$jobID)
+    scale <- b$eecuEstimate / sev_eecu_general(job$satCode, b$nFires, b$areaHa)
     half  <- sev_fires_batch(fires, maxFires = ceiling(nrow(fires) / 2), maxWidth = Inf)
     last  <- sev_db_get(con, "SELECT MAX(number) AS n FROM batches WHERE jobID = ?", b$jobID)$n
 
@@ -399,7 +403,7 @@ sev_export_failed <- function(con, b, message, verbose){
       DBI::dbExecute(con, "DELETE FROM fires WHERE batchID = ?", params = list(b$batchID))
       DBI::dbExecute(con, "DELETE FROM batches WHERE batchID = ?", params = list(b$batchID))
       ids <- vapply(seq_len(max(half)), function(i) as.numeric(
-        sev_add_batch(con, b, last + i, fires[half == i, ], b$eecuEstimate / b$areaHa)), 0)
+        sev_add_batch(con, job, last + i, fires[half == i, ], scale)), 0)
       sev_db_set(con, "batches", ids[1], eecuUsed = b$eecuUsed)
       DBI::dbExecute(con, "UPDATE jobs SET nBatches = (SELECT COUNT(*) FROM batches WHERE jobID = ?) WHERE jobID = ?",
                      params = list(b$jobID, b$jobID))
@@ -655,11 +659,22 @@ sev_ensure_connected <- function(config, drive = config$storage == "drive"){
 
 
 sev_ee_fires <- function(task, config){
-  sev_fires_table(sev_task_fires(task, config), sev_task_crs(task, config))
+  crs <- sev_task_crs(task, config)
+  if(sev_from_file(task, config)){
+    return(sev_fires_table_file(sev_task_fires_file(task, config), crs))
+  }
+  sev_fires_table(sev_task_fires(task, config), crs)
 }
 
 
+sev_from_file <- function(task, config) !is.null(sev_dataset_get(sev_ba_dataset(task), config)$file)
+
+
 sev_ee_count <- function(task, config){
+  if(sev_from_file(task, config)){
+    fires <- sev_task_fires_file(task, config)
+    return(list(n = nrow(fires), areaHa = sum(fires$area_ha)))
+  }
   fires <- sev_task_fires(task, config)
   list(n = fires$size()$getInfo(), areaHa = fires$aggregate_sum("area_ha")$getInfo())
 }
@@ -668,11 +683,26 @@ sev_ee_count <- function(task, config){
 sev_ee_submit <- function(task, indicators, fires, name, requestID, config){
 
   res   <- sev_spatial_resolution(task)
-  image <- sev_gee_severity(task, sev_fires_subset(sev_task_fires(task, config), fires$id), config, indicators)
+  image <- sev_gee_severity(task, sev_batch_fires(task, fires$id, res, config, fires$fireDate), config, indicators)
 
   geeTask <- sev_gee_export(image, name, region = sev_fires_extent(fires, res), crs = sev_task_crs(task, config),
                             resolution = res, config = config, requestID = requestID)
   return(as.character(geeTask$id))
+}
+
+
+# Fires of a batch: from the asset, or sent with the request when they are in a file
+sev_batch_fires <- function(task, ids, resolution, config, dates = NULL){
+
+  if(!sev_from_file(task, config)){
+    return(sev_fires_subset(sev_task_fires(task, config), ids))
+  }
+  fires <- sev_task_fires_file(task, config)
+  row   <- match(ids, fires$fire_id)
+  if(anyNA(row) || (!is.null(dates) && any(as.character(dates) != as.character(fires$fire_date[row])))){
+    stop("The file of fires has changed. Use sev_job_retry(from = \"prepare\").")
+  }
+  return(sev_fires_to_ee(fires[row, ], resolution))
 }
 
 

@@ -45,6 +45,21 @@ sev_setup()                                # checks what is missing on this comp
 sev_config_write(config, "severus.yml")    # keep this file private
 ```
 
+Burned areas can also be in a file on your computer. Nothing has to be uploaded, and the region and coordinate system come from the fires:
+
+```r
+fires <- sev_fires_read("fires.gpkg", dateField = "ignition", dateFormat = "dd/MM/yyyy")
+sev_fires_check(fires)   # missing or suspicious dates, repeated fires, overlaps
+
+config <- sev_config(
+  datasets   = sev_dataset("MyFires", code = "MF", file = "fires.gpkg",
+                           dateField = "ignition", dateFormat = "dd/MM/yyyy"),
+  geeProject = "my-project"
+)
+```
+
+Every fire needs an ignition date, at least an approximate one. `sev_dataset_public()` has ready descriptions of GlobFire, MTBS and EFFIS.
+
 ## Make a catalogue
 
 This uses Earth Engine processing quota (EECU) from your account.

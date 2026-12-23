@@ -46,6 +46,8 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 **Jobs** (`jobs.R`, `jobs_run.R`, `jobs_db.R`; design in `dev/job-engine.md`): tasks that differ only in the indicator form one job. Jobs, batches, fires, products and log are in `severus.sqlite` in the project folder. `sev_run_pass()` moves every job as far as it can go: prepare, submit, status, download, merge, metadata. Batches are saved as `submitting` with their name **before** they are sent, so a crash never repeats an export. Each job keeps its own copy of the settings that change results. All contact with Earth Engine is in the `sev_ee_*()` functions at the end of `jobs_run.R` and in `storage.R`; `helper-jobs.R` replaces them in the tests and can fail or crash on purpose.
 
+**Burned areas** (`fires.R`): `sev_fires_read()` gives any file or `sf` object the standard fields. A dataset with `file` skips the asset: `sev_task_fires_file()` selects the fires in R and `sev_batch_fires()` sends them with the request. Both routes give the same table to the job engine.
+
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected cost from past jobs.
 
 **Sensors and time windows** (`sensors.R`): `sev_sensors()` holds pixel size and dates of each satellite. `sev_window_dates()` gives the windows of one ignition date in R; it must agree with `sev_gee_severity()`. `sev_task_check()` finds tasks without images or bands and windows that have not ended.
