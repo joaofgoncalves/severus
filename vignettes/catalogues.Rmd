@@ -101,7 +101,10 @@ Every step is saved in `severus.sqlite`, in the project folder. After a crash or
 | A job has the status "failed" | Read `sev_job_log()`, then `sev_job_retry()` and `sev_job_run()` |
 | A file was deleted or is broken | `sev_job_retry(jobID, from = "download")` |
 | A job is waiting | Its time window did not end yet. It runs after that date |
+| The fires in your file were corrected | `sev_job_retry(jobID, from = "prepare")`: reads the fires and calculates everything again |
 | You changed your mind | `sev_job_cancel()` |
+
+File names do not have every setting, such as the smallest fire or the MODIS product. If a name is already in use by another job, the new files end in `_J` and the number of the job, so nothing is replaced.
 
 ## In the background
 
