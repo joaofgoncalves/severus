@@ -124,9 +124,9 @@ sev_app()
 
 Log in to Google once before, as in `vignette("setup")`. The app goes through five steps, and the line at the top says which one is next:
 
-1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map.
+1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map. *Names and version of the products* has the first and last parts of the file names: see [below](#version-of-the-products).
 2. **Fires.** This page has two parts:
-    - *Choose the burned areas*: a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020", and the first and last day. If the file has no dates, choose the day of each fire in the calendar (up to 20 fires). **Use these fires** adds them to the project.
+    - *Choose the burned areas*: a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020", and the first and last day. If the file has no dates, choose the day of each fire in the calendar (up to 20 fires). **Use these fires** adds them to the project. Each dataset needs its own code, because the code is part of the file names.
     - *Check them on the map (optional)*: only shows the fires, and calculates nothing. **Plan these fires** takes the dataset, the year and the smallest size to the next page.
 3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. The box *Which dates do these windows cover?* shows an example. **Count fires and cost** asks Earth Engine for the expected cost. *Divide the work in batches* can stay in Automatic: `vignette("catalogues")` compares the options. To follow one fire, click it on the map of the Fires page.
 4. **Jobs.** Use **Run**. A bar at the top of every page shows what is happening, and a window says when the work finished. You can close the page, the app and R, and the work goes on. Keep the computer on, awake and connected.
@@ -140,6 +140,42 @@ The **?** next to each field says what it does and which value to use if in doub
 config <- sev_config_read("my-folder/severus.yml")
 sev_job_list(config = config)
 ```
+
+### See the jobs again after closing the app
+
+Jobs are saved in the project folder, and not in the app. Open the app with that folder:
+
+```{r}
+sev_app("my-folder")
+```
+
+Or open `sev_app()` and choose the folder with **Browse** in the Setup page. If the work is still going on, the bar at the top appears again. If it ended, the jobs are *Done* in the Jobs page, and the files are in the Products page.
+
+| What happened | What to do |
+|---|---|
+| You closed the page, the app or R | Nothing. The work goes on. Open the app to see it |
+| The computer was turned off or lost the connection | Open the app and use **Run** again. Exports that were sent are found in Earth Engine and downloaded, and are not paid twice |
+| You want to see it without the app | `sev_job_running(config)`, `sev_job_list(config = config)` and `sev_job_log(config = config)` |
+| You want to see what Google is doing | The [list of tasks of Earth Engine](https://code.earthengine.google.com/tasks) has the exports of your Google Cloud project. This package is still needed to download and join them |
+| The app says that two datasets have the same code | Choose the one to keep, and the project opens. Jobs and products do not change |
+
+## Version of the products
+
+The last part of a file name is the version, such as `v03` in `SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif`. Choose it in the Setup page of the app, or in the settings:
+
+```{r}
+config <- sev_config(productVersion = "v04", productVersionFull = "v4.1.0")   # and the other settings
+sev_version_check(config)$message
+```
+
+| | Rule | Where |
+|---|---|---|
+| `productVersion` | `v` and two digits, from `v01` to `v99`: the major version | File name and metadata |
+| `productVersionFull` | `v` and three numbers, major.minor.patch. The first is the same as above | Only in the metadata |
+
+Other forms are refused. The version is also compared with the products of the project: you get a warning if it is lower than the last one or skips a number.
+
+Use a new version when the method or the burned areas change so much that the new products should not be mixed with the old ones. It is only for new jobs, which are calculated again and use quota. Jobs and files that exist keep their version.
 
 ## Next
 

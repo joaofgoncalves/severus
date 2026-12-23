@@ -14,6 +14,13 @@
 * `sev_app()` shows what happens after **Run**: a window when the work starts, a bar on every
   page with the step and how much is ready, and a window when it ends. It says what can be
   closed. The same bar follows one fire, also after the page is loaded again.
+* `sev_app("my-folder")` opens a project, to see its jobs again after closing the app. The app says
+  so when the work starts, and has a link to the exports in Earth Engine.
+* The version of the products can be chosen in `sev_app()`. `sev_config()` now only accepts `v01` to
+  `v99` in `productVersion`, and major.minor.patch in `productVersionFull`, with the same first
+  number. `sev_version_check()` compares the version with the products that the project has.
+* Corrected: `sev_app()` could save two datasets with the same code, and the project did not open
+  again. It asks for another code now, and corrects projects that were saved like this.
 * The Jobs page of `sev_app()` works with hundreds of jobs: the table has pages, with 10, 20, 50,
   100 or all rows, a search, and buttons to select all jobs or none. **Remove all finished** takes
   the jobs that are done out of the list, after a question. The buttons that remove are red.

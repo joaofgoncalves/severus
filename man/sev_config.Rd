@@ -7,7 +7,7 @@
 sev_config(
   projectCode = "SEV",
   productVersion = "v03",
-  productVersionFull = "v3.0.0",
+  productVersionFull = NULL,
   datasets = list(),
   indices = list(),
   crs = "auto",
@@ -39,9 +39,11 @@ sev_config(
 \arguments{
 \item{projectCode}{Short code at the start of every product file name.}
 
-\item{productVersion}{Version label at the end of every product file name.}
+\item{productVersion}{Version of the products, at the end of every file name: \code{"v01"} to
+\code{"v99"}. A number, such as \code{4}, is also accepted. See \code{\link[=sev_version_check]{sev_version_check()}} for the rules.}
 
-\item{productVersionFull}{Full version number, written to the metadata.}
+\item{productVersionFull}{Full version number for the metadata, as major.minor.patch, for
+example \code{"v3.1.0"}. By default, the major version followed by zeros.}
 
 \item{datasets}{One \code{\link[=sev_dataset]{sev_dataset()}} or a list of them.}
 

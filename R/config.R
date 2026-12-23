@@ -116,8 +116,10 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' package has no built-in region, account or dataset.
 #'
 #' @param projectCode Short code at the start of every product file name.
-#' @param productVersion Version label at the end of every product file name.
-#' @param productVersionFull Full version number, written to the metadata.
+#' @param productVersion Version of the products, at the end of every file name: `"v01"` to
+#' `"v99"`. A number, such as `4`, is also accepted. See [sev_version_check()] for the rules.
+#' @param productVersionFull Full version number for the metadata, as major.minor.patch, for
+#' example `"v3.1.0"`. By default, the major version followed by zeros.
 #' @param datasets One [sev_dataset()] or a list of them.
 #' @param indices Your own spectral indices: one [sev_index()] or a list of them.
 #' @param crs Coordinate system of the products: an EPSG code, or `"auto"` to
@@ -180,7 +182,7 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 
 sev_config <- function(projectCode        = "SEV",
                        productVersion     = "v03",
-                       productVersionFull = "v3.0.0",
+                       productVersionFull = NULL,
                        datasets           = list(),
                        indices            = list(),
                        crs                = "auto",
@@ -209,14 +211,14 @@ sev_config <- function(projectCode        = "SEV",
                        contactEmail       = NULL){
 
   # File name fields are separated by "_", so it cannot be part of them
-  for(nm in c("projectCode", "productVersion")){
-    sev_check_string(get(nm), nm)
-    if(!grepl("^[A-Za-z0-9.-]+$", get(nm))){
-      stop(nm, " can only have letters, numbers, '.' and '-'.")
-    }
+  sev_check_string(projectCode, "projectCode")
+  if(!grepl("^[A-Za-z0-9.-]+$", projectCode)){
+    stop("projectCode can only have letters, numbers, '.' and '-'.")
   }
+  version            <- sev_version_numbers(productVersion, productVersionFull)
+  productVersion     <- version$short
+  productVersionFull <- version$full
 
-  sev_check_string(productVersionFull, "productVersionFull")
   sev_check_string(projectDir, "projectDir")
   sev_check_string(driveFolder, "driveFolder")
 
@@ -232,12 +234,7 @@ sev_config <- function(projectCode        = "SEV",
   if(!is.list(datasets) || !all(vapply(datasets, inherits, logical(1), "sev_dataset"))){
     stop("datasets must be created with sev_dataset().")
   }
-  for(nm in c("name", "code")){
-    vals <- vapply(datasets, function(x) x[[nm]], character(1))
-    if(anyDuplicated(vals)){
-      stop("Each dataset needs its own ", nm, ".")
-    }
-  }
+  sev_check_datasets(datasets)
   names(datasets) <- vapply(datasets, function(x) x$name, character(1))
 
   # Accept a single index or a list of them
@@ -397,6 +394,17 @@ sev_config_set <- function(config){
 
 sev_config_read <- function(path){
 
+  vals <- sev_config_values(path)
+  tryCatch(do.call(sev_config, vals), error = function(e){
+    how <- if(length(sev_same_code(vals$datasets)) > 0) "Open its folder in sev_app(), which corrects it, or change" else "Correct"
+    stop("The settings in ", path, " cannot be used. ", conditionMessage(e), " ", how, " the file in a text editor.", call. = FALSE)
+  })
+}
+
+
+# Values of a settings file, before they are checked together
+sev_config_values <- function(path){
+
   if(!file.exists(path)){
     stop("Settings file not found: ", path)
   }
@@ -410,8 +418,7 @@ sev_config_read <- function(path){
 
   vals$datasets <- lapply(unname(vals$datasets), function(x) do.call(sev_dataset, x))
   vals$indices  <- lapply(unname(vals$indices), function(x) do.call(sev_index, x))
-
-  return(do.call(sev_config, vals))
+  return(vals)
 }
 
 
@@ -426,6 +433,8 @@ sev_config_write <- function(config, path, overwrite = FALSE){
   if(file.exists(path) && !overwrite){
     stop("The file already exists: ", path, ". Use overwrite = TRUE to replace it.")
   }
+  # A list can be changed without sev_config(). A file that cannot be read back is never saved.
+  sev_check_datasets(config$datasets)
 
   vals <- unclass(config)
   vals$datasets <- lapply(unname(vals$datasets), function(x) sev_drop_null(unclass(x)))
@@ -458,6 +467,30 @@ print.sev_config <- function(x, ...){
 ## ----------------------------------------------------------------------------------- ##
 ## INTERNAL HELPERS ----
 ## ----------------------------------------------------------------------------------- ##
+
+
+# Names of the datasets that share a code, for each repeated code
+sev_same_code <- function(datasets, field = "code"){
+  datasets <- unname(datasets)
+  value    <- vapply(datasets, function(x) x[[field]], "")
+  name     <- vapply(datasets, function(x) x$name, "")
+  same     <- split(name, factor(value, unique(value)))
+  same[lengths(same) > 1]
+}
+
+
+# The name finds a dataset, and the code is part of the file names
+sev_check_datasets <- function(datasets){
+  same <- sev_same_code(datasets, "name")
+  if(length(same) > 0){
+    stop("Each dataset needs its own name. More than one is called ", paste(names(same), collapse = ", "), ".", call. = FALSE)
+  }
+  same <- sev_same_code(datasets)
+  if(length(same) > 0){
+    stop("Each dataset needs its own code, because it is part of the file names. ",
+         paste(sprintf("%s have the code %s.", vapply(same, paste, "", collapse = " and "), names(same)), collapse = " "), call. = FALSE)
+  }
+}
 
 
 # Find one of the datasets in the settings by name

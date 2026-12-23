@@ -37,6 +37,19 @@ test_that("settings survive being saved and read back", {
   expect_error(sev_config_read(path), "notASetting")
 })
 
+test_that("settings with repeated datasets are never saved, and the error says how to correct them", {
+  path   <- withr::local_tempfile(fileext = ".yml")
+  config <- sev_config(datasets = sev_dataset("Alpha", code = "A"))
+  config$datasets$Beta <- sev_dataset("Beta", code = "A")
+  expect_error(sev_config_write(config, path), "Alpha and Beta have the code A")
+  expect_false(file.exists(path))
+
+  writeLines(c("datasets:", "- {name: Alpha, code: A}", "- {name: Beta, code: A}"), path)
+  expect_error(sev_config_read(path), "Open its folder in sev_app")
+  writeLines("fireYearStart: 13", path)
+  expect_error(sev_config_read(path), "cannot be used.*1 to 12.*Correct the file")
+})
+
 test_that("active settings can be changed and restored", {
   old <- sev_config_set(sev_config(projectCode = "ABC"))
   withr::defer(sev_config_set(old))

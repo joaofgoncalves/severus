@@ -279,6 +279,91 @@ test_that("the project folder is chosen in the window, and a project that exists
   })
 })
 
+test_that("a project with two datasets of the same code is corrected and opened", {
+  local_mocked_bindings(sev_python_status = function() list(python = FALSE, python_path = NA, ee = FALSE, ee_version = NA, login = FALSE, logins = NULL),
+                        .package = "severus")
+  top  <- normalizePath(withr::local_tempdir(), winslash = "/")
+  bad  <- file.path(top, "bad")
+  file <- file.path(bad, "severus.yml")
+  dir.create(bad)
+  text <- c("projectCode: XYZ", "projectDir: '.'", "datasets:", "- {name: fires, code: EF, asset: users/a/fires}", "- {name: fires_all, code: EF, asset: users/a/fires}")
+  writeLines(text, file)
+  kept <- NULL
+
+  shiny::testServer(sev_app_server(sev_config(projectDir = file.path(top, "one")), function(x) kept <<- x), {
+    session$setInputs(browseProject = 1, browsePath = bad, browseUse = 1)
+    expect_null(kept)                             # asks first
+    expect_equal(readLines(file), text)
+    session$setInputs(repair1 = "fires_all", repairProject = 1)
+    expect_equal(names(kept$datasets), "fires_all")
+    expect_equal(kept$projectCode, "XYZ")
+    expect_equal(kept$projectDir, bad)
+  })
+  expect_equal(names(sev_config_read(file)$datasets), "fires_all")
+  expect_equal(readLines(file.path(bad, "severus-old.yml")), text)
+
+  # The window: the last one is proposed for the same data, and all of them for others
+  data <- list(sev_dataset("fires", code = "EF", asset = "a"), sev_dataset("fires_all", code = "EF", asset = "a"))
+  html <- as.character(sev_app_repair_window(data))
+  expect_match(html, "value=\"fires_all\" checked")
+  expect_match(html, "fires (FIRE), fires_all (EF)", fixed = TRUE)
+  data[[2]]$asset <- "b"
+  expect_match(as.character(sev_app_repair_window(data)), "value=\"\" checked")
+  expect_equal(vapply(sev_app_repair(data, c(EF = "")), function(x) x$code, ""), c("FIRE", "EF"))
+
+  # From R: the folder is enough, and one that needs a correction is opened by the app
+  start <- sev_app_start(bad)
+  expect_equal(start$config$projectDir, bad)
+  expect_null(start$open)
+  writeLines(text, file)
+  expect_equal(sev_app_start(file)$open, bad)
+  expect_equal(sev_app_start(file)$config$projectDir, bad)
+  expect_error(sev_app_start(file.path(top, "nothing")), "no project")
+})
+
+test_that("a dataset cannot take the code of another one", {
+  config <- app_project()
+  code   <- config$datasets[[1]]$code
+  config$projectDir <- normalizePath(withr::local_tempdir(), winslash = "/")
+  told   <- NULL
+  local_mocked_bindings(showNotification = function(ui, ...) told <<- c(told, ui), .package = "shiny")
+  shiny::testServer(sev_app_server(config), {
+    now$asset <- list(path = "users/a/b", sample = data.frame(date = "2020-08-01"), fields = "date", date = "date")
+    session$setInputs(fireSource = "asset", fireAsset = "", fireName = "Other", fireCode = code, dateField = "date", dateFormat = "auto", idField = "", areaField = "")
+    now$asset <- list(path = "users/a/b", sample = data.frame(date = "2020-08-01"), fields = "date", date = "date")
+    local_mocked_bindings(sev_ee_asset_sample = function(...) data.frame(date = "2020-08-01"), sev_is_connected = function() TRUE, sev_ensure_connected = function(...) NULL, .package = "severus")
+    session$setInputs(fireAsset = "users/a/b", fireCode = code, useFires = 1)
+    expect_match(paste(told, collapse = " "), "already used by the dataset")
+    expect_length(now$config$datasets, length(config$datasets))
+  })
+  expect_equal(sev_app_code("effis"), "EFFI")
+  expect_equal(sev_app_code("effis", "EFFI"), "EFFA")
+  expect_equal(sev_app_code("effis", c("EFFI", paste0("EFF", LETTERS))), "EFFAA")
+})
+
+test_that("the version is chosen in Setup, checked, and shown in Plan", {
+  config <- app_project()
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(page = "Setup", projectCode = "SEV", productVersion = "v03", productVersionFull = "v3.0.0")
+    session$elapse(3000)
+    expect_match(output$versionNote$html, "with this version|jobs of this project")
+    session$setInputs(productVersion = "7", productVersionFull = "")
+    expect_match(output$versionNote$html, "should be v04, not v07")
+    session$setInputs(productVersion = "v4")
+    expect_match(output$versionNote$html, "A new version.*_v04.tif.*Save to use it")
+    session$setInputs(productVersionFull = "v3.0.0")
+    expect_match(output$versionNote$html, "does not start with")
+    session$setInputs(productVersion = "final")
+    expect_match(output$versionNote$html, "The version must be.*two digits.*in the full version number")
+    expect_no_match(output$versionNote$html, "productVersion")
+
+    session$setInputs(dataset = names(config$datasets)[1], satCode = "L8OLI", baseIndex = "NBR", indicators = "RBR", years = "2019", postFireRef = "3", minFireSize = 1, window = 3, provisional = FALSE)
+    session$elapse(500)
+    expect_match(output$planSummary$html, "_v03.tif")
+  })
+  expect_equal(sev_app_versions(config)[["v04 (next)"]], "v04")
+})
+
 test_that("a shapefile is chosen in the window without a zip", {
   config <- sev_config(projectDir = normalizePath(withr::local_tempdir(), winslash = "/"))
   dir    <- normalizePath(withr::local_tempdir(), winslash = "/")

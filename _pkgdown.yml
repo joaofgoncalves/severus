@@ -22,6 +22,7 @@ reference:
   - sev_dataset_public
   - sev_config_get
   - sev_config_read
+  - sev_version_check
   - sev_setup
   - sev_connect
 - title: App

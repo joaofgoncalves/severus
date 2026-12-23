@@ -225,9 +225,12 @@ sev_app_no_january <- function(values, dateFormat, asset){
 
 
 # A short code with letters from the name of a dataset, as "ICNF" from "icnf_fires_2024"
-sev_app_code <- function(name){
+sev_app_code <- function(name, used = NULL){
   word <- strsplit(gsub("[^A-Za-z]+", " ", trimws(name)), " ")[[1]]
   word <- word[nzchar(word)]
-  if(length(word) == 0) return("F")
-  toupper(if(length(word) == 1 || nchar(word[1]) >= 3) substr(word[1], 1, 4) else substr(paste(substr(word, 1, 1), collapse = ""), 1, 4))
+  code <- if(length(word) == 0) "F" else
+          toupper(if(length(word) == 1 || nchar(word[1]) >= 3) substr(word[1], 1, 4) else substr(paste(substr(word, 1, 1), collapse = ""), 1, 4))
+  # Another letter at the end if it is in use
+  code <- c(code, paste0(substr(code, 1, 3), LETTERS), paste0(substr(code, 1, 3), rep(LETTERS, each = 26), LETTERS))
+  code[!(code %in% used)][1]
 }

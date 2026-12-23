@@ -10,8 +10,8 @@
 #' follow the quota, and see the products. It uses the same functions and the same project
 #' folder as R code, so both can be used together.
 #'
-#' @param config Settings to start with. By default, `severus.yml` in the working folder if
-#' it exists, or the settings of the session.
+#' @param config The folder of a project, or settings created with [sev_config()]. By default,
+#' `severus.yml` in the working folder if it exists, or the settings of the session.
 #' @param ... Arguments of [shiny::runApp()], such as `port` or `launch.browser`.
 #'
 #' @return Nothing. The app runs until it is closed.
@@ -24,6 +24,11 @@
 #' computer must stay on, awake and connected. While they run, a bar at the top of every page
 #' shows the step and how much is ready, and a window says when they finished.
 #'
+#' To see the jobs again after closing the app, open it with the project folder, as in
+#' `sev_app("my-folder")`, or choose the folder with **Browse** in the Setup page. If the
+#' computer was turned off, use **Run** again: work that was sent to Earth Engine is found
+#' there, and is not paid twice.
+#'
 #' The app never asks for passwords. Use [sev_connect()] in R once before, to save the login.
 #'
 #' The app is meant for your own computer. Anyone who can open it can use your account.
@@ -31,6 +36,9 @@
 #' @examples
 #' \dontrun{
 #' sev_app()
+#'
+#' # A project that exists
+#' sev_app("my-folder")
 #' }
 #'
 #' @export
@@ -45,9 +53,8 @@ sev_app <- function(config = NULL, ...){
          paste0("\"", missing, "\"", collapse = ", "), ")).", call. = FALSE)
   }
 
-  if(is.null(config)){
-    config <- if(file.exists("severus.yml")) sev_config_read("severus.yml") else sev_config_get()
-  }
+  start  <- sev_app_start(config)
+  config <- start$config
   config$projectDir <- normalizePath(config$projectDir, winslash = "/", mustWork = FALSE)
 
   old <- options(shiny.maxRequestSize = 500 * 1024^2)
@@ -56,11 +63,37 @@ sev_app <- function(config = NULL, ...){
   # The settings are kept here, so the page can be loaded again with those of another project
   state <- new.env()
   state$config <- config
+  state$open   <- start$open
   keep  <- function(config) state$config <- config
 
   shiny::runApp(shiny::shinyApp(
     ui     = function(request) sev_app_ui(state$config),
     server = function(input, output, session) sev_app_server(state$config, keep, state)(input, output, session)), ...)
+}
+
+
+# Settings to start with. `open` is a folder that needs an answer before it is opened.
+sev_app_start <- function(config = NULL){
+
+  if(is.null(config) && !file.exists("severus.yml")) return(list(config = sev_config_get()))
+  if(!is.null(config) && !is.character(config)) return(list(config = config))
+
+  folder <- if(is.null(config)) "." else if(basename(config) == "severus.yml") dirname(config) else config
+  file   <- file.path(folder, "severus.yml")
+  if(!file.exists(file)){
+    stop("There is no project in ", folder, ". Use sev_app() to choose the folder of a new project.", call. = FALSE)
+  }
+  folder <- normalizePath(folder, winslash = "/")
+  if(length(sev_same_code(sev_config_values(file)$datasets)) > 0) {
+    # If the question is cancelled, the page stays in this folder
+    new <- sev_config_get()
+    new$projectDir <- folder
+    return(list(config = new, open = folder))
+  }
+
+  new <- sev_config_read(file)
+  if(!is.null(config)) new$projectDir <- folder
+  return(list(config = new))
 }
 
 
@@ -145,6 +178,7 @@ sev_app_css <- function() "
   .run-bar .help { margin: 0; }
   .run-line { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
   .run-line .spinner-border { flex: none; color: #A63C17; }
+  .gee-icon { flex: none; display: inline-flex; } .gee-icon svg { width: 1.35rem; height: 1.35rem; }
   .bar.thin { height: 0.5rem; margin: 0.6rem 0 0.4rem; }
   .windows .keys { font-size: 0.875rem; color: #5c5550; margin-bottom: 0.5rem; }
   .windows .key { display: inline-block; width: 0.9rem; height: 0.7rem; margin: 0 0.35rem 0 0; border-radius: 3px; }
@@ -199,10 +233,16 @@ sev_page_setup <- function(config){
           shiny::uiOutput("crsNote"),
           shiny::selectInput("fireYearStart", label("Fire year starts in", "fireYearStart"), stats::setNames(1:12, month.name), config$fireYearStart)),
         bslib::accordion_panel(
-          "Clouds and names",
+          "Names and version of the products",
+          shiny::textInput("projectCode", label("Code at the start of file names", "projectCode"), config$projectCode),
+          shiny::selectizeInput("productVersion", label("Version of the products", "productVersion"), sev_app_versions(config), config$productVersion,
+                                options = list(create = TRUE)),
+          shiny::textInput("productVersionFull", label("Full version number, for the metadata", "productVersionFull"), config$productVersionFull),
+          shiny::uiOutput("versionNote")),
+        bslib::accordion_panel(
+          "Clouds",
           shiny::sliderInput("s2ClearScore", label("Sentinel-2: how clear a pixel must be", "s2ClearScore"), 0.3, 0.9, config$s2ClearScore, 0.05),
-          shiny::checkboxInput("maskSnow", label("Remove snow", "maskSnow"), config$maskSnow),
-          shiny::textInput("projectCode", label("Code at the start of file names", "projectCode"), config$projectCode)),
+          shiny::checkboxInput("maskSnow", label("Remove snow", "maskSnow"), config$maskSnow)),
         bslib::accordion_panel(
           "Storage",
           shiny::selectInput("storage", label("Exports go to", "storage"), c("Google Drive" = "drive", "Google Cloud Storage" = "gcs"), config$storage),
@@ -352,7 +392,8 @@ sev_page_jobs <- function(){
       shiny::uiOutput("runStatus"),
       shiny::div(class = "actions",
                  shiny::actionButton("runJobs", "Run", class = "btn-primary"),
-                 shiny::actionButton("stopJobs", "Stop", class = "btn-outline-secondary")),
+                 shiny::actionButton("stopJobs", "Stop", class = "btn-outline-secondary"),
+                 shiny::tags$a("See the exports in Earth Engine", href = "https://code.earthengine.google.com/tasks", target = "_blank", rel = "noopener")),
       shiny::div(class = "narrow", shiny::sliderInput(
         "maxShare", sev_app_label("Stop sending work when this part of the quota is used", "maxShare"), 10, 100, 90, 5, post = "%")),
       shiny::uiOutput("jobsEmpty"),
@@ -478,18 +519,45 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       path     <- sev_browse_path(input$browsePath)
       settings <- file.path(path, "severus.yml")
       if(!dir.exists(path)) stop("Choose a folder.")
-      if(path != now$config$projectDir && file.exists(settings)){
-        config <- sev_config_read(settings)
-        config$projectDir <- path
-        now$config <- config
-        now$own    <- TRUE
-        keep(config)
-        session$reload()   # all pages start again with these settings
-      }else{
-        shiny::updateTextInput(session, "projectDir", value = path)
-      }
+      if((path != now$config$projectDir || !now$own) && file.exists(settings)) return(open_project(path))
+      shiny::updateTextInput(session, "projectDir", value = path)
       shiny::removeModal()
     }))
+
+    # All pages start again with the settings of the project
+    open_project <- function(path){
+      file <- file.path(path, "severus.yml")
+      data <- sev_config_values(file)$datasets
+      if(length(sev_same_code(data)) > 0){
+        now$repair <- path
+        return(shiny::showModal(sev_app_repair_window(data)))
+      }
+      config <- sev_config_read(file)
+      config$projectDir <- path
+      now$config <- config
+      now$own    <- TRUE
+      keep(config)
+      shiny::removeModal()
+      session$reload()
+    }
+
+    # The app could save datasets with the same code, and then the project did not open
+    shiny::observeEvent(input$repairProject, attempt({
+      file <- file.path(now$repair, "severus.yml")
+      vals <- sev_config_values(file)
+      code <- names(sev_same_code(vals$datasets))
+      keep <- vapply(seq_along(code), function(i) input[[paste0("repair", i)]] %||% "", "")
+      vals$datasets <- sev_app_repair(vals$datasets, stats::setNames(keep, code))
+      config <- do.call(sev_config, vals)
+      file.copy(file, file.path(now$repair, "severus-old.yml"), overwrite = TRUE)
+      sev_config_write(config, file, overwrite = TRUE)
+      open_project(now$repair)
+    }))
+    if(!is.null(state$open)){
+      path       <- state$open
+      state$open <- NULL
+      shiny::observeEvent(TRUE, attempt(open_project(path)), once = TRUE)
+    }
 
 
     ## Next step ----
@@ -532,7 +600,12 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     save_config <- function(config){
       now$config <- config
       dir.create(config$projectDir, showWarnings = FALSE, recursive = TRUE)
-      sev_config_write(config, file.path(config$projectDir, "severus.yml"), overwrite = TRUE)
+      file <- file.path(config$projectDir, "severus.yml")
+      # A file that cannot be read may still have something to recover
+      if(file.exists(file) && is.null(tryCatch(sev_config_read(file), error = function(e) NULL))){
+        file.copy(file, file.path(config$projectDir, "severus-old.yml"), overwrite = TRUE)
+      }
+      sev_config_write(config, file, overwrite = TRUE)
       keep(config)
       now$own <- TRUE
     }
@@ -561,6 +634,28 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       if(is.character(new)) return(shiny::p(class = "note bad", new))
       if(!sev_app_same(new, now$config)) shiny::p(class = "note warn", "There are changes that are not saved.")
     })
+
+    # Version of the products, compared with those of the project
+    output$versionNote <- shiny::renderUI({
+      jobs()
+      v <- tryCatch({
+        n <- sev_version_numbers(input$productVersion, if(nzchar(trimws(input$productVersionFull %||% ""))) input$productVersionFull)
+        sev_version_check(sev_with(now$config, productVersion = n$short, productVersionFull = n$full))
+      }, error = function(e) sev_app_text(conditionMessage(e)))
+      if(is.character(v)) return(note(list(ok = FALSE, text = v)))
+      new <- v$version != now$config$productVersion
+      shiny::tagList(
+        note(list(ok = if(v$ok) TRUE else NA, text = v$message)),
+        note(list(ok = TRUE, text = sprintf("Files will be called %s_RBR_NBR_..._%s_%s.tif", input$projectCode %||% "SEV", sev_ymd_date(), v$version))),
+        if(new) note(list(ok = TRUE, text = "Save to use it. It is only for new jobs, which are calculated again and use quota. Jobs and files that exist keep their version.")))
+    })
+    # The full number starts with the same number
+    shiny::observeEvent(input$productVersion, {
+      v <- sev_version_text(input$productVersion)
+      if(grepl("^v[0-9]{2}$", v) && !identical(sev_version_major(input$productVersionFull %||% ""), sev_version_major(v))){
+        shiny::updateTextInput(session, "productVersionFull", value = sprintf("v%d.0.0", sev_version_major(v)))
+      }
+    }, ignoreInit = TRUE)
 
     # Python is only looked at when the app opens and after connecting, because it takes some seconds
     python <- shiny::reactive({
@@ -631,13 +726,15 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       now$upload <- sev_app_upload(path, name, now$config)
       title      <- gsub("[_ ]+", " ", tools::file_path_sans_ext(basename(name)))
       shiny::updateTextInput(session, "fireName", value = title)
-      shiny::updateTextInput(session, "fireCode", value = sev_app_code(title))
+      shiny::updateTextInput(session, "fireCode", value = sev_app_code(title, used_codes()))
     }, "Reading the file...")
     shiny::observeEvent(input$fireFile, choose_fires(input$fireFile$datapath, input$fireFile$name))
 
     output$fireChosen <- shiny::renderUI({
       shiny::p(class = "help chosen", if(is.null(now$upload)) "No file yet." else paste("File:", now$upload$path))
     })
+
+    used_codes <- function() vapply(unname(now$config$datasets), function(x) x$code, "")
 
     # Tables of the Google Cloud project
     get_assets <- function() attempt({
@@ -659,7 +756,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       if(is.null(now$asset)) return()
       title <- gsub("[_ ]+", " ", basename(input$fireAsset))
       shiny::updateTextInput(session, "fireName", value = title)
-      shiny::updateTextInput(session, "fireCode", value = sev_app_code(title))
+      shiny::updateTextInput(session, "fireCode", value = sev_app_code(title, used_codes()))
     })
 
     output$publicText <- shiny::renderUI({
@@ -738,6 +835,11 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
 
       config <- now$config
       config$datasets[[new$name]] <- new
+      same   <- sev_same_code(config$datasets)[[new$code]]
+      if(length(same) > 1){
+        stop(sprintf("The code %s is already used by the dataset %s. Write another code (%s is free), or use the name %s to replace that dataset.",
+                     new$code, setdiff(same, new$name)[1], sev_app_code(new$name, used_codes()), setdiff(same, new$name)[1]))
+      }
       now$newest <- new$name
       if(now$own) save_config(config) else now$config <- config
       tell("Dataset ", new$name, if(now$own) " is ready." else " is ready. Save the settings to keep it.")
@@ -901,14 +1003,24 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       p <- planned()
       if(is.character(p)) return(shiny::p(class = "note warn mt-3", p))
       files <- sum(lengths(strsplit(p$indicators, ",")))
-      shiny::p(class = "mt-3", shiny::strong(sprintf("%s, %s.", sev_app_count(nrow(p), "job"), sev_app_count(files, "file"))),
+      shiny::tagList(shiny::p(class = "mt-3", shiny::strong(sprintf("%s, %s.", sev_app_count(nrow(p), "job"), sev_app_count(files, "file"))),
                if(any(!p$ok)) shiny::span(class = "bad", sprintf(" %d cannot be calculated: see the notes.", sum(!p$ok))),
                if(!isTRUE(input$provisional)) sev_app_waiting(p),
                if(identical(input$batches, "1") && !isTRUE(all((p$nFires %||% NA) == 1))) shiny::span(class = "warn",
                  " One batch can use several times more of the quota than Automatic, and it is not always faster.",
                  if(any(p$nFires > SEV_MANY_FIRES, na.rm = TRUE)) sprintf("With more than %d fires it can also be too complex for Google. It is then divided in two.", SEV_MANY_FIRES)),
-               if(!is.null(p$eecuEstimate)) sprintf(" About %s EECU-hours. Real cost can be several times higher or lower.", signif(sum(p$eecuEstimate, na.rm = TRUE), 2)))
+               if(!is.null(p$eecuEstimate)) sprintf(" About %s EECU-hours. Real cost can be several times higher or lower.", signif(sum(p$eecuEstimate, na.rm = TRUE), 2))),
+        plan_names(p))
     })
+    # The name of the first file, where the version can be seen before anything is calculated
+    plan_names <- function(p){
+      file  <- tryCatch(basename(sev_product_paths(as.list(p[1, ]), now$config)[1]), error = function(e) NULL)
+      check <- tryCatch(sev_version_check(now$config), error = function(e) list(ok = TRUE))
+      if(is.null(file)) return(NULL)
+      shiny::p(class = "note", "Name of the first file: ", shiny::tags$code(file), shiny::br(),
+               sprintf("The version is %s. ", now$config$productVersion), if(!check$ok) shiny::span(class = "warn", check$message, " "),
+               "To change it, open \"Names and version of the products\" in Setup. ", sev_app_go("Setup", "Go to Setup", "btn-link btn-sm p-0 align-baseline"))
+    }
     shiny::observe({
       p <- planned()
       n <- if(is.data.frame(p)) sum(p$ok) else 0
@@ -975,7 +1087,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       now$monitor <- state$monitor <- list(process = p, log = log, started = Sys.time(), fires = nrow(fires), folder = folder, ended = FALSE)
       shiny::showModal(sev_app_has_started(
         paste0("Following ", sev_app_count(nrow(fires), "fire"), "."),
-        "The bar at the top of the page shows what is happening. If you close the app, the new rasters are in the Products page when you open it again."))
+        "The bar at the top of the page shows what is happening. If you close the app, the new rasters are in the Products page when you open it again.", now$config$projectDir))
     }))
 
     output$monStatus <- shiny::renderUI({
@@ -1084,7 +1196,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       w <- working()
       f <- following()
       shiny::tagList(
-        if(!is.null(w)) sev_app_run_bar(w$step, w$detail, w$share, w$elapsed, here = identical(input$page, "Jobs")),
+        if(!is.null(w)) sev_app_run_bar(w$step, w$detail, w$share, w$elapsed, here = identical(input$page, "Jobs"), gee = w$gee),
         if(!is.null(f)) sev_app_run_bar(f$step, f$detail, elapsed = f$elapsed, page = "Plan", here = identical(input$page, "Plan")))
     })
     shiny::observe({
@@ -1137,7 +1249,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       now$run <- list(active = TRUE, started = sev_app_started(runLog()) %||% Sys.time())
       # If it has already ended, the window with the result comes next
       if(sev_job_running(now$config)) shiny::showModal(sev_app_has_started(
-        paste0("Jobs to do: ", sum(jobs()$status %in% c("ready", "running")), ". The first messages can take a minute, while it connects to Google.")))
+        paste0("Jobs to do: ", sum(jobs()$status %in% c("ready", "running")), ". The first messages can take a minute, while it connects to Google."), folder = now$config$projectDir))
       now$checks <- now$checks + 1
     })
     shiny::observeEvent(input$stopJobs, { attempt(sev_job_stop(now$config)); now$checks <- now$checks + 1 })
@@ -1338,8 +1450,13 @@ sev_app_remove_window <- function(id, nDone = 0, all = FALSE){
 }
 
 
-# Messages without the colours of the terminal
-sev_app_text <- function(x) gsub("\033\\[[0-9;]*m", "", paste(x, collapse = " "))
+# Messages without the colours of the terminal, and with the names that the page uses
+sev_app_text <- function(x){
+  x <- gsub("\033\\[[0-9;]*m", "", paste(x, collapse = " "))
+  x <- gsub("(^|[.] )productVersionFull", "\\1The full version number", x)
+  x <- gsub("(^|[.] )productVersion", "\\1The version", x)
+  gsub("productVersion", "the version", gsub("productVersionFull", "the full version number", x))
+}
 
 
 # Settings from the fields of the page
@@ -1354,12 +1471,13 @@ sev_app_config <- function(input, config){
   new <- unclass(config)
   new$datasets <- unname(new$datasets)
   new[c("projectDir", "geeProject", "geeUser", "eecuQuota", "region", "crs", "fireYearStart", "s2ClearScore",
-        "maskSnow", "projectCode", "storage", "driveFolder", "bucket")] <- list(
+        "maskSnow", "projectCode", "productVersion", "productVersionFull", "storage", "driveFolder", "bucket")] <- list(
     normalizePath(text(input$projectDir) %||% ".", winslash = "/", mustWork = FALSE),
     text(input$geeProject), text(input$geeUser),
     if(!is.null(input$eecuQuota) && !is.na(input$eecuQuota)) input$eecuQuota,
     if(!is.null(box)) unname(box), crs, as.integer(input$fireYearStart), input$s2ClearScore,
-    isTRUE(input$maskSnow), text(input$projectCode) %||% "SEV", input$storage, text(input$driveFolder) %||% "severus",
+    isTRUE(input$maskSnow), text(input$projectCode) %||% "SEV", text(input$productVersion) %||% config$productVersion,
+    text(input$productVersionFull), input$storage, text(input$driveFolder) %||% "severus",
     if(identical(input$storage, "gcs")) text(input$bucket))
 
   return(do.call(sev_config, new))
@@ -1431,6 +1549,56 @@ sev_app_format <- function(x){
 
 # Do two groups of settings give the same results?
 sev_app_same <- function(a, b) isTRUE(all.equal(unclass(a), unclass(b), check.attributes = FALSE))
+
+
+# Versions to choose from: those of the project, the next one, and the one in the settings
+sev_app_versions <- function(config){
+  v     <- tryCatch(sev_version_check(config), error = function(e) NULL)
+  known <- names(v$known)
+  all   <- sort(unique(c("v01", known, v$following, config$productVersion)))
+  what  <- ifelse(all %in% known, "in this project", ifelse(length(known) > 0 & all == (v$following %||% ""), "next", ""))
+  return(stats::setNames(all, ifelse(nzchar(what), sprintf("%s (%s)", all, what), all)))
+}
+
+
+# Asks what to do with datasets that have the same code
+sev_app_repair_window <- function(datasets){
+
+  same   <- sev_same_code(datasets)
+  source <- function(name) for(x in datasets) if(x$name == name) return(x$file %||% x$asset)
+  ask    <- lapply(seq_along(same), function(i){
+    name  <- same[[i]]
+    new   <- sev_app_repair(datasets, stats::setNames("", names(same)[i]))
+    codes <- vapply(new, function(x) if(x$name %in% name) sprintf("%s (%s)", x$name, x$code) else "", "")
+    from  <- vapply(name, source, "")
+    label <- c(sprintf("Keep only %s, from %s", name, from), paste("Keep all, with other codes:", paste(codes[nzchar(codes)], collapse = ", ")))
+    # The same data twice: the last one replaced the others
+    shiny::radioButtons(paste0("repair", i), sprintf("The code %s is used by %s.", names(same)[i], paste(name, collapse = " and ")), width = "100%",
+                        stats::setNames(c(name, ""), label), if(length(unique(from)) == 1) utils::tail(name, 1) else "")
+  })
+  shiny::modalDialog(
+    title = "Two datasets have the same code",
+    shiny::p("The code is part of the file names, so each dataset needs its own. Choose what to do, and the project opens."),
+    ask,
+    shiny::p(class = "help", "Jobs and products do not change, because each job has its own copy of its dataset. The settings as they are now stay in severus-old.yml."),
+    footer = shiny::tagList(shiny::modalButton("Cancel"), shiny::actionButton("repairProject", "Correct and open", class = "btn-primary")))
+}
+
+
+# `keep` has, for each repeated code, the dataset to keep. With "", all stay: the last one
+# keeps the code, and the others get new ones.
+sev_app_repair <- function(datasets, keep){
+  for(code in names(keep)){
+    same <- sev_same_code(datasets)[[code]]
+    name <- vapply(datasets, function(x) x$name, "")
+    if(nzchar(keep[[code]])){
+      datasets <- datasets[!(name %in% setdiff(same, keep[[code]]))]
+    }else for(i in which(name %in% utils::head(same, -1))){
+      datasets[[i]]$code <- sev_app_code(name[i], vapply(datasets, function(x) x$code, ""))
+    }
+  }
+  return(datasets)
+}
 
 
 # Can the settings be saved without asking? Not if the folder has others

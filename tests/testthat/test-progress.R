@@ -17,7 +17,11 @@ test_that("each step of the work has its text, and how much is ready", {
 
   # The job of yesterday does not count
   x <- sev_app_progress(j, b, start)
-  expect_equal(x$step, "Google is calculating")
+  expect_equal(x$step, "Google Earth Engine is calculating")
+  expect_true(x$gee)
+  expect_match(as.character(sev_app_run_bar(x$step, gee = x$gee)), "gee-icon.*<svg.*Google Earth Engine is calculating")
+  expect_no_match(as.character(sev_app_run_bar("Downloading the files")), "<svg")
+  expect_match(as.character(sev_app_has_started("Jobs to do: 1.", folder = "D:/my data")), 'sev_app("D:/my data")', fixed = TRUE)
   expect_equal(x$detail, "1 of 3 jobs done, 1 of 2 batches ready")
   expect_equal(x$share, 0.5)
 

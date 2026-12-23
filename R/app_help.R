@@ -18,6 +18,8 @@ SEV_APP_HELP <- c(
   s2ClearScore  = "Sentinel-2 only. Pixels with a lower Cloud Score+ value are removed. Higher values remove more clouds and shadows, and also more clear pixels. If in doubt, keep 0.6.",
   maskSnow      = "Snow before or after the fire hides the burn. Use it in mountains and at high latitudes.",
   projectCode   = "First letters of all file names. For example SEV in SEV_RBR_NBR_S2MSI_MF2024...",
+  productVersion = "The last part of all file names: v and two digits. Use the next number when the method or the burned areas change so much that the new products should not be mixed with the old ones. If in doubt, keep it.",
+  productVersionFull = "Three numbers, major.minor.patch, for example v3.1.0. It is only written in the metadata, and starts with the same number as the version. Change the others for small corrections.",
   storage       = "Earth Engine leaves the results here, and the app downloads them. Google Drive needs no preparation.",
   driveFolder   = "Name of the folder in Google Drive or in the bucket. It is created if it does not exist.",
   bucket        = "Name of a bucket of Google Cloud Storage that you can write to. Google can charge for it.",

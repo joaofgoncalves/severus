@@ -7,8 +7,8 @@
 sev_app(config = NULL, ...)
 }
 \arguments{
-\item{config}{Settings to start with. By default, \code{severus.yml} in the working folder if
-it exists, or the settings of the session.}
+\item{config}{The folder of a project, or settings created with \code{\link[=sev_config]{sev_config()}}. By default,
+\code{severus.yml} in the working folder if it exists, or the settings of the session.}
 
 \item{...}{Arguments of \code{\link[shiny:runApp]{shiny::runApp()}}, such as \code{port} or \code{launch.browser}.}
 }
@@ -28,6 +28,11 @@ Jobs run in another R process: closing the browser, the app or R does not stop t
 computer must stay on, awake and connected. While they run, a bar at the top of every page
 shows the step and how much is ready, and a window says when they finished.
 
+To see the jobs again after closing the app, open it with the project folder, as in
+\code{sev_app("my-folder")}, or choose the folder with \strong{Browse} in the Setup page. If the
+computer was turned off, use \strong{Run} again: work that was sent to Earth Engine is found
+there, and is not paid twice.
+
 The app never asks for passwords. Use \code{\link[=sev_connect]{sev_connect()}} in R once before, to save the login.
 
 The app is meant for your own computer. Anyone who can open it can use your account.
@@ -35,6 +40,9 @@ The app is meant for your own computer. Anyone who can open it can use your acco
 \examples{
 \dontrun{
 sev_app()
+
+# A project that exists
+sev_app("my-folder")
 }
 
 }

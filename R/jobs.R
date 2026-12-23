@@ -117,6 +117,8 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
   if(any(!jobs$ok)){
     stop("Nothing was added. ", paste(unique(jobs$message[!jobs$ok]), collapse = " "), call. = FALSE)
   }
+  version <- sev_version_check(config)
+  if(!version$ok) cli::cli_alert_warning("Version {version$version}: {version$message}")
 
   ids <- sev_db(config, function(con){
     DBI::dbWithTransaction(con, {

@@ -41,7 +41,7 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 ## Architecture
 
-**Settings** (`config.R`): `sev_config()` holds region, CRS, datasets, naming and account; `sev_dataset()` describes one burned area asset and its field names. Functions take `config = sev_config_get()`.
+**Settings** (`config.R`): `sev_config()` holds region, CRS, datasets, naming and account; `sev_dataset()` describes one burned area asset and its field names. Version numbers are in `version.R`, with the rules of the SeverusPT manual (`v03` in file names, `v3.0.0` in the metadata). A list of settings can be changed without `sev_config()`, so `sev_config_write()` checks the datasets again. Functions take `config = sev_config_get()`.
 
 **Tasks** (`task_generator.R`, `task_management.R`): the parameters of one product. `sev_task_generate()` expands parameter vectors into rows; `sev_task_get()` returns one row of class `task`, read with accessors such as `sev_sat_code(task)`.
 

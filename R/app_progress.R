@@ -42,8 +42,8 @@ sev_app_progress <- function(jobs, batches = NULL, started = NULL, quiet = FALSE
 
   step <- if(stopping) "Stopping after this step" else
           if(quiet) "Connecting to Google" else
-          if("RUNNING" %in% sent) "Google is calculating" else
-          if(length(sent) > 0) "Sent to Google, waiting in its queue" else
+          if("RUNNING" %in% sent) "Google Earth Engine is calculating" else
+          if(length(sent) > 0) "Sent to Google Earth Engine, waiting in its queue" else
           if("download" %in% stage || any(b$status == "exported")) "Downloading the files" else
           if("merge" %in% stage) "Joining the batches" else
           if("metadata" %in% stage) "Writing the descriptions" else "Reading the fires"
@@ -51,21 +51,29 @@ sev_app_progress <- function(jobs, batches = NULL, started = NULL, quiet = FALSE
   detail <- c(if(n > 1) sprintf("%d of %d jobs done", sum(ended), n),
               if(!is.null(b) && nrow(b) > 0) sprintf("%d of %s ready", sum(b$status == "downloaded"), sev_app_count(nrow(b), "batch")))
   share  <- if(n == 0) 0 else mean(ifelse(ended, 1, pmin(j$progress, 0.98)))
-  return(list(step = step, detail = paste(detail, collapse = ", "), share = share))
+  return(list(step = step, detail = paste(detail, collapse = ", "), share = share, gee = grepl("Google Earth Engine", step, fixed = TRUE)))
+}
+
+
+# Logo of Earth Engine, for when the work is there. The file can be removed: see inst/icons.
+sev_app_gee_icon <- function(){
+  file <- system.file("icons", "earthengine.svg", package = "severus")
+  if(nzchar(file)) shiny::span(class = "gee-icon", shiny::HTML(readLines(file, warn = FALSE)))
 }
 
 
 # The bar at the top of every page while something is running
-sev_app_run_bar <- function(step, detail = "", share = NULL, elapsed = "", page = "Jobs", here = FALSE){
+sev_app_run_bar <- function(step, detail = "", share = NULL, elapsed = "", page = "Jobs", here = FALSE, gee = FALSE){
   shiny::div(
     class = "run-bar",
     shiny::div(class = "run-line",
                shiny::span(class = "spinner-border spinner-border-sm", `aria-hidden` = "true"),
+               if(isTRUE(gee)) sev_app_gee_icon(),
                shiny::strong(role = "status", step),
                shiny::span(paste(c(detail, if(nzchar(elapsed)) paste("running for", elapsed))[nzchar(c(detail, if(nzchar(elapsed)) elapsed))], collapse = ", ")),
                if(!here) sev_app_go(page, paste("See", tolower(page)))),
     if(!is.null(share)) shiny::div(class = "bar thin", shiny::div(style = sprintf("width: %.0f%%; background: #A63C17;", 100 * share))),
-    shiny::div(class = "help", "You can close this page, and the work goes on. Keep the computer on and connected."))
+    shiny::div(class = "help", "You can close this page, and the work goes on. To see it again, open the app with this project folder. Keep the computer on and connected."))
 }
 
 
@@ -95,12 +103,14 @@ sev_app_starting <- function(){
 }
 
 
-sev_app_has_started <- function(what, after = "The bar at the top of the page shows what is happening."){
+sev_app_has_started <- function(what, after = "The bar at the top of the page shows what is happening.", folder = "my-folder"){
   shiny::modalDialog(
     title = "The work has started", easyClose = TRUE, footer = shiny::modalButton("OK"),
     shiny::p(what),
     shiny::tags$ul(
       shiny::tags$li(shiny::strong("You can close this page and the app."), " The work goes on in the background."),
+      shiny::tags$li(shiny::strong("To see it again,"), " use this in R, or open the app and choose the project folder with Browse: ",
+                     shiny::tags$code(sprintf("severus::sev_app(\"%s\")", folder))),
       shiny::tags$li(shiny::strong("Keep the computer on, awake and connected to the internet.")),
       shiny::tags$li("If the computer stops, nothing is lost and nothing is paid twice. Open the app and start again: it continues.")),
     shiny::p(class = "mb-0", after))
