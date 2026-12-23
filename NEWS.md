@@ -19,6 +19,7 @@ Results:
   This affects windows that end 12 or 24 months after the fire, and `preFireType = "fixed"`.
 * `region` follows the parallels for fires of a file, as it already did for assets. Fires near
   the north and south limits of a wide region could be lost.
+* Files with longitudes from 0 to 360 are read correctly.
 * Dates with time in files keep the day that is written, in any time zone. East of UTC, the day
   before could be used.
 * `modisProduct` is ignored for other satellites, which could get repeated tasks.

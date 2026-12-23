@@ -240,4 +240,11 @@ test_that("files of another product or level are not used", {
   expect_error(run("MOD", modisProduct = "MOD13Q1"), "another product or level of MOD")
   expect_error(run("S2MSI", procLevel = "L1C"), "another product or level of S2MSI")
   expect_s3_class(run("MOD", modisProduct = "MOD09A1"), "sev_monitor")
+
+  # And two products could be mixed in the same folder
+  writeLines(jsonlite::toJSON(old[!grepl("product or level", names(old))], auto_unbox = TRUE), path)
+  meta <- list.files(dir, "_MOD_.*meta[.]csv$", recursive = TRUE, full.names = TRUE)
+  writeLines(gsub("MOD09A1", "MOD13Q1", readLines(meta[1])), sub("P003", "P006", meta[1]))
+  expect_error(run("MOD", modisProduct = "MOD09A1"), "another product or level of MOD")
+  expect_error(run("MOD", modisProduct = "MOD13Q1"), "another product or level of MOD")
 })

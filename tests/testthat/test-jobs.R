@@ -439,6 +439,53 @@ test_that("a cancelled job can be tried again when the state of its exports was 
   expect_length(g$exports, 4)
 })
 
+test_that("exports that are too old for the list of Earth Engine are not paid again", {
+  g      <- fake_google()
+  config <- job_config()
+  g$state <- function(name) "RUNNING"
+  sev_job_add(job_tasks(config), config = config)
+  sev_job_sync(config = config, verbose = FALSE)
+  g$state <- function(name) "UNKNOWN"
+  sev_job_cancel(1, config)
+  sev_job_retry(1, config = config)
+  expect_equal(run_quiet(config = config)$status, "done")
+  expect_length(g$exports, 2)
+})
+
+test_that("a job keeps its products when making them again fails on another day", {
+  fake_google()
+  config <- job_config()
+  sev_job_add(job_tasks(config), config = config)
+  run_quiet(config = config)
+  old <- sev_job_products(1, config)$path
+
+  # On the next day the merge fails in the middle
+  today <- "20300101"
+  merge <- sev_merge_batches
+  bad   <- TRUE
+  local_mocked_bindings(
+    sev_ymd_date = function(...) today,
+    sev_merge_batches = function(files, paths, ...){
+      if(bad){ writeLines("half", paths[1]); stop("disk full") }
+      merge(files, paths, ...)
+    }, .package = "severus")
+  sev_job_retry(1, from = "download", config = config)
+  run_quiet(config = config)
+  expect_equal(sev_job_products(1, config)$path, old)
+  expect_true(all(file.exists(old)))
+  half <- list.files(file.path(config$projectDir, "products"), "20300101.*tif$", full.names = TRUE)
+  expect_length(half, 1)
+
+  # It works one day later: nothing half written is left
+  today <- "20300102"
+  bad   <- FALSE
+  sev_job_retry(1, config = config)
+  expect_equal(run_quiet(config = config)$status, "done")
+  expect_match(basename(sev_job_products(1, config)$path), "20300102")
+  expect_false(file.exists(half))
+  expect_true(all(file.exists(old)))
+})
+
 test_that("files of a removed job are not replaced", {
   fake_google()
   config <- job_config()

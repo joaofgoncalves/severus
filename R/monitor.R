@@ -331,10 +331,14 @@ sev_monitor_product <- function(dir, satCode, procLevel){
   files <- list.files(dir, paste0("_", satCode, "_.*[.]meta[.]csv$"), full.names = TRUE)
   if(length(files) == 0) return(NULL)
 
-  meta  <- read.csv(files[1], colClasses = "character")
-  value <- function(nm) meta$Value[match(nm, meta$Parameter)]
-  if(satCode %in% c("MOD", "MYD")) return(sub("^.*Product: *", "", value("SatCollectionData")))
-  if(identical(value("SatProcLevel"), sev_proc_level_name(procLevel))) procLevel else value("SatProcLevel")
+  modis <- satCode %in% c("MOD", "MYD")
+  found <- unique(vapply(files, function(f){
+    meta  <- read.csv(f, colClasses = "character")
+    value <- meta$Value[match(if(modis) "SatCollectionData" else "SatProcLevel", meta$Parameter)]
+    if(modis) sub("^.*Product: *", "", value) else value
+  }, ""))
+  if(!modis && identical(found, sev_proc_level_name(procLevel))) return(procLevel)
+  paste(found, collapse = " and ")   # several: the folder is refused
 }
 
 

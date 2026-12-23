@@ -256,3 +256,12 @@ test_that("the limits of the region follow the parallels", {
   expect_setequal(sev_task_fires_file(task, config)$fire_id, c("Crete", "Tunisia"))
   expect_true(sf::sf_use_s2())
 })
+
+test_that("longitudes from 0 to 360 are the same place", {
+  at <- function(x) sf::st_sf(id = "a", day = "2020-08-01", geometry = sf::st_sfc(
+    sf::st_polygon(list(cbind(x + c(0, 0.1, 0.1, 0, 0), -16 + c(0, 0, 0.1, 0.1, 0)))), crs = 4326))
+  a <- sev_fires_read(at(185), dateField = "day", idField = "id")
+  b <- sev_fires_read(at(-175), dateField = "day", idField = "id")
+  expect_equal(as.numeric(sf::st_bbox(a)), as.numeric(sf::st_bbox(b)))
+  expect_equal(a$area_ha, b$area_ha)
+})

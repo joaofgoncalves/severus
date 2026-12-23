@@ -284,8 +284,11 @@ sev_clean_shapes <- function(geom){
   other <- !(as.character(sf::st_geometry_type(geom)) %in% c("POLYGON", "MULTIPOLYGON"))
   if(any(other)) geom[other] <- sf::st_sfc(sf::st_multipolygon(), crs = 4326)
 
+  # Also longitudes from 0 to 360
   wide <- vapply(geom, function(g){
-    if(sf::st_is_empty(g)) FALSE else diff(range(sf::st_coordinates(g)[, 1])) > 180
+    if(sf::st_is_empty(g)) return(FALSE)
+    lon <- range(sf::st_coordinates(g)[, 1])
+    diff(lon) > 180 || any(abs(lon) > 180)
   }, logical(1))
   if(any(wide)) geom[wide] <- sf::st_wrap_dateline(geom[wide], options = "WRAPDATELINE=YES")
 

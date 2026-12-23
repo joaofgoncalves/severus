@@ -145,8 +145,9 @@ sev_job_retry <- function(jobID, from = c("failed", "download", "prepare"), conf
           }
           # A batch that was exported but not downloaded does not need to be exported again.
           # It is only sent again if its export is known to have ended without files.
-          # Otherwise Earth Engine is asked first, because the export may still be running.
-          again <- "geeID IS NULL OR geeState IN ('CANCELLED', 'FAILED', 'UNKNOWN')"
+          # Otherwise Earth Engine is asked first, because the export may still be running, or
+          # may be too old for its list and have its files in the storage.
+          again <- "geeID IS NULL OR geeState IN ('CANCELLED', 'FAILED')"
           DBI::dbExecute(con, paste("UPDATE batches SET attempts = 0, error = NULL,
                                        status   = CASE WHEN geeState = 'COMPLETED' THEN 'exported'
                                                        WHEN", again, "THEN 'ready' ELSE 'submitted' END,
@@ -697,9 +698,10 @@ sev_run_finish <- function(con, jobID, removeRemote, config, verbose){
                  stage = "merge", level = "warning", verbose = verbose)
     }
 
-    # Saved before the files are written, so that a run that stops here knows which are its own
+    # Saved before the files are written, so that a run that stops here knows which are its own.
+    # Products of another day are kept until the new ones are complete.
     DBI::dbWithTransaction(con, {
-      DBI::dbExecute(con, "DELETE FROM products WHERE jobID = ?", params = list(jobID))
+      for(p in paths) DBI::dbExecute(con, "DELETE FROM products WHERE jobID = ? AND path = ?", params = list(jobID, p))
       DBI::dbAppendTable(con, "products", data.frame(jobID = jobID, layer = names(paths), path = unname(paths)))
     })
     dir.create(dirname(paths[1]), showWarnings = FALSE, recursive = TRUE)
@@ -720,6 +722,11 @@ sev_run_finish <- function(con, jobID, removeRemote, config, verbose){
         ProcessingUsed    = paste(signif(sum(batches$eecuUsed), 3), "EECU-hours, for all indicators")))
       sev_meta_write(meta, paths[[layer]])
     }
+
+    # Files that an earlier run left half written, on another day
+    left <- sev_db_get(con, "SELECT path FROM products WHERE jobID = ? AND created IS NULL", jobID)$path
+    left <- setdiff(left, paths)
+    unlink(c(left, paste0(left, ".meta.csv")[seq_along(left)]))
 
     DBI::dbWithTransaction(con, {
       DBI::dbExecute(con, "DELETE FROM products WHERE jobID = ?", params = list(jobID))
