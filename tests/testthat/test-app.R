@@ -113,6 +113,60 @@ test_that("products are listed and can be put on a map", {
   expect_s3_class(m, "leaflet")
 })
 
+test_that("all finished jobs are removed after a question, and their products stay in the app", {
+  config <- app_project()
+  file <- sev_app_products(config)
+  expect_equal(nrow(file), 2)
+  # Another two jobs: one failed, and one to do
+  sev_db(config, function(con) for(s in c("failed", "ready")) DBI::dbExecute(con, sprintf(
+    "INSERT INTO jobs (jobUID, status, satCode, baseIndex, indicators, burntAreaDataset, referenceYear, preFireRef, postFireRef) SELECT '%s', '%s', satCode, baseIndex, indicators, burntAreaDataset, 2017, preFireRef, postFireRef FROM jobs WHERE jobID = 1", s, s)))
+
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(page = "Jobs", maxShare = 90, jobs_rows_selected = NULL)
+    session$elapse(3000)
+    expect_equal(finished(), 1)
+    expect_match(output$jobsSelected, "Select jobs in the table")
+    session$setInputs(jobs_rows_selected = c(1, 3))
+    expect_equal(output$jobsSelected, "2 jobs selected.")
+
+    # Nothing is removed before the answer, and a job that ends meanwhile is not included
+    session$setInputs(removeFinished = 1)
+    expect_equal(nrow(sev_job_list(config = config)), 3)
+    sev_db(config, function(con) DBI::dbExecute(con, "UPDATE jobs SET status = 'done' WHERE status = 'ready'"))
+    session$elapse(3000)
+    session$setInputs(removeYes = 1)
+    expect_equal(sev_job_list(config = config)$status, c("failed", "done"))
+
+    # The files are kept, and still shown
+    session$elapse(3000)
+    expect_true(all(file.exists(file$path)))
+    expect_setequal(basename(products()$path), basename(file$path))
+    expect_true(all(is.na(products()$jobID)))
+    session$setInputs(product = products()$path[1], productFire = "")
+    expect_null(productFires())
+    expect_match(output$productMap, "addRasterImage")
+  })
+})
+
+test_that("questions about many jobs are short, and say what is lost", {
+  expect_equal(sev_app_ids(4), "Job 4")
+  expect_equal(sev_app_ids(1:300), "Jobs 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 290 more")
+  html <- as.character(sev_app_remove_window(1:12, 12, all = TRUE))
+  for(x in c("Remove all finished jobs \\(12\\)", "product files are kept", "cannot be undone", "uses quota", "Remove 12 jobs")) expect_match(html, x)
+  html <- as.character(sev_app_remove_window(3, 0))
+  expect_match(html, "Remove 1 job from the list")
+  expect_match(as.character(sev_app_remove_window(1:12, 12, all = TRUE)), "and 2 more. Jobs that wait", fixed = TRUE)
+  expect_no_match(html, "product files")
+})
+
+test_that("long tables have pages, also when they start short", {
+  t <- sev_app_table(data.frame(a = 1:3), "none")$x$options
+  expect_equal(unlist(t$lengthMenu[[1]]), c(10, 20, 50, 100, -1))
+  expect_equal(t$pageLength, 20)
+  expect_match(t$dom, "lf")
+  expect_match(as.character(t$drawCallback), "recordsTotal <= 10")
+})
+
 test_that("the maps of fires work with few, many and no fires", {
   few <- sev_fires_read(shapes(fire_date = c("2019-02-03", NA, "2019-12-26")))
   # The background stays below the raster, and the one that was chosen is kept

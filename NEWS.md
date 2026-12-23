@@ -14,6 +14,10 @@
 * `sev_app()` shows what happens after **Run**: a window when the work starts, a bar on every
   page with the step and how much is ready, and a window when it ends. It says what can be
   closed. The same bar follows one fire, also after the page is loaded again.
+* The Jobs page of `sev_app()` works with hundreds of jobs: the table has pages, with 10, 20, 50,
+  100 or all rows, a search, and buttons to select all jobs or none. **Remove all finished** takes
+  the jobs that are done out of the list, after a question. The buttons that remove are red.
+* Products of jobs that were removed from the list stay in the Products page of `sev_app()`.
 * The Fires page of `sev_app()` separates choosing the fires from looking at them on the map.
   **Plan these fires** takes the dataset, the year and the smallest size to the plan.
 * The number of batches can be chosen, with `sev_config(batches = )` or in the Plan page of

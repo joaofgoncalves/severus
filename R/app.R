@@ -111,7 +111,16 @@ sev_app_css <- function() "
   .bar { position: relative; height: 1.1rem; background: #ece6e1; border-radius: 6px; overflow: hidden; }
   .bar > div { height: 100%; }
   .selectize-input .item { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  table.dataTable td { vertical-align: top; }
+  table.dataTable td { vertical-align: top; white-space: nowrap; }
+  table.dataTable td:last-child { white-space: normal; min-width: 14rem; }
+  .table-top, .table-end { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; justify-content: space-between; margin: 0.5rem 0; }
+  .table-top label { margin: 0; }
+  .table-top select { width: auto; display: inline-block; }
+  .few .table-top, .few .table-end { display: none; }
+  .table-actions { border-top: 1px solid #e8e2dd; background: #fff; }
+  @media (min-width: 768px) and (min-height: 600px) { .table-actions { position: sticky; bottom: 0; z-index: 2; } }
+  .selection { gap: 0.5rem 1rem; font-size: 0.875rem; color: #5c5550; }
+  .narrow { max-width: 27rem; }
   .path-row { display: flex; gap: 0.5rem; align-items: flex-end; margin-bottom: 1rem; }
   .path-row .form-group { margin-bottom: 0; flex: 1; min-width: 0; }
   .path-row .btn { flex: none; padding-top: 0.375rem; padding-bottom: 0.375rem; }
@@ -344,15 +353,22 @@ sev_page_jobs <- function(){
       shiny::div(class = "actions",
                  shiny::actionButton("runJobs", "Run", class = "btn-primary"),
                  shiny::actionButton("stopJobs", "Stop", class = "btn-outline-secondary")),
-      shiny::sliderInput("maxShare", sev_app_label("Stop sending work when this part of the quota is used", "maxShare"), 10, 100, 90, 5, post = "%"),
+      shiny::div(class = "narrow", shiny::sliderInput(
+        "maxShare", sev_app_label("Stop sending work when this part of the quota is used", "maxShare"), 10, 100, 90, 5, post = "%")),
       shiny::uiOutput("jobsEmpty"),
       DT::DTOutput("jobs", fill = FALSE),
-      shiny::p(class = "help", "Select jobs in the table to use these buttons:"),
-      shiny::div(class = "actions",
-                 sev_app_button("retryJob", "Try again"),
-                 sev_app_button("downloadJob", "Download again"),
-                 sev_app_button("cancelJob", "Cancel"),
-                 sev_app_button("removeJob", "Remove from the list", "btn-outline-danger"))),
+      shiny::div(
+        class = "table-actions",
+        shiny::div(class = "actions selection",
+                   shiny::textOutput("jobsSelected", inline = TRUE),
+                   shiny::actionLink("selectJobs", "Select all"),
+                   shiny::actionLink("selectNone", "Select none")),
+        shiny::div(class = "actions",
+                   sev_app_button("retryJob", "Try again"),
+                   sev_app_button("downloadJob", "Download again"),
+                   sev_app_button("cancelJob", "Cancel"),
+                   sev_app_button("removeJob", "Remove from the list", "btn-danger"),
+                   sev_app_button("removeFinished", "Remove all finished", "btn-danger")))),
     bslib::card(bslib::card_header("Messages"), shiny::uiOutput("jobLog"))
   )
 }
@@ -1082,12 +1098,17 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       if(is.null(j) || nrow(j) == 0) shiny::div(class = "empty", "There are no jobs yet. Add them in the Plan page.")
     })
 
-    output$jobs <- DT::renderDT({
-      j <- shiny::isolate(jobs())
-      shiny::req(j, nrow(j) > 0)
-      sev_app_table(sev_app_job_rows(j), selection = "multiple")
+    # The table is made again only for another project, or when the first job is added
+    listed <- shiny::reactiveVal(NULL)
+    shiny::observe({
+      j <- jobs()
+      listed(if(!is.null(j) && nrow(j) > 0) now$config$projectDir)
     })
-    # The table is updated without losing the selection
+    output$jobs <- DT::renderDT({
+      shiny::req(listed())
+      sev_app_table(sev_app_job_rows(shiny::isolate(jobs())), selection = "multiple", example = "failed, 2018, NBR...")
+    })
+    # The table is updated without losing the page, the order and the selection
     table <- DT::dataTableProxy("jobs")
     shiny::observeEvent(jobs(), {
       j <- jobs()
@@ -1101,6 +1122,13 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       if(is.null(j) || length(i) == 0) stop("Select one or more jobs in the table first.")
       j$jobID[i]
     }
+    # All pages, but only what the search finds
+    shiny::observeEvent(input$selectJobs, DT::selectRows(table, input$jobs_rows_all))
+    shiny::observeEvent(input$selectNone, DT::selectRows(table, NULL))
+    output$jobsSelected <- shiny::renderText({
+      n <- length(input$jobs_rows_selected)
+      if(n == 0) "Select jobs in the table to use the buttons." else paste(sev_app_count(n, "job"), "selected.")
+    })
 
     shiny::observeEvent(input$runJobs, {
       shiny::showModal(sev_app_starting())
@@ -1116,8 +1144,12 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     shiny::observeEvent(input$retryJob, attempt({ sev_job_retry(selected(), config = now$config); tell("Ready. Use Run to continue.") }))
     shiny::observeEvent(input$downloadJob, attempt({ sev_job_retry(selected(), from = "download", config = now$config); tell("Ready. Use Run to continue.") }))
 
+    # The jobs that the question is about: the table can change before the answer
+    pending <- shiny::reactiveVal(NULL)
+
     shiny::observeEvent(input$cancelJob, attempt({
       id <- selected()
+      pending(id)
       shiny::showModal(shiny::modalDialog(
         title = "Cancel these jobs?",
         paste0(sev_app_ids(id), ". The calculation stops at Google. Work that was already done still counts for the quota."),
@@ -1125,19 +1157,31 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     }))
     shiny::observeEvent(input$cancelYes, {
       shiny::removeModal()
-      attempt({ sev_job_cancel(selected(), config = now$config); tell("Cancelled.") }, "Cancelling...")
+      attempt({ sev_job_cancel(pending(), config = now$config); tell("Cancelled.") }, "Cancelling...")
     })
 
     shiny::observeEvent(input$removeJob, attempt({
       id <- selected()
-      shiny::showModal(shiny::modalDialog(
-        title = "Remove from the list?",
-        paste0(sev_app_ids(id), ", and the messages. Product files are kept."),
-        footer = shiny::tagList(shiny::modalButton("Keep"), shiny::actionButton("removeYes", "Remove", class = "btn-danger"))))
+      pending(id)
+      shiny::showModal(sev_app_remove_window(id, sum(jobs()$status[jobs()$jobID %in% id] == "done")))
     }))
+
+    finished <- shiny::reactive(jobs()$jobID[jobs()$status %in% "done"])
+    shiny::observe({
+      n <- length(finished())
+      shiny::updateActionButton(session, "removeFinished", label = if(n > 0) sprintf("Remove all finished (%d)", n) else "Remove all finished", disabled = n == 0)
+    })
+    shiny::observeEvent(input$removeFinished, {
+      shiny::req(length(finished()) > 0)
+      pending(finished())
+      shiny::showModal(sev_app_remove_window(finished(), length(finished()), all = TRUE))
+    })
     shiny::observeEvent(input$removeYes, {
-      attempt(sev_job_remove(selected(), config = now$config))
       shiny::removeModal()
+      attempt({ sev_job_remove(pending(), config = now$config); tell(sev_app_count(length(pending()), "job"), " removed from the list.") }, "Removing...")
+      # The rows move up, so the selection would be of other jobs
+      DT::selectRows(table, NULL)
+      now$checks <- now$checks + 1
     })
 
     output$jobLog <- shiny::renderUI({
@@ -1274,7 +1318,24 @@ sev_app_count <- function(n, what){
 }
 
 
-sev_app_ids <- function(id) paste0(if(length(id) == 1) "Job " else "Jobs ", paste(id, collapse = ", "))
+sev_app_ids <- function(id, most = 10){
+  more <- length(id) - most
+  paste0(if(length(id) == 1) "Job " else "Jobs ", paste(utils::head(id, most), collapse = ", "), if(more > 0) sprintf(" and %d more", more))
+}
+
+
+# Asks before jobs are removed, and says what is lost
+sev_app_remove_window <- function(id, nDone = 0, all = FALSE){
+  what <- sev_app_count(length(id), "job")
+  shiny::modalDialog(
+    title = if(all) sprintf("Remove all finished jobs (%d)?", length(id)) else sprintf("Remove %s from the list?", what),
+    shiny::p(paste0(sev_app_ids(id), ".", if(all) " Jobs that wait, failed, were cancelled or still have to run stay in the list.")),
+    shiny::tags$ul(
+      if(nDone > 0) shiny::tags$li(shiny::strong("The product files are kept,"), " and stay in the Products page, but without the list to go to each fire."),
+      shiny::tags$li("The messages, the list of fires and the cost of these jobs are deleted. This cannot be undone."),
+      if(nDone > 0) shiny::tags$li("If you add the same job again, it is calculated again and uses quota.")),
+    footer = shiny::tagList(shiny::modalButton("Keep"), shiny::actionButton("removeYes", paste("Remove", what), class = "btn-danger")))
+}
 
 
 # Messages without the colours of the terminal
@@ -1505,9 +1566,17 @@ sev_app_job_rows <- function(j){
 }
 
 
-sev_app_table <- function(x, selection){
-  DT::datatable(x, rownames = FALSE, selection = selection, class = "compact stripe",
-                options = list(pageLength = 15, dom = if(nrow(x) > 15) "ftp" else "t", scrollX = TRUE, order = list()))
+SEV_APP_PAGES <- c(10, 20, 50, 100)
+
+# A table in pages. The search and the pages are hidden while all rows fit in the smallest
+# page. This is decided each time it is drawn, because rows can be added later.
+sev_app_table <- function(x, selection, example = "2018, NBR..."){
+  few <- sprintf("function(){ var t = this.api(); $(t.table().container()).toggleClass('few', t.page.info().recordsTotal <= %d); }", min(SEV_APP_PAGES))
+  DT::datatable(x, rownames = FALSE, selection = selection, class = "compact stripe", options = list(
+    pageLength = 20, lengthMenu = list(c(SEV_APP_PAGES, -1), c(SEV_APP_PAGES, "All")), scrollX = TRUE, order = list(),
+    dom = "<'table-top'lf>t<'table-end'ip>", drawCallback = DT::JS(few),
+    language = list(lengthMenu = "Rows per page: _MENU_", search = "Search:", searchPlaceholder = example, zeroRecords = "Nothing was found.",
+                    info = "_START_ to _END_ of _TOTAL_", infoEmpty = "0 rows", infoFiltered = "(from _MAX_)")))
 }
 
 
@@ -1665,6 +1734,12 @@ sev_app_products <- function(config){
     p   <- sev_job_products(config = config)
     p   <- p[p$exists, ]
     out <- data.frame(path = p$path, name = sev_app_short_name(p$path), jobID = p$jobID, group = rep("Catalogue", nrow(p)))
+
+    # Files of jobs that were removed from the list. Those that are being written are known.
+    known <- basename(sev_job_rows("products", "productID", NULL, config)$path)
+    f     <- list.files(file.path(config$projectDir, "products"), "_[RS][0-9]{3}P[0-9]{3}_.*[.]tif$", full.names = TRUE)
+    f     <- f[!basename(f) %in% known]
+    out   <- rbind(out, data.frame(path = f, name = sev_app_short_name(f), jobID = rep(NA_integer_, length(f)), group = rep("Catalogue", length(f))))
   }
   dir <- file.path(config$projectDir, "monitor")
   if(dir.exists(dir)){

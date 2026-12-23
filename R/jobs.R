@@ -169,9 +169,11 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
 #' Change or remove jobs
 #'
 #' `sev_job_edit()` changes the parameters of a job that has not started.
-#' `sev_job_remove()` deletes jobs from the database. Product files are kept.
+#' `sev_job_remove()` deletes jobs from the database, with their messages, list of fires and
+#' cost. Product files are kept.
 #'
-#' @param jobID Job number, from [sev_job_list()]. `sev_job_remove()` accepts several.
+#' @param jobID Job number, from [sev_job_list()]. `sev_job_remove()` accepts several,
+#' for example `sev_job_list("done")$jobID` for all finished jobs.
 #' @param ... New values, for example `postFireRef = 6`. Any parameter of
 #' [sev_task_generate()] can be changed, and also `provisional` and `note`.
 #' @param config Settings created with [sev_config()].

@@ -130,6 +130,8 @@ Log in to Google once before, as in `vignette("setup")`. The app goes through fi
     - *Check them on the map (optional)*: only shows the fires, and calculates nothing. **Plan these fires** takes the dataset, the year and the smallest size to the next page.
 3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. The box *Which dates do these windows cover?* shows an example. **Count fires and cost** asks Earth Engine for the expected cost. *Divide the work in batches* can stay in Automatic: `vignette("catalogues")` compares the options. To follow one fire, click it on the map of the Fires page.
 4. **Jobs.** Use **Run**. A bar at the top of every page shows what is happening, and a window says when the work finished. You can close the page, the app and R, and the work goes on. Keep the computer on, awake and connected.
+    - Long lists are shown in pages: choose 10, 20, 50, 100 or all rows per page, click the name of a column to change the order, and use the search to find, for example, `failed` or `2018`. **Select all** takes the jobs of all pages, or only those that the search found.
+    - The red buttons remove jobs from the list, after a question: **Remove from the list** those that are selected, and **Remove all finished** those with the status *Done*. The product files are kept, and stay in the Products page. The messages, the list of fires and the cost are deleted, and a job that is added again is calculated again.
 5. **Products.** See the rasters on the map, how they were made, and their folder.
 
 The **?** next to each field says what it does and which value to use if in doubt. The app uses the same project folder as R code, so you can go on in R:

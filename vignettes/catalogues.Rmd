@@ -109,7 +109,7 @@ Earth Engine measures processing in EECU-hours, and each plan has a quota per mo
 
 - The number of fires matters more than their area, because each one has its own dates and images.
 - Indicators of the same index are calculated together, so asking for three costs about the same as one.
-- `sev_job_plan(count = TRUE)` gives the expected cost. After some jobs, it learns from your own.
+- `sev_job_plan(count = TRUE)` gives the expected cost. After some jobs, it learns from your own, while they are in the list of jobs.
 - `sev_eecu_usage()` reads what the whole Google project used this month.
 
 ```{r}

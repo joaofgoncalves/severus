@@ -73,7 +73,8 @@ SEV_APP_HELP <- c(
   retryJob      = "For failed or cancelled jobs. Only the parts that failed are calculated again.",
   downloadJob   = "Gets the files from Google again, without new calculations.",
   cancelJob     = "Stops the calculation at Google. Work that was already done still counts for the quota.",
-  removeJob     = "Takes the job out of the list. Product files are kept.",
+  removeJob     = "Takes the selected jobs out of the list. Product files are kept. Asks first.",
+  removeFinished = "Takes all jobs with the status Done out of the list, on all pages. Product files are kept. Asks first.",
 
   # Products
   product       = "Finished files, grouped by catalogue and by fire. The severity indicators come first.",
@@ -144,7 +145,7 @@ sev_app_next <- function(config, jobs = NULL, nProducts = 0, running = FALSE){
   if(is.null(config$geeProject)) return(step(1, "Setup", "Choose a project folder, write your Google Cloud project, and use Save and connect."))
   if(length(config$datasets) == 0) return(step(2, "Fires", "Choose the burned areas: a file, an Earth Engine asset or a public dataset."))
   if(running) return(step(4, "Jobs", paste0(sev_app_count(todo, "job"), " in progress. You can close the app, and the jobs continue.")))
-  if(n("failed") > 0) return(step(4, "Jobs", paste0(sev_app_count(n("failed"), "job"), " failed. Select it to see why, and use Try again.")))
+  if(n("failed") > 0) return(step(4, "Jobs", paste0(sev_app_count(n("failed"), "job"), " failed. Select one to see why, and use Try again.")))
   if(n(c("ready", "running")) > 0) return(step(4, "Jobs", paste0(sev_app_count(n(c("ready", "running")), "job"), " to do. Use Run to start.")))
   if(nProducts > 0) return(step(5, "Products", paste0(sev_app_count(nProducts, "file"), " ready to see on the map.")))
   if(todo > 0) return(step(4, "Jobs", paste0(sev_app_count(todo, "job"), " waiting for the time windows to end. Use Run again after the date in the table.")))
