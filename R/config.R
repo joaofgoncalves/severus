@@ -161,7 +161,10 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to stop
 #' sending work: see [sev_job_run()].
 #' @param projectName,projectWebsite,contactEntity,contactAddress,contactEmail
-#' Project details written to the product metadata.
+#' Name and website of the project, and who to contact about the products: a person or
+#' institution, its postal address and email. They are optional, and are written in the
+#' metadata next to each product, which others can read. See [sev_meta_update()] for
+#' products that exist.
 #'
 #' @return A list of class `sev_config`.
 #'
@@ -458,6 +461,8 @@ print.sev_config <- function(x, ...){
   cat("  Region         :", show(x$region), "\n")
   cat("  Fire year from :", month.name[x$fireYearStart], "\n")
   cat("  Project folder :", x$projectDir, "\n")
+  cat("  Project name   :", show(x$projectName), "\n")
+  cat("  Contact        :", show(c(x$contactEntity, x$contactAddress, x$contactEmail)), "\n")
   cat("  GEE project    :", show(x$geeProject), "\n")
   cat("  EECU quota     :", show(x$eecuQuota), "\n")
   return(invisible(x))

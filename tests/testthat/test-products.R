@@ -41,6 +41,38 @@ test_that("metadata files hold the same content in the three formats", {
   expect_match(readLines(paste0(path, ".meta.txt"), encoding = "UTF-8")[4], "S\u00e3o Jo\u00e3o")
 })
 
+test_that("project and contact details are written in products that exist", {
+  dir   <- withr::local_tempdir()
+  file  <- file.path(dir, c("products/a.tif", "products/b.tif", "monitor/1/c.tif"))
+  for(d in unique(dirname(file))) dir.create(d, recursive = TRUE)
+  first <- sev_meta_fill(sev_meta_template(sev_config(contactAddress = "Old street")), list(ReferenceYear = 2019, BaseIndex = "NA"))
+  for(f in file) sev_meta_write(first, f)
+  writeLines("other,columns", file.path(dir, "products", "d.tif.meta.csv"))   # not from this package
+
+  expect_error(sev_meta_update(config = sev_config(projectDir = dir)), "no project or contact details")
+  config <- sev_config(projectDir = dir, projectName = "Fires of S\u00e3o Jo\u00e3o", contactEmail = "me@example.org")
+  expect_setequal(sev_meta_different(config), file)
+  expect_equal(sev_meta_update(file[1], config = config), file[1])
+  expect_setequal(sev_meta_update(config = config), file[2:3])
+  expect_length(sev_meta_update(config = config), 0)
+
+  new   <- sev_meta_fill(first, list(ProjectName = config$projectName, ContactEmail = "me@example.org"))
+  for(f in file){
+    expect_equal(sev_meta_read(f), new)   # the address stays
+    expect_equal(jsonlite::fromJSON(paste0(f, ".meta.json")), new)
+    expect_match(paste(readLines(paste0(f, ".meta.txt"), encoding = "UTF-8"), collapse = "\n"), "Fires of S\u00e3o Jo\u00e3o")
+  }
+  expect_equal(readLines(file.path(dir, "products", "d.tif.meta.csv")), "other,columns")
+
+  # Fields are only made empty when asked
+  sev_meta_update(empty = TRUE, config = config)
+  value <- function(x) new$Value[match(x, new$Parameter)]
+  new   <- sev_meta_read(file[1])
+  expect_equal(value(c("ProjectName", "ContactAddress", "ContactEmail")), c(config$projectName, "", "me@example.org"))
+  expect_equal(value("BaseIndex"), "NA")
+  expect_error(sev_meta_update(file.path(dir, "nothing.tif"), config = config), "no metadata file")
+})
+
 test_that("every index and satellite has a name and formula", {
   vals <- sev_task_values()
   for(x in vals$baseIndex) expect_type(sev_index_name(x), "character")

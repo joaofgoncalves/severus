@@ -106,7 +106,10 @@ e-mail. Only needed if you use more than one Google account.}
 \item{eecuQuota}{Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to stop
 sending work: see \code{\link[=sev_job_run]{sev_job_run()}}.}
 
-\item{projectName, projectWebsite, contactEntity, contactAddress, contactEmail}{Project details written to the product metadata.}
+\item{projectName, projectWebsite, contactEntity, contactAddress, contactEmail}{Name and website of the project, and who to contact about the products: a person or
+institution, its postal address and email. They are optional, and are written in the
+metadata next to each product, which others can read. See \code{\link[=sev_meta_update]{sev_meta_update()}} for
+products that exist.}
 }
 \value{
 A list of class \code{sev_config}.

@@ -286,8 +286,9 @@ sev_proc_level_name <- function(procLevel) {
 
 #' Metadata template
 #'
-#' Creates the empty metadata table of a product, with the project details from the
-#' settings.
+#' Creates the empty metadata table of a product, with the project and contact details
+#' from the settings: `projectName`, `projectWebsite`, `contactEntity`, `contactAddress` and
+#' `contactEmail` in [sev_config()]. See [sev_meta_update()] for products that exist.
 #'
 #' @param config Settings created with [sev_config()].
 #'
@@ -304,14 +305,21 @@ sev_meta_template <- function(config = sev_config_get()){
   template <- read.csv(system.file("extdata", "meta_template.csv", package = "severus"),
                        colClasses = "character", na.strings = NULL)
 
-  sev_meta_fill(template, sev_drop_null(list(
-    ProjectAcronym = config$projectCode,
-    ProjectName    = config$projectName,
-    ProjectWebsite = config$projectWebsite,
-    ContactEntity  = config$contactEntity,
-    ContactAddress = config$contactAddress,
-    ContactEmail   = config$contactEmail
-  )))
+  sev_meta_fill(template, c(list(ProjectAcronym = config$projectCode), sev_meta_details(config)))
+}
+
+
+# Fields with the project and contact details, and the settings that they come from
+SEV_META_DETAILS <- c(ProjectName    = "projectName",
+                      ProjectWebsite = "projectWebsite",
+                      ContactEntity  = "contactEntity",
+                      ContactAddress = "contactAddress",
+                      ContactEmail   = "contactEmail")
+
+# Those that are set. With `empty`, also the others, as empty text.
+sev_meta_details <- function(config, empty = FALSE){
+  details <- lapply(SEV_META_DETAILS, function(x) config[[x]])
+  if(empty) lapply(details, function(x) if(is.null(x)) "" else x) else sev_drop_null(details)
 }
 
 
@@ -465,6 +473,89 @@ sev_meta_write <- function(meta, rasterPath){
   sev_meta_write_json(meta, paths[3])
 
   return(invisible(paths))
+}
+
+
+#' Change the project and contact details of products that exist
+#'
+#' New products take the name and website of the project, and who to contact, from
+#' [sev_config()]. This function writes the details of the current settings in the metadata of
+#' products that were made before. Nothing is calculated again.
+#'
+#' @details
+#' Only these fields change, in the three metadata files of each product:
+#'
+#' | Setting | Field in the metadata |
+#' |---|---|
+#' | `projectName` | `ProjectName` |
+#' | `projectWebsite` | `ProjectWebsite` |
+#' | `contactEntity` | `ContactEntity` |
+#' | `contactAddress` | `ContactAddress` |
+#' | `contactEmail` | `ContactEmail` |
+#'
+#' Settings that are `NULL` leave the field as it is, unless `empty = TRUE`: use it to remove,
+#' for example, an old email.
+#'
+#' Metadata files go with the products when they are shared, so only write what can be public.
+#'
+#' @param paths Paths of product files (`.tif`). By default, all products of the project,
+#' also those of [sev_monitor_fire()] in the folder `monitor`.
+#' @param empty Make empty the fields that are not in the settings?
+#' @param config Settings created with [sev_config()].
+#'
+#' @return The paths of the products that changed, invisibly.
+#'
+#' @examples
+#' dir    <- tempfile("severus")
+#' config <- sev_config(projectDir = dir, projectName = "My project",
+#'                      contactEmail = "contact@example.org")
+#' file   <- file.path(dir, "products", "product.tif")
+#' dir.create(dirname(file), recursive = TRUE)
+#' sev_meta_write(sev_meta_template(sev_config()), file)   # without details
+#'
+#' sev_meta_update(file, config = config)
+#' head(read.csv(paste0(file, ".meta.csv")), 6)
+#'
+#' @export
+#'
+
+sev_meta_update <- function(paths = NULL, empty = FALSE, config = sev_config_get()){
+
+  details <- sev_meta_details(config, empty)
+  if(length(details) == 0){
+    stop("The settings have no project or contact details. Add them, for example with sev_config(projectName = , contactEmail = ).", call. = FALSE)
+  }
+  missing <- paths[!file.exists(paste0(paths, ".meta.csv")[seq_along(paths)])]
+  if(length(missing) > 0){
+    stop("There is no metadata file (.meta.csv) for ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+
+  paths <- sev_meta_different(config, paths, empty)
+  for(p in paths) sev_meta_write(sev_meta_fill(sev_meta_read(p), details), p)
+  return(invisible(paths))
+}
+
+
+# Products with other details than those of the settings
+sev_meta_different <- function(config, paths = NULL, empty = FALSE){
+
+  details <- sev_meta_details(config, empty)
+  if(is.null(paths)){
+    paths <- list.files(file.path(config$projectDir, c("products", "monitor")), "[.]tif[.]meta[.]csv$", recursive = TRUE, full.names = TRUE)
+    paths <- sub("[.]meta[.]csv$", "", paths)
+  }
+  other <- vapply(paths, function(p){
+    m <- sev_meta_read(p)
+    !is.null(m) && !identical(m$Value[match(names(details), m$Parameter)], unlist(details, use.names = FALSE))
+  }, TRUE)
+  return(paths[other])
+}
+
+
+# Metadata of a product, or NULL if the file is not one of this package
+sev_meta_read <- function(path){
+  meta <- tryCatch(read.csv(paste0(path, ".meta.csv"), colClasses = "character", na.strings = NULL, fileEncoding = "UTF-8"), error = function(e) NULL)
+  if(identical(names(meta), c("Parameter", "Value")) && all(names(SEV_META_DETAILS) %in% meta$Parameter)) meta
 }
 
 

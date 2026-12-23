@@ -240,6 +240,15 @@ sev_page_setup <- function(config){
           shiny::textInput("productVersionFull", label("Full version number, for the metadata", "productVersionFull"), config$productVersionFull),
           shiny::uiOutput("versionNote")),
         bslib::accordion_panel(
+          "Project and contact details for the metadata",
+          shiny::p(class = "help", "Written in the metadata files next to each product. All are optional. These files go with the products when you share them, so leave empty what should not be public."),
+          shiny::textInput("projectName", label("Name of the project", "projectName"), config$projectName),
+          shiny::textInput("projectWebsite", label("Website of the project", "projectWebsite"), config$projectWebsite, placeholder = "https://example.org"),
+          shiny::textInput("contactEntity", label("Person or institution to contact", "contactEntity"), config$contactEntity),
+          shiny::textInput("contactAddress", label("Address", "contactAddress"), config$contactAddress),
+          shiny::textInput("contactEmail", label("Email", "contactEmail"), config$contactEmail, placeholder = "contact@example.org"),
+          shiny::uiOutput("detailsNote")),
+        bslib::accordion_panel(
           "Clouds",
           shiny::sliderInput("s2ClearScore", label("Sentinel-2: how clear a pixel must be", "s2ClearScore"), 0.3, 0.9, config$s2ClearScore, 0.05),
           shiny::checkboxInput("maskSnow", label("Remove snow", "maskSnow"), config$maskSnow)),
@@ -656,6 +665,42 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
         shiny::updateTextInput(session, "productVersionFull", value = sprintf("v%d.0.0", sev_version_major(v)))
       }
     }, ignoreInit = TRUE)
+
+    # Project and contact details: for new products, and also for those that exist
+    different <- shiny::reactive({
+      now$details
+      products()
+      sev_meta_different(now$config, empty = TRUE)   # the files say the same as the page
+    })
+    output$detailsNote <- shiny::renderUI({
+      new   <- vapply(SEV_META_DETAILS, function(x) trimws(input[[x]] %||% ""), "")
+      saved <- vapply(SEV_META_DETAILS, function(x) now$config[[x]] %||% "", "")
+      n     <- if(identical(new, saved)) length(different()) else 0
+      shiny::tagList(
+        if(nzchar(new[["ProjectWebsite"]]) && !grepl("^https?://[^[:space:]]+$", new[["ProjectWebsite"]]))
+          note(list(ok = NA, text = "Write the full address of the website, for example https://example.org.")),
+        if(nzchar(new[["ContactEmail"]]) && !grepl("^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$", new[["ContactEmail"]]))
+          note(list(ok = NA, text = "This does not look like an email address.")),
+        if(!identical(new, saved)) note(list(ok = TRUE, text = "Save to use them in new products. After that, you can also write them in the products that you already have.")),
+        if(n > 0) shiny::tagList(
+          note(list(ok = NA, text = sprintf("The metadata of %s in this project is different from these details.", sev_app_count(n, "product")))),
+          shiny::div(class = "actions", shiny::actionButton("updateMeta", "Write them there too", class = "btn-outline-secondary btn-sm"))))
+    })
+    shiny::observeEvent(input$updateMeta, {
+      details <- sev_meta_details(now$config, empty = TRUE)
+      shiny::showModal(shiny::modalDialog(
+        title = sprintf("Change the metadata of %s?", sev_app_count(length(different()), "product")),
+        shiny::p("These details replace the ones in the metadata files:"),
+        shiny::tags$dl(lapply(names(details), function(nm) shiny::tagList(shiny::tags$dt(nm), shiny::tags$dd(if(nzchar(details[[nm]])) details[[nm]] else "(empty)")))),
+        shiny::p(class = "help", "The rasters and the rest of the metadata do not change, and nothing is calculated again."),
+        footer = shiny::tagList(shiny::modalButton("Cancel"), shiny::actionButton("updateMetaYes", "Change", class = "btn-primary"))))
+    })
+    shiny::observeEvent(input$updateMetaYes, {
+      shiny::removeModal()
+      done <- attempt(sev_meta_update(empty = TRUE, config = now$config), "Writing the metadata...")
+      if(!is.null(done)) tell("Metadata changed: ", sev_app_count(length(done), "product"), ".")
+      now$details <- (now$details %||% 0) + 1
+    })
 
     # Python is only looked at when the app opens and after connecting, because it takes some seconds
     python <- shiny::reactive({
@@ -1392,12 +1437,17 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     })
 
     output$productMeta <- shiny::renderUI({
+      now$details
       path <- paste0(input$product, ".meta.csv")
       if(length(path) != 1 || !file.exists(path)) return(NULL)
-      m <- utils::read.csv(path, colClasses = "character")
+      m <- utils::read.csv(path, colClasses = "character", na.strings = NULL, fileEncoding = "UTF-8")
+      details <- m[[ncol(m)]][m[[1]] %in% names(SEV_META_DETAILS)]
       m <- m[nzchar(m[[ncol(m)]]) & m[[ncol(m)]] != "N/A", ]
       bslib::accordion(open = FALSE, bslib::accordion_panel(
-        "How it was made", shiny::tags$dl(lapply(seq_len(nrow(m)), function(i) shiny::tagList(
+        "How it was made",
+        if(!any(nzchar(details))) shiny::p(class = "help", "The metadata has no project or contact details. Write them in Setup, under \"Project and contact details for the metadata\". ",
+                                           sev_app_go("Setup", "Go to Setup", "btn-link btn-sm p-0 align-baseline")),
+        shiny::tags$dl(lapply(seq_len(nrow(m)), function(i) shiny::tagList(
           shiny::tags$dt(m[[1]][i]), shiny::tags$dd(m[[ncol(m)]][i]))))))
     })
 
@@ -1479,6 +1529,7 @@ sev_app_config <- function(input, config){
     isTRUE(input$maskSnow), text(input$projectCode) %||% "SEV", text(input$productVersion) %||% config$productVersion,
     text(input$productVersionFull), input$storage, text(input$driveFolder) %||% "severus",
     if(identical(input$storage, "gcs")) text(input$bucket))
+  for(nm in SEV_META_DETAILS) if(!is.null(input[[nm]])) new[nm] <- list(text(input[[nm]]))
 
   return(do.call(sev_config, new))
 }

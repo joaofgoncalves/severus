@@ -364,6 +364,45 @@ test_that("the version is chosen in Setup, checked, and shown in Plan", {
   expect_equal(sev_app_versions(config)[["v04 (next)"]], "v04")
 })
 
+test_that("project and contact details are written in Setup, for new and old products", {
+  config <- app_project()
+  file   <- sev_app_products(config)$path
+  for(f in file) sev_meta_write(sev_meta_template(sev_config()), f)
+  value  <- function(x) vapply(file, function(f){ m <- sev_meta_read(f); m$Value[m$Parameter == x] }, "", USE.NAMES = FALSE)
+  shiny::testServer(sev_app_server(config), {
+    setup_inputs(session, config)
+    session$setInputs(page = "Setup", projectName = "", projectWebsite = "", contactEntity = "", contactAddress = "", contactEmail = "")
+    session$elapse(3000)
+    expect_no_match(output$detailsNote$html, "updateMeta")
+    session$setInputs(product = file[1])
+    expect_match(output$productMeta$html, "no project or contact details")
+
+    session$setInputs(projectName = " My study ", projectWebsite = "example.org", contactEmail = "nobody")
+    expect_match(output$detailsNote$html, "full address of the website.*not look like an email.*Save to use them")
+    session$setInputs(projectWebsite = "https://example.org", contactEmail = "me@example.org", saveConfig = 1)
+    expect_equal(now$config$projectName, "My study")
+    expect_null(now$config$contactEntity)
+    expect_equal(sev_config_read(file.path(now$config$projectDir, "severus.yml"))$contactEmail, "me@example.org")
+
+    # Old products only change after a question
+    expect_match(output$detailsNote$html, "2 products in this project is different.*updateMeta")
+    session$setInputs(updateMeta = 1)
+    expect_equal(value("ProjectName"), c("", ""))
+    session$setInputs(updateMetaYes = 1)
+    expect_equal(value("ProjectName"), rep("My study", 2))
+    expect_equal(value("ContactEntity"), c("", ""))
+    expect_no_match(output$detailsNote$html, "updateMeta")
+    expect_match(output$productMeta$html, "My study")
+
+    # What is removed from the page can also be removed from them
+    session$setInputs(contactEmail = "", saveConfig = 2)
+    session$setInputs(updateMeta = 2, updateMetaYes = 2)
+    expect_equal(value("ContactEmail"), c("", ""))
+  })
+  # Pages without these fields do not remove them
+  expect_equal(sev_app_config(list(fireYearStart = 1, s2ClearScore = 0.6, storage = "drive"), sev_config(contactEntity = "Us"))$contactEntity, "Us")
+})
+
 test_that("a shapefile is chosen in the window without a zip", {
   config <- sev_config(projectDir = normalizePath(withr::local_tempdir(), winslash = "/"))
   dir    <- normalizePath(withr::local_tempdir(), winslash = "/")

@@ -16,6 +16,9 @@
   closed. The same bar follows one fire, also after the page is loaded again.
 * `sev_app("my-folder")` opens a project, to see its jobs again after closing the app. The app says
   so when the work starts, and has a link to the exports in Earth Engine.
+* The project and contact details of the metadata (`ProjectName`, `ProjectWebsite`, `ContactEntity`,
+  `ContactAddress` and `ContactEmail`) can be written in `sev_app()`. `sev_meta_update()`, or a button
+  in the app, writes them in products that exist. `vignette("severus")` shows all ways to set them.
 * The version of the products can be chosen in `sev_app()`. `sev_config()` now only accepts `v01` to
   `v99` in `productVersion`, and major.minor.patch in `productVersionFull`, with the same first
   number. `sev_version_check()` compares the version with the products that the project has.

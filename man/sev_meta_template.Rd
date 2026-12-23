@@ -13,8 +13,9 @@ sev_meta_template(config = sev_config_get())
 A data frame with the columns \code{Parameter} and \code{Value}.
 }
 \description{
-Creates the empty metadata table of a product, with the project details from the
-settings.
+Creates the empty metadata table of a product, with the project and contact details
+from the settings: \code{projectName}, \code{projectWebsite}, \code{contactEntity}, \code{contactAddress} and
+\code{contactEmail} in \code{\link[=sev_config]{sev_config()}}. See \code{\link[=sev_meta_update]{sev_meta_update()}} for products that exist.
 }
 \examples{
 sev_meta_template(sev_config(projectName = "My project"))

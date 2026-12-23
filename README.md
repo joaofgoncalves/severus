@@ -70,7 +70,7 @@ The app needs no code. A line at the top says what the next step is, and the **?
 1. **Setup.** Choose a folder and your Google Cloud project, and connect. You can draw a region on the map.
 2. **Fires.** Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.
 3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: [Large catalogues and the quota](vignettes/catalogues.Rmd) compares their cost and time.
-4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected.
+4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use `sev_app("my-folder")` with the folder of the project.
 5. **Products.** See the rasters on the map, and open their folder.
 
 The app and R code use the same project folder, so you can change between them.
@@ -165,7 +165,7 @@ Rasters have values multiplied by 10000, and no data outside the fires. Higher v
 | `32755` | Coordinate system (EPSG) |
 | `20261223`, `v03` | Day of the calculation and version of the method |
 
-A metadata file with the complete method is next to each product.
+A metadata file with the complete method is next to each product. To add your project, website and contact, use the Setup page of the app or `sev_config()`: see [how](vignettes/severus.Rmd#project-and-contact-details). The version is chosen in the [same way](vignettes/severus.Rmd#version-of-the-products).
 
 ## What you can choose
 

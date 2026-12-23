@@ -124,7 +124,7 @@ sev_app()
 
 Log in to Google once before, as in `vignette("setup")`. The app goes through five steps, and the line at the top says which one is next:
 
-1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map. *Names and version of the products* has the first and last parts of the file names: see [below](#version-of-the-products).
+1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map. *Names and version of the products* has the first and last parts of the file names: see [below](#version-of-the-products). *Project and contact details for the metadata* says who made the products: see [below](#project-and-contact-details).
 2. **Fires.** This page has two parts:
     - *Choose the burned areas*: a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020", and the first and last day. If the file has no dates, choose the day of each fire in the calendar (up to 20 fires). **Use these fires** adds them to the project. Each dataset needs its own code, because the code is part of the file names.
     - *Check them on the map (optional)*: only shows the fires, and calculates nothing. **Plan these fires** takes the dataset, the year and the smallest size to the next page.
@@ -176,6 +176,52 @@ sev_version_check(config)$message
 Other forms are refused. The version is also compared with the products of the project: you get a warning if it is lower than the last one or skips a number.
 
 Use a new version when the method or the burned areas change so much that the new products should not be mixed with the old ones. It is only for new jobs, which are calculated again and use quota. Jobs and files that exist keep their version.
+
+## Project and contact details
+
+Each product has metadata files that say how it was made (`.meta.txt`, `.meta.csv` and `.meta.json`). They can also say which project it belongs to, and who to contact. These five fields are empty until you write them:
+
+| Field in the metadata | Setting | Example |
+|---|---|---|
+| `ProjectName` | `projectName` | Fires of the Alps |
+| `ProjectWebsite` | `projectWebsite` | https://example.org |
+| `ContactEntity` | `contactEntity` | Fire Ecology Group, Example University |
+| `ContactAddress` | `contactAddress` | 1 Example Street, Example City |
+| `ContactEmail` | `contactEmail` | contact@example.org |
+
+All are optional. Metadata files go with the products when you share them, so only write what can be public.
+
+There are three ways to set them. All change the same file, `severus.yml` in the project folder:
+
+1. **In the app.** Open the Setup page, then *Project and contact details for the metadata*, write them and save.
+2. **In R**, for a project that exists:
+
+    ```{r}
+    config <- sev_config_read("my-folder/severus.yml")
+    config$projectName  <- "Fires of the Alps"
+    config$contactEmail <- "contact@example.org"
+    sev_config_write(config, "my-folder/severus.yml", overwrite = TRUE)
+    ```
+
+    For a new project, they are arguments of `sev_config()`.
+3. **In a text editor.** Close the app, open `severus.yml`, and add these lines, or change them if they are already there. Save it as UTF-8:
+
+    ```yaml
+    projectName: Fires of the Alps
+    projectWebsite: https://example.org
+    contactEntity: Fire Ecology Group, Example University
+    contactAddress: 1 Example Street, Example City
+    contactEmail: contact@example.org
+    ```
+
+They are used in the products that are made from then on. To write them in products that you already have, use **Write them there too** in the same part of the Setup page, or:
+
+```{r}
+config <- sev_config_read("my-folder/severus.yml")
+sev_meta_update(config = config)   # only these fields change; nothing is calculated
+```
+
+To remove a detail from those files too, such as an old email, use `empty = TRUE`. The app always does it, after showing what will be written.
 
 ## Next
 

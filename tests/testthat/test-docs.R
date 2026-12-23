@@ -61,7 +61,8 @@ test_that("no document has private details", {
                # Google makes IDs such as word-word-123456
                projectID       = "\\b[a-z]+-[a-z]+-[0-9]{6}\\b")
   for(file in files) for(type in names(private)){
-    text <- readLines(file, encoding = "UTF-8", warn = FALSE)
+    # example.org is reserved for examples: nobody has an address there
+    text <- gsub("\\b[a-z]+@example[.]org\\b", "", readLines(file, encoding = "UTF-8", warn = FALSE))
     expect_equal(grep(private[[type]], text, value = TRUE), character(), label = paste(basename(file), type))
   }
   # The patterns find what they should
