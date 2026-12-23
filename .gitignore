@@ -1,0 +1,18 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+.DS_Store
+# Local only: old scripts, credentials and project settings
+/legacy/
+severus.yml
+# Outputs and job data
+/out/
+/temp/
+*.sqlite
+*.sqlite-*
+# Build products
+/docs/
+/*.Rcheck/
+/*.tar.gz
