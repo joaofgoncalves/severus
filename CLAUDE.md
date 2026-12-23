@@ -116,6 +116,17 @@ tiles). The control is another polygon with the same date. Metrics come
 from the local rasters. The main rasters must be the same with and
 without the extras.
 
+**App** (`app.R`): [`sev_app()`](reference/sev_app.md) is a thin layer
+that calls the same functions and keeps nothing of its own. Jobs run
+through
+[`sev_job_run_background()`](reference/sev_job_run_background.md)
+(`background.R`), a separate R process that holds the lock file of the
+project; [`sev_job_stop()`](reference/sev_job_run_background.md) leaves
+a file that asks it to stop. Errors of that process are written as
+`FAILED:` in `work/background.log`. In tests with
+[`shiny::testServer()`](https://rdrr.io/pkg/shiny/man/testServer.html),
+read each output, or errors in tables stay hidden.
+
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected
 cost from past jobs.
 

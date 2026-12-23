@@ -7,8 +7,8 @@ for any set of dated burned area polygons, anywhere in the world. Each
 fire is compared with the same period of a year before it, using
 cloud-masked median composites and the ignition date of that fire.
 
-> **Status: in development.** Catalogues can be made for any region.
-> Import of fires from files, monitoring of single fires and an app come
+> **Status: in development.** Catalogues, monitoring of single fires and
+> the app work for any region. More satellites and full guides come
 > next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
 
 ## What it covers
@@ -129,6 +129,22 @@ m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, stats = TRUE,
 sev_plot_monitor(m)
 ```
 
+## Use the app
+
+``` r
+
+sev_app()
+```
+
+It does the same without code: settings, fires, plan, jobs, quota and
+maps of the products. It uses the same project folder, so you can change
+between the app and R code. Jobs run in the background and go on when
+you close the browser.
+
+The app needs some more packages:
+`install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))`. Log
+in once before with [`sev_connect()`](reference/sev_connect.md).
+
 ## Origin
 
 `severus` starts from the code of the [SeverusPT](https://severus.pt)
@@ -158,6 +174,10 @@ Paula Portela.
 - [`sev_setup()`](sev_setup.md) : Check that this computer is ready
 - [`sev_connect()`](sev_connect.md) : Connect to Google Earth Engine
 
+## App
+
+- [`sev_app()`](sev_app.md) : Open the severus app
+
 ## Jobs
 
 - [`sev_job_add()`](sev_job_add.md) : Add jobs
@@ -176,6 +196,10 @@ Paula Portela.
 - [`sev_job_retry()`](sev_job_retry.md) : Try a job again
 - [`sev_job_run()`](sev_job_run.md) [`sev_job_sync()`](sev_job_run.md) :
   Run jobs
+- [`sev_job_run_background()`](sev_job_run_background.md)
+  [`sev_job_running()`](sev_job_run_background.md)
+  [`sev_job_stop()`](sev_job_run_background.md) : Run jobs in the
+  background
 - [`sev_eecu_estimate()`](sev_eecu_estimate.md) : Expected Earth Engine
   cost
 - [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month

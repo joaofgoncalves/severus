@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,7 @@
 <p>Burn severity mapping with Google Earth Engine, in R.</p>
 <p><code>severus</code> calculates burn severity rasters from satellite time series for any set of dated burned area polygons, anywhere in the world. Each fire is compared with the same period of a year before it, using cloud-masked median composites and the ignition date of that fire.</p>
 <blockquote>
-<p><strong>Status: in development.</strong> Catalogues can be made for any region. Import of fires from files, monitoring of single fires and an app come next. See the <a href="ROADMAP.html">roadmap</a> and <a href="NEWS.html">NEWS</a>.</p>
+<p><strong>Status: in development.</strong> Catalogues, monitoring of single fires and the app work for any region. More satellites and full guides come next. See the <a href="ROADMAP.html">roadmap</a> and <a href="NEWS.html">NEWS</a>.</p>
 </blockquote>
 <div class="section level2">
 <h2 id="what-it-covers">What it covers<a class="anchor" aria-label="anchor" href="#what-it-covers"></a>
@@ -184,6 +184,14 @@
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sev_monitor_fire.html">sev_monitor_fire</a></span><span class="op">(</span><span class="va">fires</span>, satCode <span class="op">=</span> <span class="st">"S2MSI"</span>, months <span class="op">=</span> <span class="fl">36</span>, stats <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                      control <span class="op">=</span> <span class="fu"><a href="reference/sev_control_ring.html">sev_control_ring</a></span><span class="op">(</span>gap <span class="op">=</span> <span class="fl">100</span>, width <span class="op">=</span> <span class="fl">500</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/sev_plot_monitor.html">sev_plot_monitor</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="use-the-app">Use the app<a class="anchor" aria-label="anchor" href="#use-the-app"></a>
+</h2>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/sev_app.html">sev_app</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>It does the same without code: settings, fires, plan, jobs, quota and maps of the products. It uses the same project folder, so you can change between the app and R code. Jobs run in the background and go on when you close the browser.</p>
+<p>The app needs some more packages: <code>install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))</code>. Log in once before with <code><a href="reference/sev_connect.html">sev_connect()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="origin">Origin<a class="anchor" aria-label="anchor" href="#origin"></a>

@@ -1,9 +1,26 @@
 # Changelog
 
-## severus 0.2.0
+## severus 0.3.0
 
-First release. It includes everything listed under 0.1.0, which was not
-released.
+First release. It includes everything listed under 0.2.0 and 0.1.0,
+which were not released.
+
+- [`sev_app()`](../reference/sev_app.md) opens an app in the browser to
+  choose the settings, read and check fires, plan and run jobs, follow
+  fires, see the quota used, and see the products on a map.
+- [`sev_job_run_background()`](../reference/sev_job_run_background.md)
+  runs the jobs in another R process, which goes on after the session is
+  closed. [`sev_job_running()`](../reference/sev_job_run_background.md)
+  and [`sev_job_stop()`](../reference/sev_job_run_background.md) control
+  it.
+- [`sev_fires_read()`](../reference/sev_fires_read.md) stops when no
+  date can be read, and suggests a `dateFormat` when only one is
+  possible. Dates need years with four digits, so they are never
+  guessed.
+- [`sev_connect()`](../reference/sev_connect.md) says why Google refused
+  the connection.
+
+## severus 0.2.0
 
 - [`sev_monitor_fire()`](../reference/sev_monitor_fire.md) follows fires
   over time, with a severity raster for each period after the ignition

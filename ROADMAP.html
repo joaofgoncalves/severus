@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -200,7 +200,7 @@
 <li>
 <strong>EECU:</strong> <code><a href="reference/sev_eecu_usage.html">sev_eecu_usage()</a></code> reuses <code>scripts/gee_eecu_monthly.R</code>; <code><a href="reference/sev_eecu_estimate.html">sev_eecu_estimate()</a></code> predicts cost from sensor, number of fires, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.</li>
 <li>
-<strong>Release 0.1.0</strong>: catalogues for any region. Released together with M5 as 0.2.0.</li>
+<strong>Release 0.1.0</strong>: catalogues for any region. Released together with M5 and M6 as 0.3.0.</li>
 </ul><p><strong>Large test (23 December 2026).</strong> GlobFire 2020 in western Iberia: 135 fires, 85,500 ha, three indicators, post-fire months 1 to 3, in 8 batches per satellite. Both jobs took 28 minutes together.</p>
 <table class="table"><thead><tr><th></th>
 <th>Landsat 8</th>
@@ -266,11 +266,13 @@
 </ul><p>Metrics are calculated locally from the downloaded rasters, so they add no GEE cost. A control does add cost, because it covers more area; the estimate shows it before running.</p>
 <ul><li>
 <strong>Needs your OK:</strong> default gap and width, and the list of metrics.</li>
-<li><strong>Release 0.2.0.</strong></li>
+<li>
+<strong>Release 0.2.0.</strong> Released together with M6 as 0.3.0.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="m6-shiny-app">M6. Shiny app<a class="anchor" aria-label="anchor" href="#m6-shiny-app"></a></h3>
-<p><code>sev_app()</code>, a thin layer over the same functions: <strong>Setup</strong>, <strong>Fires</strong> (upload, world map, validation), <strong>Plan</strong> (options, monitoring extras and estimated cost), <strong>Jobs</strong> (status, errors, retry, resume, cancel), <strong>Usage</strong> (EECU spent, remaining, warnings) and <strong>Products</strong> (map, files, metadata). Jobs run in the background, so closing the browser does not stop them. <strong>Release 0.3.0.</strong></p>
+<h3 id="m6-shiny-app-done">M6. Shiny app (done)<a class="anchor" aria-label="anchor" href="#m6-shiny-app-done"></a></h3>
+<p><code><a href="reference/sev_app.html">sev_app()</a></code>, a thin layer over the same functions: <strong>Setup</strong>, <strong>Fires</strong> (upload, world map, validation), <strong>Plan</strong> (options, monitoring extras and estimated cost), <strong>Jobs</strong> (status, errors, retry, resume, cancel), <strong>Usage</strong> (EECU spent, remaining, warnings) and <strong>Products</strong> (map, files, metadata). Jobs run in the background, so closing the browser does not stop them. <strong>Release 0.3.0.</strong></p>
+<p><strong>Test with only the app (23 December 2026).</strong> A file with three fires in Australia was uploaded, planned and run. A project that does not exist was used to force a failure: the reason was shown and nothing was lost. After correcting it, the same job finished and its raster was on the map. One fire was also followed for 9 months with metrics and control.</p>
 </div>
 <div class="section level3">
 <h3 id="m7-more-satellites-and-indices">M7. More satellites and indices<a class="anchor" aria-label="anchor" href="#m7-more-satellites-and-indices"></a></h3>

@@ -15,6 +15,10 @@
 - [`sev_setup()`](sev_setup.md) : Check that this computer is ready
 - [`sev_connect()`](sev_connect.md) : Connect to Google Earth Engine
 
+## App
+
+- [`sev_app()`](sev_app.md) : Open the severus app
+
 ## Jobs
 
 - [`sev_job_add()`](sev_job_add.md) : Add jobs
@@ -33,6 +37,10 @@
 - [`sev_job_retry()`](sev_job_retry.md) : Try a job again
 - [`sev_job_run()`](sev_job_run.md) [`sev_job_sync()`](sev_job_run.md) :
   Run jobs
+- [`sev_job_run_background()`](sev_job_run_background.md)
+  [`sev_job_running()`](sev_job_run_background.md)
+  [`sev_job_stop()`](sev_job_run_background.md) : Run jobs in the
+  background
 - [`sev_eecu_estimate()`](sev_eecu_estimate.md) : Expected Earth Engine
   cost
 - [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month

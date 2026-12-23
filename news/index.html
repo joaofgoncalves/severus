@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,8 +32,19 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="severus-030">severus 0.3.0<a class="anchor" aria-label="anchor" href="#severus-030"></a></h2>
+<p>First release. It includes everything listed under 0.2.0 and 0.1.0, which were not released.</p>
+<ul><li>
+<code><a href="../reference/sev_app.html">sev_app()</a></code> opens an app in the browser to choose the settings, read and check fires, plan and run jobs, follow fires, see the quota used, and see the products on a map.</li>
+<li>
+<code><a href="../reference/sev_job_run_background.html">sev_job_run_background()</a></code> runs the jobs in another R process, which goes on after the session is closed. <code><a href="../reference/sev_job_run_background.html">sev_job_running()</a></code> and <code><a href="../reference/sev_job_run_background.html">sev_job_stop()</a></code> control it.</li>
+<li>
+<code><a href="../reference/sev_fires_read.html">sev_fires_read()</a></code> stops when no date can be read, and suggests a <code>dateFormat</code> when only one is possible. Dates need years with four digits, so they are never guessed.</li>
+<li>
+<code><a href="../reference/sev_connect.html">sev_connect()</a></code> says why Google refused the connection.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="severus-020">severus 0.2.0<a class="anchor" aria-label="anchor" href="#severus-020"></a></h2>
-<p>First release. It includes everything listed under 0.1.0, which was not released.</p>
 <ul><li>
 <code><a href="../reference/sev_monitor_fire.html">sev_monitor_fire()</a></code> follows fires over time, with a severity raster for each period after the ignition date. Images come directly, without exports.</li>
 <li>Optional extras, which do not change these rasters: a table of metrics, an unburned control (<code><a href="../reference/sev_control_ring.html">sev_control_ring()</a></code> or your own polygon), rasters with the change of the control subtracted, and a plot (<code><a href="../reference/sev_plot_monitor.html">sev_plot_monitor()</a></code>).</li>

@@ -7,6 +7,7 @@
 <url><loc>/news/index.html</loc></url>
 <url><loc>/reference/index.html</loc></url>
 <url><loc>/reference/sev_adjust_etm_oli.html</loc></url>
+<url><loc>/reference/sev_app.html</loc></url>
 <url><loc>/reference/sev_asset_upload.html</loc></url>
 <url><loc>/reference/sev_bitwise_extract.html</loc></url>
 <url><loc>/reference/sev_calc_bai.html</loc></url>
@@ -80,6 +81,7 @@
 <url><loc>/reference/sev_job_plan.html</loc></url>
 <url><loc>/reference/sev_job_retry.html</loc></url>
 <url><loc>/reference/sev_job_run.html</loc></url>
+<url><loc>/reference/sev_job_run_background.html</loc></url>
 <url><loc>/reference/sev_mask_clouds_lt5.html</loc></url>
 <url><loc>/reference/sev_mask_clouds_lt7.html</loc></url>
 <url><loc>/reference/sev_mask_clouds_lt8.html</loc></url>
