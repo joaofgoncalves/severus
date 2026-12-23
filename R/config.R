@@ -132,7 +132,8 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' 1970-01-01), `"NPRE"` and `"NPOST"` (clear observations before and after the fire).
 #' @param projectDir Folder for downloads, job records and logs.
 #' @param geeProject Google Cloud project used by Earth Engine.
-#' @param geeUser Name of the `rgee` user profile. Optional.
+#' @param geeUser Name of the login saved on this computer (the `user` of `rgee`), not the
+#' e-mail. Only needed if you use more than one Google account.
 #' @param storage Where exports go before they are downloaded: `"drive"` (Google Drive) or
 #' `"gcs"` (Google Cloud Storage).
 #' @param driveFolder Folder that receives the exports.

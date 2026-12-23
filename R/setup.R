@@ -37,9 +37,10 @@ sev_setup <- function(config = sev_config_get(), quiet = FALSE){
          if(py$ee) paste("Version", py$ee_version) else
            "Not found. Run rgee::ee_install()."),
 
-    list("Earth Engine login", py$login,
-         if(py$login) "Saved login found (not tested)" else
-           "No saved login. Run sev_connect()."),
+    list("Earth Engine login", py$login && sev_login_ok(config$geeUser, py$logins),
+         if(!py$login) "No saved login. Run sev_connect()." else
+           if(!sev_login_ok(config$geeUser, py$logins)) sev_login_text(config$geeUser, py$logins) else
+             paste0("Saved login found", if(!is.null(config$geeUser)) paste0(": ", config$geeUser), " (not tested)")),
 
     list("Google Drive support", sev_has_package("googledrive"),
          if(sev_has_package("googledrive")) "Package googledrive is installed" else
@@ -71,6 +72,7 @@ sev_setup <- function(config = sev_config_get(), quiet = FALSE){
       if(out$ok[i]) cli::cli_alert_success("{txt}") else cli::cli_alert_danger("{txt}")
     }
   }
+  attr(out, "logins") <- py$logins
   return(invisible(out))
 }
 
@@ -82,6 +84,7 @@ sev_setup <- function(config = sev_config_get(), quiet = FALSE){
 #'
 #' @param config Settings created with [sev_config()].
 #' @param drive Also connect to Google Drive, where products are exported?
+#' @param quiet Do not print a message when the connection is ready?
 #' @param ... Other arguments for [rgee::ee_Initialize()], such as `credentials` for a
 #' service account.
 #'
@@ -95,12 +98,13 @@ sev_setup <- function(config = sev_config_get(), quiet = FALSE){
 #' @export
 #'
 
-sev_connect <- function(config = sev_config_get(), drive = TRUE, ...){
+sev_connect <- function(config = sev_config_get(), drive = TRUE, quiet = FALSE, ...){
 
   tryCatch(
     rgee::ee_Initialize(user    = config$geeUser,
                         project = config$geeProject,
-                        drive   = drive, ...),
+                        drive   = drive,
+                        quiet   = TRUE, ...),   # its text shows an asset as if it were the account
     error = function(e){
       # rgee hides the reason when Earth Engine refuses the connection
       why <- tryCatch({ ee$Initialize(project = config$geeProject); NULL }, error = function(e2) conditionMessage(e2))
@@ -108,6 +112,12 @@ sev_connect <- function(config = sev_config_get(), drive = TRUE, ...){
            ". ", sub("\\s*Run `reticulate.*$", "", sub("^[A-Za-z._]*EEException: ", "", (why %||% conditionMessage(e))[1])), call. = FALSE)
     })
 
+  if(!quiet){
+    txt <- paste0("Connected to Google Earth Engine",
+                  if(!is.null(config$geeProject)) paste0(", project ", config$geeProject),
+                  if(!is.null(config$geeUser)) paste0(", with the saved login ", config$geeUser))
+    cli::cli_alert_success("{txt}")
+  }
   return(invisible(TRUE))
 }
 
@@ -123,7 +133,7 @@ sev_has_package <- function(x) requireNamespace(x, quietly = TRUE)
 # What is installed on the Python side
 sev_python_status <- function(){
 
-  out <- list(python = FALSE, python_path = NA, ee = FALSE, ee_version = NA, login = FALSE)
+  out <- list(python = FALSE, python_path = NA, ee = FALSE, ee_version = NA, login = FALSE, logins = NULL)
 
   # Only look for Python that is already installed. Otherwise reticulate may
   # download one.
@@ -139,16 +149,43 @@ sev_python_status <- function(){
 
   code <- paste("import ee, os;",
                 "print(ee.__version__);",
-                "print(os.path.exists(ee.oauth.get_credentials_path()))")
+                "p = ee.oauth.get_credentials_path();",
+                "print(os.path.exists(p));",
+                "print(os.path.dirname(p))")
 
   res <- tryCatch(
     suppressWarnings(system2(path, c("-c", shQuote(code)), stdout = TRUE, stderr = FALSE)),
     error = function(e) character())
 
-  if(length(res) >= 2){
+  if(length(res) >= 3){
+    res            <- utils::tail(res, 3)
     out$ee         <- TRUE
-    out$ee_version <- res[length(res) - 1]
-    out$login      <- identical(res[length(res)], "True")
+    out$ee_version <- res[1]
+    out$login      <- identical(res[2], "True")
+    out$logins     <- sev_saved_logins(res[3])
   }
   return(out)
+}
+
+
+# Logins that rgee saved on this computer, each in a folder with the name given by the user.
+# The e-mail is in the name of the file of Google Drive. NULL if they cannot be listed.
+sev_saved_logins <- function(path){
+
+  if(!dir.exists(path)) return(NULL)
+  dirs  <- list.dirs(path, recursive = FALSE)
+  dirs  <- dirs[file.exists(file.path(dirs, "credentials"))]
+  email <- vapply(dirs, function(d){
+    f <- grep("^[^_]*_.*@", list.files(d), value = TRUE)
+    if(length(f) == 0) "" else sub("^[^_]*_", "", f[1])
+  }, "")
+  data.frame(name = basename(dirs), email = unname(email))
+}
+
+
+sev_login_ok   <- function(user, logins) is.null(user) || is.null(logins) || user %in% logins$name
+sev_login_text <- function(user, logins){
+  paste0("There is no saved login with the name '", user, "'. ",
+         if(nrow(logins) > 0) paste0("Saved: ", paste(logins$name, collapse = ", "), ". "),
+         "Run sev_connect() in R to save it.")
 }

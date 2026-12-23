@@ -4,12 +4,14 @@
 \alias{sev_connect}
 \title{Connect to Google Earth Engine}
 \usage{
-sev_connect(config = sev_config_get(), drive = TRUE, ...)
+sev_connect(config = sev_config_get(), drive = TRUE, quiet = FALSE, ...)
 }
 \arguments{
 \item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}.}
 
 \item{drive}{Also connect to Google Drive, where products are exported?}
+
+\item{quiet}{Do not print a message when the connection is ready?}
 
 \item{...}{Other arguments for \code{\link[rgee:ee_Initialize]{rgee::ee_Initialize()}}, such as \code{credentials} for a
 service account.}

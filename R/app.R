@@ -48,7 +48,14 @@ sev_app <- function(config = NULL, ...){
   old <- options(shiny.maxRequestSize = 500 * 1024^2)
   on.exit(options(old), add = TRUE)
 
-  shiny::runApp(shiny::shinyApp(sev_app_ui(config), sev_app_server(config)), ...)
+  # The settings are kept here, so the page can be loaded again with those of another project
+  state <- new.env()
+  state$config <- config
+  keep  <- function(config) state$config <- config
+
+  shiny::runApp(shiny::shinyApp(
+    ui     = function(request) sev_app_ui(state$config),
+    server = function(input, output, session) sev_app_server(state$config, keep)(input, output, session)), ...)
 }
 
 
@@ -93,6 +100,14 @@ sev_app_css <- function() "
   .bar > div { height: 100%; }
   .selectize-input .item { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   table.dataTable td { vertical-align: top; }
+  .path-row { display: flex; gap: 0.5rem; align-items: flex-end; margin-bottom: 1rem; }
+  .path-row .form-group { margin-bottom: 0; flex: 1; min-width: 0; }
+  .path-row .btn { flex: none; padding-top: 0.375rem; padding-bottom: 0.375rem; }
+  .browse-list { height: 40vh; min-height: 11rem; overflow: auto; border: 1px solid #d8d0ca; border-radius: 6px; margin-bottom: 1rem; }
+  .browse-list button { display: block; width: 100%; padding: 0.35rem 0.75rem; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
+  .browse-list button:hover, .browse-list button:focus-visible { background: #f3ece7; }
+  .browse-list i { width: 1.4rem; color: #8a7d74; }
+  .chosen { overflow-wrap: anywhere; }
   pre.log { max-height: 20rem; overflow: auto; white-space: pre-wrap; font-size: 0.82rem; }
 "
 
@@ -104,10 +119,12 @@ sev_page_setup <- function(config){
     col_widths = bslib::breakpoints(sm = 12, lg = c(7, 5)),
     bslib::card(
       bslib::card_header("Project"),
-      shiny::textInput("projectDir", "Project folder", config$projectDir),
-      shiny::p(class = "help", "Jobs, settings and products are saved here."),
+      shiny::div(class = "path-row",
+                 shiny::textInput("projectDir", "Project folder", config$projectDir),
+                 shiny::actionButton("browseProject", "Browse...", class = "btn-outline-secondary")),
+      shiny::p(class = "help", "Jobs, settings and products are saved here. Choose a folder with a project to open it."),
       shiny::textInput("geeProject", "Google Cloud project", config$geeProject),
-      shiny::textInput("geeUser", "Google account (optional)", config$geeUser),
+      shiny::selectInput("geeUser", "Google login saved on this computer", sev_app_logins(config$geeUser), config$geeUser %||% ""),
       shiny::numericInput("eecuQuota", "Processing quota per month, in EECU-hours (optional)", config$eecuQuota, min = 1),
       bslib::accordion(
         open = FALSE,
@@ -150,7 +167,13 @@ sev_page_fires <- function(){
                                                            "Public dataset" = "public")),
       shiny::conditionalPanel(
         "input.fireSource == 'file'",
-        shiny::fileInput("fireFile", "GeoPackage, GeoJSON or zipped shapefile", accept = c(".gpkg", ".geojson", ".json", ".zip"))),
+        shiny::p(class = "help", "GeoPackage, GeoJSON or shapefile, also zipped. It is copied to the project folder."),
+        shiny::actionButton("browseFires", "Browse...", class = "btn-outline-secondary"),
+        shiny::uiOutput("fireChosen")),
+      # R can be on another computer, such as a server
+      shiny::conditionalPanel(
+        "input.fireSource == 'file' && !/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname)",
+        shiny::fileInput("fireFile", "Or send a file from your computer", accept = c(".gpkg", ".geojson", ".json", ".zip"))),
       shiny::conditionalPanel("input.fireSource == 'asset'", shiny::textInput("fireAsset", "Asset", placeholder = "projects/my-project/assets/fires")),
       shiny::conditionalPanel("input.fireSource == 'public'", shiny::selectInput("firePublic", "Dataset", c("GlobFire", "MTBS"))),
       shiny::conditionalPanel(
@@ -287,11 +310,12 @@ sev_page_products <- function(){
 ## ----------------------------------------------------------------------------------- ##
 
 
-sev_app_server <- function(start){
+# `keep` saves the settings outside the page, for when it is loaded again
+sev_app_server <- function(start, keep = function(config) NULL){
   function(input, output, session){
 
     now <- shiny::reactiveValues(config = start, fires = NULL, upload = NULL, plan = NULL,
-                                 usage = NULL, checks = 0, monitor = NULL, setup = 0)
+                                 usage = NULL, checks = 0, monitor = NULL, setup = 0, browse = NULL)
 
     # Run something and show the error, if there is one, instead of stopping the app
     attempt <- function(expr, wait = NULL){
@@ -307,40 +331,123 @@ sev_app_server <- function(start){
     tell <- function(...) shiny::showNotification(paste0(...), type = "message", duration = 6)
 
 
+    ## Choose a folder or a file ----
+
+    browse <- function(files, from){
+      now$browse <- list(files = files, dir = sev_browse_start(from), places = sev_browse_places())
+      shiny::showModal(sev_browse_window(files))
+    }
+    shiny::observeEvent(input$browseProject, browse(FALSE, input$projectDir))
+    shiny::observeEvent(input$browseFires,   browse(TRUE,  now$browsed %||% now$config$projectDir))
+
+    output$browser <- shiny::renderUI({
+      shiny::req(now$browse)
+      sev_browse_page(now$browse$dir, now$browse$files, now$browse$places)
+    })
+
+    # A folder is opened, and a file is chosen
+    go <- function(path) attempt({
+      path <- sev_browse_path(path)
+      if(dir.exists(path)){
+        now$browse$dir <- path
+      }else{
+        if(!isTRUE(now$browse$files) || !grepl(SEV_BROWSE_FILES, path, ignore.case = TRUE)) stop("Choose a ", if(isTRUE(now$browse$files)) "GeoPackage, GeoJSON or shapefile." else "folder.")
+        now$browsed <- dirname(path)
+        shiny::removeModal()
+        choose_fires(path, basename(path))
+      }
+    })
+    shiny::observeEvent(input$browseGo,   go(input$browseGo))
+    shiny::observeEvent(input$browseOpen, go(input$browsePath))
+
+    shiny::observeEvent(input$browseMake, attempt({
+      name <- trimws(input$browseNew %||% "")
+      if(!nzchar(name) || grepl("[/\\\\:*?\"<>|]", name)) stop("Write a name for the folder, without / \\ : * ? \" < > |")
+      path <- sev_browse_join(now$browse$dir, name)
+      if(!dir.exists(path) && !dir.create(path, showWarnings = FALSE)) stop("The folder could not be created here.")
+      now$browse$dir <- path
+    }))
+
+    shiny::observeEvent(input$browseUse, attempt({
+      path     <- sev_browse_path(input$browsePath)
+      settings <- file.path(path, "severus.yml")
+      if(!dir.exists(path)) stop("Choose a folder.")
+      if(path != now$config$projectDir && file.exists(settings)){
+        config <- sev_config_read(settings)
+        config$projectDir <- path
+        now$config <- config
+        keep(config)
+        session$reload()   # all pages start again with these settings
+      }else{
+        shiny::updateTextInput(session, "projectDir", value = path)
+      }
+      shiny::removeModal()
+    }))
+
+
     ## Setup ----
 
+    # The settings of the page. Those of another project are never replaced by mistake.
+    read_page <- function(){
+      new <- sev_app_config(input, now$config)
+      if(new$projectDir != now$config$projectDir && file.exists(file.path(new$projectDir, "severus.yml"))){
+        stop("That folder already has a project with its own settings. Use Browse to open it.")
+      }
+      new
+    }
+
     shiny::observeEvent(input$saveConfig, attempt({
-      now$config <- sev_app_config(input, now$config)
+      now$config <- read_page()
       dir.create(now$config$projectDir, showWarnings = FALSE, recursive = TRUE)
       sev_config_write(now$config, file.path(now$config$projectDir, "severus.yml"), overwrite = TRUE)
+      keep(now$config)
       now$setup <- now$setup + 1
       tell("Settings saved in ", file.path(now$config$projectDir, "severus.yml"))
     }))
 
     shiny::observeEvent(input$connect, {
       done <- attempt({
-        now$config <- sev_app_config(input, now$config)
-        if(!sev_python_status()$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again.")
+        now$config <- read_page()
+        py <- sev_python_status()
+        if(!py$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again.")
+        # With another name, rgee would start a new login and wait for it in the console
+        if(!sev_login_ok(now$config$geeUser, py$logins)) stop(sev_login_text(now$config$geeUser, py$logins))
         sev_connect(now$config, drive = now$config$storage == "drive")
       }, "Connecting to Google...")
       if(isTRUE(done)) tell("Connected.")
       now$setup <- now$setup + 1
     })
 
-    output$checks <- shiny::renderUI({
+    setup <- shiny::reactive({
       now$setup
-      x <- sev_setup(now$config, quiet = TRUE)
+      sev_setup(now$config, quiet = TRUE)
+    })
+    output$checks <- shiny::renderUI({
+      x <- setup()
       lapply(seq_len(nrow(x)), function(i) sev_app_check(x$check[i], x$ok[i], x$detail[i]))
+    })
+
+    # The list of logins is only filled again if it changes
+    logins <- shiny::reactiveVal()
+    shiny::observe(logins(attr(setup(), "logins")))
+    shiny::observeEvent(logins(), {
+      user <- input$geeUser %||% ""
+      shiny::updateSelectInput(session, "geeUser", choices = sev_app_logins(user, logins()), selected = user)
     })
 
 
     ## Fires ----
 
-    shiny::observeEvent(input$fireFile, attempt({
+    choose_fires <- function(path, name) attempt({
       now$upload <- NULL
-      now$upload <- sev_app_upload(input$fireFile, now$config)
+      now$upload <- sev_app_upload(path, name, now$config)
       shiny::updateTextInput(session, "dateFormat", value = now$upload$format)
-    }))
+    }, "Reading the file...")
+    shiny::observeEvent(input$fireFile, choose_fires(input$fireFile$datapath, input$fireFile$name))
+
+    output$fireChosen <- shiny::renderUI({
+      shiny::p(class = "help chosen", if(is.null(now$upload)) "No file yet." else paste("File:", now$upload$path))
+    })
 
     output$fireFields <- shiny::renderUI({
       if(identical(input$fireSource, "asset")){
@@ -712,23 +819,52 @@ sev_app_config <- function(input, config){
 }
 
 
-# Keep the uploaded file in the project folder, and find its fields
-sev_app_upload <- function(file, config){
+# Logins for the list of the page: names, and e-mails if they are known
+sev_app_logins <- function(user, logins = NULL){
+  out <- c("Last one used" = "")
+  if(!is.null(logins) && nrow(logins) > 0){
+    out <- c(out, stats::setNames(logins$name, ifelse(nzchar(logins$email), paste0(logins$name, " (", logins$email, ")"), logins$name)))
+  }
+  if(!is.null(user) && !(user %in% out)) out <- c(out, stats::setNames(user, if(is.null(logins)) user else paste(user, "(not saved)")))
+  return(out)
+}
 
-  dir <- file.path(config$projectDir, "fires")
-  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-  name <- gsub("[^A-Za-z0-9._-]", "_", basename(file$name))
-  path <- file.path(dir, name)
 
-  if(grepl("[.]zip$", name, ignore.case = TRUE)){
+# Keep the file in the project folder, and find its fields. `name` is the original name,
+# because files sent by the browser have another one.
+sev_app_upload <- function(path, name, config){
+
+  dir    <- file.path(config$projectDir, "fires")
+  # A file of the project stays where it is: copying a file to itself would empty it
+  same   <- if(.Platform$OS.type == "windows") tolower else identity
+  inside <- startsWith(same(path), same(paste0(sub("/$", "", config$projectDir), "/")))
+  zip    <- grepl("[.]zip$", name, ignore.case = TRUE)
+  name   <- gsub("[^A-Za-z0-9._-]", "_", basename(name))
+
+  if(zip){
     sub   <- file.path(dir, sub("[.]zip$", "", name, ignore.case = TRUE))
-    inside <- utils::unzip(file$datapath, list = TRUE)$Name
-    if(any(grepl("(^|/)[.][.](/|$)|^/|^[A-Za-z]:", inside))) stop("The zip file is not valid.")
-    utils::unzip(file$datapath, exdir = sub)
+    files <- utils::unzip(path, list = TRUE)$Name
+    if(any(grepl("(^|/)[.][.](/|$)|^/|^[A-Za-z]:", files))) stop("The zip file is not valid.")
+    dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+    utils::unzip(path, exdir = sub)
     path <- list.files(sub, "[.](shp|gpkg|geojson)$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
     if(length(path) != 1) stop("The zip file must have one shapefile.")
   }else{
-    file.copy(file$datapath, path, overwrite = TRUE)
+    # A shapefile has several files with the same name
+    parts <- path
+    if(grepl("[.]shp$", name, ignore.case = TRUE)){
+      all   <- list.files(dirname(path), full.names = TRUE)
+      parts <- all[tolower(tools::file_path_sans_ext(all)) == tolower(tools::file_path_sans_ext(path)) &
+                     tolower(tools::file_ext(all)) %in% c("shp", "shx", "dbf", "prj", "cpg")]
+      lost  <- setdiff(c("shx", "dbf", "prj"), tolower(tools::file_ext(parts)))
+      if(length(lost) > 0) stop("The shapefile is not complete. Missing: ", paste0(".", lost, collapse = ", "))
+    }
+    if(!inside){
+      dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+      to <- file.path(dir, paste0(tools::file_path_sans_ext(name), ".", tools::file_ext(parts)))
+      if(!all(file.copy(parts, to, overwrite = TRUE))) stop("The file could not be copied to ", dir)
+      path <- file.path(dir, name)
+    }
   }
 
   x      <- sev_read_shapes(path)
@@ -738,7 +874,8 @@ sev_app_upload <- function(file, config){
   guess  <- lapply(fields, function(f) sev_guess_dates(x[[f]]))
   likely <- grepl("date|data|fecha|datum|ignition|start", fields, ignore.case = TRUE)
   best   <- order(-vapply(guess, function(g) g$share, 0), -likely)[1]
-  return(list(path = sub(paste0(config$projectDir, "/"), "", path, fixed = TRUE), fields = fields, date = fields[best], format = guess[[best]]$format))
+  if(startsWith(same(path), same(paste0(config$projectDir, "/")))) path <- substring(path, nchar(config$projectDir) + 2)
+  return(list(path = path, fields = fields, date = fields[best], format = guess[[best]]$format))
 }
 
 

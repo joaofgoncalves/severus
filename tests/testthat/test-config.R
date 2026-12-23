@@ -57,3 +57,21 @@ test_that("the setup check reports what is missing", {
   # Paths with braces must not break the printed messages
   expect_message(sev_setup(sev_config()), "Python")
 })
+
+test_that("logins saved by rgee are listed, and an unknown name is reported", {
+  dir <- withr::local_tempdir()
+  for(nm in c("work", "home", "empty")) dir.create(file.path(dir, nm))
+  file.create(file.path(dir, c("work", "home"), "credentials"), file.path(dir, "work", "abc123_some_one@example.com"))
+  logins <- sev_saved_logins(dir)
+  expect_equal(logins[order(logins$name), ], data.frame(name = c("home", "work"), email = c("", "some_one@example.com")), ignore_attr = TRUE)
+  expect_null(sev_saved_logins(file.path(dir, "no-such-folder")))
+
+  local_mocked_bindings(sev_python_status = function() list(python = TRUE, python_path = "p", ee = TRUE, ee_version = "1", login = TRUE, logins = logins),
+                        .package = "severus")
+  row <- function(user) subset(sev_setup(sev_config(geeUser = user), quiet = TRUE), check == "Earth Engine login")
+  expect_true(row("work")$ok)
+  expect_true(row(NULL)$ok)
+  expect_false(row("wrok")$ok)
+  expect_match(row("wrok")$detail, "no saved login with the name 'wrok'. Saved: ")
+  expect_false(any(grepl("example.com", sev_setup(sev_config(geeUser = "work"), quiet = TRUE)$detail)))
+})

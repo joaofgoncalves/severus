@@ -85,7 +85,8 @@ quota for batches of more than about 50 fires.}
 
 \item{geeProject}{Google Cloud project used by Earth Engine.}
 
-\item{geeUser}{Name of the \code{rgee} user profile. Optional.}
+\item{geeUser}{Name of the login saved on this computer (the \code{user} of \code{rgee}), not the
+e-mail. Only needed if you use more than one Google account.}
 
 \item{storage}{Where exports go before they are downloaded: \code{"drive"} (Google Drive) or
 \code{"gcs"} (Google Cloud Storage).}

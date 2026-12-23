@@ -50,7 +50,7 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 **Monitoring** (`monitor.R`): `sev_monitor_fire()` runs `sev_gee_severity()` for one fire and gets the images directly with `computePixels` (`sev_get_image()`, in tiles). The control is another polygon with the same date. Metrics come from the local rasters. The main rasters must be the same with and without the extras.
 
-**App** (`app.R`): `sev_app()` is a thin layer that calls the same functions and keeps nothing of its own. Jobs run through `sev_job_run_background()` (`background.R`), a separate R process that holds the lock file of the project; `sev_job_stop()` leaves a file that asks it to stop. Errors of that process are written as `FAILED:` in `work/background.log`. In tests with `shiny::testServer()`, read each output, or errors in tables stay hidden.
+**App** (`app.R`, window for folders and files in `app_browse.R`): `sev_app()` is a thin layer that calls the same functions and keeps nothing of its own. Jobs run through `sev_job_run_background()` (`background.R`), a separate R process that holds the lock file of the project; `sev_job_stop()` leaves a file that asks it to stop. Errors of that process are written as `FAILED:` in `work/background.log`. In tests with `shiny::testServer()`, read each output, or errors in tables stay hidden.
 
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected cost from past jobs.
 

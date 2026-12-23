@@ -3,6 +3,12 @@
 * Five guides: get started, how severity is calculated, choose the satellite and the index,
   large catalogues and the quota, and follow a fire over time.
 * Examples in the help pages of the main functions. Those of jobs run without a Google account.
+* `sev_app()` has a window to choose the project folder and the file with the fires. Shapefiles
+  do not need to be zipped, and a folder that already has a project is opened with its settings.
+* Saving in `sev_app()` never replaces the settings of another project.
+* `sev_app()` lists the Google logins saved on this computer, with their e-mail. A name that is
+  not saved is reported, and no longer starts a new login.
+* `sev_connect()` has its own message. The one of `rgee` showed an asset as if it were the account.
 
 # severus 0.5.0
 

@@ -149,3 +149,109 @@ test_that("files of a followed fire come after the catalogue, severity first", {
   expect_equal(f$name, paste0(c("RBR", "RBR", "NPOST", "RBR"), " of NBR, S2MSI, F7, R003P003", c("", ", adjusted", "", ", control")))
   expect_match(p$name[1], "^RBR")
 })
+
+
+## Choose folders and files ----
+
+test_that("folders and files with polygons are listed", {
+  dir <- normalizePath(withr::local_tempdir(), winslash = "/")
+  for(nm in c("b folder", "A", ".hidden", "$RECYCLE.BIN")) dir.create(file.path(dir, nm))
+  file.create(file.path(dir, c("fires.GPKG", "fires.shp", "fires.dbf", "notes.txt")))
+  expect_equal(sev_browse_list(dir)$name, c("A", "b folder"))
+  expect_equal(sev_browse_list(dir, files = TRUE)$name, c("A", "b folder", "fires.GPKG", "fires.shp"))
+  expect_equal(nrow(sev_browse_list(file.path(dir, "A"))), 0)
+  expect_equal(sev_browse_start(file.path(dir, "A", "not", "yet")), file.path(dir, "A"))
+  expect_true(all(dir.exists(sev_browse_places())))
+
+  expect_equal(sev_browse_path(paste0('"', dir, '/A"')), file.path(dir, "A"))
+  expect_error(sev_browse_path(file.path(dir, "nothing")), "does not exist")
+  expect_equal(sev_browse_join("D:/", "x"), "D:/x")
+  if(.Platform$OS.type == "windows") expect_equal(sev_browse_path(gsub("/", "\\\\", file.path(dir, "A"))), file.path(dir, "A"))
+})
+
+test_that("the project folder is chosen in the window, and a project that exists is opened", {
+  local_mocked_bindings(sev_python_status = function() list(python = FALSE, python_path = NA, ee = FALSE, ee_version = NA, login = FALSE, logins = NULL),
+                        .package = "severus")
+  top    <- normalizePath(withr::local_tempdir(), winslash = "/")
+  config <- sev_config(projectDir = file.path(top, "one"))
+  other  <- sev_config(projectDir = ".", projectCode = "XYZ")
+  dir.create(file.path(top, "one"))
+  dir.create(file.path(top, "two"))
+  sev_config_write(other, file.path(top, "two", "severus.yml"))
+  kept <- NULL
+
+  shiny::testServer(sev_app_server(config, function(x) kept <<- x), {
+    setup_inputs(session, config)
+    session$setInputs(browseProject = 1)
+    expect_equal(now$browse$dir, file.path(top, "one"))
+    session$setInputs(browseGo = top)
+    expect_match(output$browser$html, "data-path=\"[^\"]*/two\"")
+
+    # A new folder
+    session$setInputs(browseNew = "a/b", browseMake = 1)
+    expect_equal(now$browse$dir, top)
+    session$setInputs(browseNew = "new one", browseMake = 2)
+    expect_equal(now$browse$dir, file.path(top, "new one"))
+    session$setInputs(browsePath = file.path(top, "new one"), browseUse = 1)
+    expect_null(kept)
+
+    # Another project is not replaced when saving, but opened from the window
+    session$setInputs(projectDir = file.path(top, "two"), saveConfig = 1)
+    expect_equal(sev_config_read(file.path(top, "two", "severus.yml"))$projectCode, "XYZ")
+    session$setInputs(connect = 1)
+    expect_equal(now$config$projectDir, file.path(top, "one"))
+    session$setInputs(browsePath = file.path(top, "two"), browseUse = 2)
+    expect_equal(kept$projectCode, "XYZ")
+    expect_equal(kept$projectDir, file.path(top, "two"))
+  })
+})
+
+test_that("a shapefile is chosen in the window without a zip", {
+  config <- sev_config(projectDir = normalizePath(withr::local_tempdir(), winslash = "/"))
+  dir    <- normalizePath(withr::local_tempdir(), winslash = "/")
+  shp    <- file.path(dir, "my fires.shp")
+  sf::st_write(shapes(code = c("x", "y", "z"), start_day = c("03/02/2019", "20/08/2019", "26/12/2019")), shp, quiet = TRUE)
+  file.create(file.path(dir, c("my fires.txt", "other.dbf")))
+
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(fireSource = "file", browseFires = 1, browseGo = dir)
+    expect_match(output$browser$html, "my fires.shp")
+    session$setInputs(browseGo = shp)
+    expect_equal(now$upload$path, "fires/my_fires.shp")
+    expect_match(output$fireChosen$html, "my_fires.shp")
+    expect_equal(now$upload[c("date", "format")], list(date = "start_day", format = "dd/MM/yyyy"))
+    expect_setequal(tools::file_ext(list.files(file.path(config$projectDir, "fires"))), c("shp", "shx", "dbf", "prj"))
+
+    # A file that is already in the project is not copied or changed
+    own    <- file.path(config$projectDir, "fires", "my_fires.shp")
+    before <- tools::md5sum(own)
+    session$setInputs(browseGo = own)
+    expect_equal(now$upload$path, "fires/my_fires.shp")
+    expect_equal(tools::md5sum(own), before)
+
+    # Without one of its files
+    unlink(file.path(dir, "my fires.dbf"))
+    session$setInputs(browseGo = shp)
+    expect_null(now$upload)
+    session$setInputs(browseGo = file.path(dir, "my fires.txt"))
+    expect_null(now$upload)
+  })
+})
+
+test_that("an unknown login does not start a new one", {
+  connected <- 0
+  local_mocked_bindings(
+    sev_python_status = function() list(python = TRUE, python_path = "p", ee = TRUE, ee_version = "1", login = TRUE,
+                                        logins = data.frame(name = "work", email = "a@example.com")),
+    sev_connect = function(...){ connected <<- connected + 1; TRUE }, .package = "severus")
+  config <- job_config()
+  shiny::testServer(sev_app_server(config), {
+    setup_inputs(session, config)
+    session$setInputs(geeUser = "wrok", connect = 1)
+    expect_equal(connected, 0)
+    session$setInputs(geeUser = "work", connect = 2)
+    expect_equal(connected, 1)
+  })
+  expect_equal(names(sev_app_logins("work", data.frame(name = "work", email = "a@example.com"))), c("Last one used", "work (a@example.com)"))
+  expect_equal(names(sev_app_logins("old", data.frame(name = "work", email = ""))), c("Last one used", "work", "old (not saved)"))
+})
