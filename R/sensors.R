@@ -311,9 +311,8 @@ sev_task_check <- function(task, config = sev_config_get(), fireDates = NULL,
 }
 
 
-SEV_WINDOW_TEXT <- paste("postFireRef cannot be smaller than preFireRef, because the post-fire window",
-                         "would start before the fire. preFireRef is the length of the windows, and",
-                         "postFireRef the month in which the post-fire window ends.")
+SEV_WINDOW_TEXT <- paste("The post-fire window would start before the fire. The month in which it ends",
+                         "(postFireRef) cannot be smaller than its length in months (preFireRef).")
 
 
 # Snow before and after a fire looks the same and hides it, so say when it is likely and is
