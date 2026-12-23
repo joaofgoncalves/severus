@@ -1,3 +1,12 @@
+# severus 0.2.0
+
+* `sev_monitor_fire()` follows fires over time, with a severity raster for each period
+  after the ignition date. Images come directly, without exports.
+* Optional extras, which do not change these rasters: a table of metrics, an unburned
+  control (`sev_control_ring()` or your own polygon), rasters with the change of the
+  control subtracted, and a plot (`sev_plot_monitor()`).
+* `sev_gee_severity(extra = c("PRE", "POST"))` also gives the index before and after the fire.
+
 # severus 0.1.0
 
 First version as an R package, from the SeverusPT code.

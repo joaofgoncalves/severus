@@ -32,7 +32,7 @@ Same as \code{\link[=sev_fires_read]{sev_fires_read()}}, sorted by date. \code{r
 \description{
 Brings the polygons of one fire year to R, from any dataset in the settings: an Earth
 Engine asset or a file. Use it to look at the fires, to check them or to follow some of
-them over time.
+them with \code{\link[=sev_monitor_fire]{sev_monitor_fire()}}.
 }
 \examples{
 \dontrun{

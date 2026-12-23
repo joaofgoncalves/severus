@@ -240,6 +240,7 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 #' @param config Settings created with [sev_config()].
 #' @param indicators Severity indicators to calculate from the same images. By default,
 #' the ones of the task.
+#' @param extra Also return the spectral index before (`"PRE"`) and after (`"POST"`) the fire?
 #'
 #' @return An `ee.Image` with one band per indicator and three more: `DATE`, the
 #' ignition date of the fire in each pixel (days since 1970-01-01), and `NPRE` and
@@ -254,7 +255,7 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 #'
 
 sev_gee_severity <- function(task, fires, config = sev_config_get(),
-                             indicators = sev_severity_indicator(task)){
+                             indicators = sev_severity_indicator(task), extra = NULL){
 
   # Get run parameters
   satCode            = sev_sat_code(task)        # Satellite code
@@ -381,6 +382,10 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
       bands[[severityIndicator]] = img$multiply(10000)$toInt()$rename(severityIndicator)
     }
 
+    # Spectral index before and after the fire
+    if("PRE" %in% extra)  bands$PRE  = preFire$multiply(10000)$toInt()$rename("PRE")
+    if("POST" %in% extra) bands$POST = postFire$multiply(10000)$toInt()$rename("POST")
+
     # Ignition date and number of clear observations
     fireDays      = ee$Number(fd$millis())$divide(86400000)$round()
     bands$DATE    = ee$Image$constant(fireDays)$toInt()$rename("DATE")
@@ -412,7 +417,7 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
 
   ## ----------------------------------------------------------------------------------- ##
 
-  bandNames = c(indicators, "DATE", "NPRE", "NPOST")
+  bandNames = c(indicators, intersect(c("PRE", "POST"), extra), "DATE", "NPRE", "NPOST")
 
   # Default image to start the accumulation
   imgFirst = ee$Image$constant(rep(0, length(bandNames)))$rename(bandNames)$toInt()$updateMask(0)

@@ -128,7 +128,9 @@ Files are used directly in jobs: the fires of each batch travel with the request
 - `sev_asset_upload()` previews, validates, shows progress and verifies. It never overwrites or shares unless asked. It reuses the checks in `tasks/update_effis_asset_corrigido.R`.
 - **Optional source helpers**, all giving the same standard fields: EFFIS (any covered country), MTBS (USA, in GEE to 2024) and GlobFire (global, in GEE only to the start of 2021). Others can be added without touching the core.
 
-### M5. Single-fire monitoring
+### M5. Single-fire monitoring (done)
+
+Images are downloaded directly for fires of any size, in tiles when they are large, so the job engine is not needed here. The default ring starts at 100 m and is 500 m wide.
 
 **Core output: rasters.** `sev_monitor_fire()` takes dated polygons, sensor, index, indicators, time step and end date, and returns one severity raster per period.
 
