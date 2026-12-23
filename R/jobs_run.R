@@ -342,7 +342,12 @@ sev_run_prepare <- function(con, jobID, config, verbose){
     sev_db_log(con, snow, jobID, stage = "prepare", level = "warning", verbose = verbose)
   }
 
-  batch <- sev_fires_batch(fires, jobCfg$batchFires, jobCfg$batchWidth)
+  batch <- sev_fires_batch(fires, jobCfg$batchFires, jobCfg$batchWidth, sev_check_batches(jobCfg$batches))
+  most  <- max(table(batch))
+  if(most > SEV_MANY_FIRES){
+    sev_db_log(con, sprintf("There are %d fires in one batch. If this is too complex for Earth Engine, it is split in two", most),
+               jobID, stage = "prepare", level = "warning", verbose = verbose)
+  }
   cost  <- sev_eecu_estimate(job$satCode, nrow(fires), sum(fires$areaHa), config)
   scale <- cost$eecu / sev_eecu_general(job$satCode, nrow(fires), sum(fires$areaHa))
 
@@ -356,6 +361,10 @@ sev_run_prepare <- function(con, jobID, config, verbose){
                             max(batch), cost$eecu, cost$basis), jobID, stage = "prepare", verbose = verbose)
   })
 }
+
+
+# Earth Engine can say that the calculation of more fires is too complex
+SEV_MANY_FIRES <- 200
 
 
 sev_clear_job <- function(con, jobID){

@@ -18,6 +18,7 @@ sev_config(
   maskDilated = TRUE,
   maskSnow = FALSE,
   fireLoop = "iterate",
+  batches = "auto",
   batchFires = 50,
   batchWidth = 150000,
   extraLayers = NULL,
@@ -74,9 +75,14 @@ another, or \code{"map"}, side by side. Each fire is calculated in the same way,
 own ignition date, and the results are the same. \code{"map"} is faster and uses less
 quota for batches of more than about 50 fires.}
 
-\item{batchFires}{Most fires that are calculated and exported together.}
+\item{batches}{How the fires of a job are divided. Each batch is one export, and the files
+are joined at the end. \code{"auto"} (recommended) uses \code{batchFires} and \code{batchWidth}; a number
+makes that many batches; \code{1} makes one export with all the fires. The products are the same.
+\code{vignette("catalogues")} compares cost and time.}
 
-\item{batchWidth}{Largest width and height of a group of fires, in metres.}
+\item{batchFires}{With \code{batches = "auto"}, most fires in a batch.}
+
+\item{batchWidth}{With \code{batches = "auto"}, largest width and height of a batch, in metres.}
 
 \item{extraLayers}{Other rasters to save: \code{"DATE"} (ignition date, in days since
 1970-01-01), \code{"NPRE"} and \code{"NPOST"} (clear observations before and after the fire).}

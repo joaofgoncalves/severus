@@ -8,6 +8,13 @@
 # Draws a box on the map: drag, or click two corners (also with a finger). The four numbers of
 # the page have the region, and the map only shows them.
 sev_app_js <- function() "
+  // The title of the browser tab follows the work. At the end it stays until the next click.
+  $(document).on('shiny:connected', function(){
+    Shiny.addCustomMessageHandler('sevTitle', function(x){
+      document.title = x.text;
+      if(x.ended) $(document).one('click', function(){ document.title = 'severus'; });
+    });
+  });
   function sevDraw(mapId, inputId){
     var widget = HTMLWidgets.find('#' + mapId);
     if(!widget || !widget.getMap()) return;
@@ -142,6 +149,43 @@ sev_app_windows <- function(fireDate, satCode, postFireRef, preFireRef, config){
 
 
 sev_app_window_name <- function(end, length) sprintf("Months %d to %d", as.integer(end - length + 1), as.integer(end))
+
+
+# Longest time after the fire in the lists. In R there is no limit.
+SEV_APP_MAX_MONTHS <- 120
+
+# Ends of the windows for the list: fewer as the time after the fire grows
+sev_app_months <- function(){
+  m    <- c(seq(3, 24, 3), seq(30, 60, 6), seq(72, SEV_APP_MAX_MONTHS, 12))
+  year <- m / 12
+  stats::setNames(m, paste0(m, " months", ifelse(year %% 1 == 0, sprintf(" (%d %s)", as.integer(year), ifelse(year == 1, "year", "years")), "")))
+}
+
+
+# Ways to divide the work, with the one of the settings
+sev_app_batches <- function(batches = "auto"){
+  n <- sort(unique(c(1, 2, 4, 8, 16, 32, suppressWarnings(as.integer(batches)))))
+  c("Automatic (recommended)" = "auto", "One batch, with all the fires" = "1", stats::setNames(as.character(n[-1]), paste(n[-1], "batches")))
+}
+
+
+# Months of 30 days are shorter than the ones of the calendar. It is seen in long windows.
+sev_app_drift <- function(fireDate, postFireRef){
+  m <- max(as.integer(postFireRef))
+  if(m < 24) return(NULL)
+  same <- seq(as.Date(fireDate), by = paste(m, "months"), length.out = 2)[2]
+  sprintf(" Months count as 30 days, so %d months end %d days before %s.", m, as.integer(same - (as.Date(fireDate) + 30 * m)), same)
+}
+
+
+# Jobs of a plan that cannot start yet
+sev_app_waiting <- function(plan, today = sev_today()){
+  day  <- plan$completeOn[plan$ok]
+  wait <- day > as.character(today)
+  if(!any(wait)) return(NULL)
+  now <- if(all(wait)) "None can start now" else paste(sum(!wait), "can start now")
+  sprintf(" %s, and %d will wait until %s.", now, sum(wait), if(sum(wait) == 1) paste("the window ends, on", day[wait]) else paste("the windows end, the first on", min(day[wait])))
+}
 
 
 # One line for each window: before the fire, the fire, and after it

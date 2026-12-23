@@ -27,6 +27,8 @@ m$rasters
 
 Each period is compared with the same time of the year before the fire. The calculation is the same as in the catalogues.
 
+`months` can be any number, such as 120 for 10 years. In the app, use **Follow a fire** in the Plan page.
+
 Run it again later to add the new periods. Those that are complete are not calculated again. Periods that have not ended are left out, unless you use `provisional = TRUE`.
 
 ## Optional: metrics and an unburned area

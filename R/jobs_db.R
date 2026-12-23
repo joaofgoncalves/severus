@@ -148,7 +148,19 @@ sev_job_task <- function(job, indicator = NULL){
 # Settings that change the values or names of the products. They are saved with each job.
 SEV_JOB_CONFIG <- c("projectCode", "productVersion", "productVersionFull", "crs", "region",
                     "fireYearStart", "s2CloudMask", "s2ClearScore", "maskDilated", "maskSnow",
-                    "fireLoop", "batchFires", "batchWidth", "extraLayers")
+                    "fireLoop", "batches", "batchFires", "batchWidth", "extraLayers")
+
+
+# These only decide how the work is divided. The products are the same.
+SEV_JOB_DIVISION <- c("fireLoop", "batches", "batchFires", "batchWidth")
+
+# Settings of a job as text without them, to find jobs with the same products
+sev_job_same_text <- function(text){
+  vapply(text, function(x){
+    x <- jsonlite::fromJSON(x, simplifyVector = FALSE)
+    as.character(jsonlite::toJSON(x[setdiff(names(x), SEV_JOB_DIVISION)], auto_unbox = TRUE, null = "null", digits = NA))
+  }, "", USE.NAMES = FALSE)
+}
 
 
 sev_job_config_text <- function(config, dataset, baseIndex, resolved = TRUE){

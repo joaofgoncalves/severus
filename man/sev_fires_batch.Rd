@@ -4,7 +4,7 @@
 \alias{sev_fires_batch}
 \title{Split fires into batches}
 \usage{
-sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000)
+sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000, n = NULL)
 }
 \arguments{
 \item{fireTable}{A data frame from \code{\link[=sev_fires_table]{sev_fires_table()}}.}
@@ -13,6 +13,9 @@ sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000)
 
 \item{maxWidth}{Largest width and height of a batch, in the units of the coordinate
 system (metres). A fire that is larger gets its own batch.}
+
+\item{n}{Number of batches, instead of the two limits: \code{1} puts all fires together. There
+is at least one fire in each batch.}
 }
 \value{
 Whole numbers: the batch of each fire.
@@ -29,5 +32,6 @@ Fires that are close together stay in the same batch.
 \examples{
 fires <- data.frame(xmin = c(0, 100, 90000), ymin = 0, xmax = c(50, 150, 90050), ymax = 50)
 sev_fires_batch(fires, maxFires = 2)
+sev_fires_batch(fires, n = 1)
 
 }

@@ -11,6 +11,18 @@
 * `sev_connect(credentials = )` works for service accounts without the login of a person, and
   Google Drive is only asked for when it is used.
 * Examples in the help pages of the main functions. Those of jobs run without a Google account.
+* `sev_app()` shows what happens after **Run**: a window when the work starts, a bar on every
+  page with the step and how much is ready, and a window when it ends. It says what can be
+  closed. The same bar follows one fire, also after the page is loaded again.
+* The Fires page of `sev_app()` separates choosing the fires from looking at them on the map.
+  **Plan these fires** takes the dataset, the year and the smallest size to the plan.
+* Time windows up to 10 years after the fire in `sev_app()`, with their real dates. The plan
+  says how many jobs must wait for their windows to end.
+* All formats of ignition dates are listed in `vignette("severus")` and `?sev_dataset`.
+* `sev_app()` warns when many fires are on 1 January, which can mean that the day is not known,
+  and can leave them out.
+* Corrected: dates such as `2024/08/31`, and dates with a time in other formats, were shown as
+  correct in `sev_app()` but failed in Earth Engine assets.
 * `sev_app()` is easier to use:
     * A line at the top says what the next step is, and all fields have help.
     * The region can be drawn on a map, and the page says which coordinate system it gets.

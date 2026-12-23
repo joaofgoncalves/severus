@@ -130,14 +130,22 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
         old  <- as.character(sev_job_config_text(config, job$burntAreaDataset, job$baseIndex, resolved = FALSE))
 
         same <- sev_db_get(con, paste(
-          "SELECT jobID FROM jobs WHERE status != 'cancelled' AND config IN (?, ?) AND indicators = ? AND",
+          "SELECT jobID, stage, config FROM jobs WHERE status != 'cancelled' AND indicators = ? AND",
           paste("coalesce(", SEV_JOB_FIELDS, ", '') = coalesce(?, '')", collapse = " AND ")),
-          text, old, job$indicators, job$satCode, job$procLevel, job$modisProduct, job$baseIndex,
+          job$indicators, job$satCode, job$procLevel, job$modisProduct, job$baseIndex,
           job$burntAreaDataset, job$referenceYear, job$preFireRef, job$preFireType,
           job$postFireRef, job$minFireSize, job$crsCode, job$crsName)
+        same <- same[sev_job_same_text(same$config) %in% sev_job_same_text(c(text, old)), ]
 
         if(nrow(same) > 0){
-          cli::cli_alert_warning("Not added: it is the same as job {same$jobID[1]}.")
+          # Only the batches can be different, and they can change until the job starts
+          if(same$stage[1] == "prepare" && !(same$config[1] %in% c(text, old))){
+            sev_db_set(con, "jobs", same$jobID[1], config = text)
+            sev_db_log(con, "Changed: batches", jobID = same$jobID[1])
+            cli::cli_alert_info("Job {same$jobID[1]} is the same, and now has the new batches.")
+          }else{
+            cli::cli_alert_warning("Not added: it is the same as job {same$jobID[1]}.")
+          }
           next
         }
 

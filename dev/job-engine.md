@@ -95,6 +95,7 @@ if R crashes). Other sessions can still list, add and cancel.
 |---|---|
 | Overlapping fires: the most recent is kept | Keep the first, or the highest severity |
 | Up to 50 fires and 150 km per batch | `batchFires`, `batchWidth` in the settings |
+| Another number of batches, or one | `batches` in the settings, or the Plan page of the app |
 | 5 exports at a time | `maxActive` |
 | Files stay in Google Drive after the job | `removeRemote = TRUE` |
 | Jobs wait until all time windows have ended | `provisional = TRUE` |

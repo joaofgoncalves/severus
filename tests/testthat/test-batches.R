@@ -82,3 +82,23 @@ test_that("dates of an asset in another format stop with a hint", {
   row[[2]] <- "2019-12-26 10:30"
   expect_equal(sev_fires_frame(row)$fireDate, as.Date("2019-12-26"))
 })
+
+test_that("a number of batches can be asked", {
+  fires <- box_fires(100)
+  for(n in c(1, 7, 32)){
+    batch <- sev_fires_batch(fires, n = n)
+    expect_setequal(batch, seq_len(n))
+  }
+  # Never more batches than fires, also when all are in the same place
+  expect_setequal(sev_fires_batch(fires[1:3, ], n = 8), 1:3)
+  expect_setequal(sev_fires_batch(fires[rep(1, 10), ], n = 4), 1:4)
+  expect_length(sev_fires_batch(fires[0, ], n = 4), 0)
+  # The automatic rule does not change
+  expect_identical(sev_fires_batch(fires), sev_fires_batch(fires, n = "auto"))
+
+  expect_error(sev_fires_batch(fires, n = 0), "whole number")
+  expect_error(sev_fires_batch(fires, n = 2.5), "whole number")
+  expect_error(sev_config(batches = "many"), "whole number")
+  expect_equal(sev_config(batches = "8")$batches, 8L)
+  expect_equal(sev_config()$batches, "auto")
+})

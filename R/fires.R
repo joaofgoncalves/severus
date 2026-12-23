@@ -20,7 +20,8 @@
 #' @param areaField Field with the burned area in hectares. If `NULL`, it is calculated on
 #' the ellipsoid, which is valid anywhere.
 #' @param dateFormat How dates are written. `NULL`: dates, or text that starts with
-#' `YYYY-MM-DD`. Otherwise a pattern such as `"dd/MM/yyyy"`.
+#' `YYYY-MM-DD`. Otherwise a pattern such as `"dd/MM/yyyy"`. All the formats are in
+#' [sev_dataset()].
 #' @param dateQuality Field with the quality of each date, or one value for all fires, for
 #' example `"approximate"`. If `NULL`, `"exact"`.
 #' @param layer Layer to read, in files with several.
@@ -218,6 +219,19 @@ sev_parse_date <- function(x, dateFormat = NULL){
 }
 
 
+# The same in Earth Engine, for a field of an asset. Text after the date, such as the time, is
+# removed: Earth Engine would not read the date.
+sev_gee_date <- function(date, dateFormat = NULL, out = "YYYY-MM-dd"){
+
+  if(identical(dateFormat, "time")) return(ee$Date(date)$format(out))
+
+  text <- ee$String(date)$trim()
+  if(is.null(dateFormat)) return(text$slice(0, nchar(out)))
+  if(!grepl("MMM|[^yYMdHms [:punct:]]", dateFormat)) text <- text$slice(0, nchar(dateFormat))
+  return(ee$Date$parse(dateFormat, text)$format(out))
+}
+
+
 # Which format do these dates have? The share of values that look like dates, and the
 # format if it is certain: 26/12/2019 can only start with the day, 03/04/2019 can be both.
 sev_guess_dates <- function(x){
@@ -235,7 +249,7 @@ sev_guess_dates <- function(x){
   if(length(text) == 0) return(list(share = 0, format = ""))
 
   iso  <- grepl("^[0-9]{4}[-/][0-9]{2}[-/][0-9]{2}", text)
-  if(mean(iso) >= 0.5) return(list(share = mean(iso), format = ""))
+  if(mean(iso) >= 0.5) return(list(share = mean(iso), format = if(all(grepl("/", text[iso], fixed = TRUE))) "yyyy/MM/dd" else ""))
 
   joined <- grepl("^(19|20)[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$", text)
   if(mean(joined) >= 0.5) return(list(share = mean(joined), format = "yyyyMMdd"))

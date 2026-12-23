@@ -32,6 +32,25 @@ sev_fires_check(fires)
 
 `sev_fires_check()` lists missing, future or suspicious dates, broken shapes, repeated fires and overlaps.
 
+### Ignition dates
+
+These formats are accepted, in files and in Earth Engine assets:
+
+| How the date is written | Example | `dateFormat` |
+|---|---|---|
+| Field of type date, or date and time | | not needed |
+| Year first | `2024-08-31`, `2024-08-31 14:30` | not needed |
+| Year first, with slashes | `2024/08/31` | `"yyyy/MM/dd"` |
+| Day first | `31/08/2024`, `31-08-2024`, `31.08.2024` | `"dd/MM/yyyy"`, `"dd-MM-yyyy"`, `"dd.MM.yyyy"` |
+| Month first | `08/31/2024` | `"MM/dd/yyyy"` |
+| No separators, text or number | `20240831` | `"yyyyMMdd"` |
+| Earth Engine time, in milliseconds (assets) | `1725062400000` | `"time"` |
+
+- A time after the date is ignored: only the day is used.
+- **Not accepted:** years with two digits (`31/08/24`), names of months (`31 Aug 2024`), or only the year or the month. Correct these in your file first.
+- Day and month are easy to confuse. `10/01/2020` is 10 January with `"dd/MM/yyyy"`, and 1 October with `"MM/dd/yyyy"`.
+- Many fires on 1 January often mean that the day is not known. Those fires would be measured in the wrong months. Leave them out with `excludeDates` in `sev_dataset()`, or with the checkbox in the app.
+
 ## 2. Describe the project
 
 ```{r}
@@ -106,9 +125,11 @@ sev_app()
 Log in to Google once before, as in `vignette("setup")`. The app goes through five steps, and the line at the top says which one is next:
 
 1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map.
-2. **Fires.** Choose a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020". If the file has no dates, choose the day of each fire in the calendar (up to 20 fires).
-3. **Plan.** Choose satellite, index, years and time windows. **Count fires and cost** asks Earth Engine for the expected cost. To follow one fire, click it on the map of the Fires page.
-4. **Jobs.** Use **Run**. You can close the app, and the jobs continue.
+2. **Fires.** This page has two parts:
+    - *Choose the burned areas*: a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020", and the first and last day. If the file has no dates, choose the day of each fire in the calendar (up to 20 fires). **Use these fires** adds them to the project.
+    - *Check them on the map (optional)*: only shows the fires, and calculates nothing. **Plan these fires** takes the dataset, the year and the smallest size to the next page.
+3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. The box *Which dates do these windows cover?* shows an example. **Count fires and cost** asks Earth Engine for the expected cost. To follow one fire, click it on the map of the Fires page.
+4. **Jobs.** Use **Run**. A bar at the top of every page shows what is happening, and a window says when the work finished. You can close the page, the app and R, and the work goes on. Keep the computer on, awake and connected.
 5. **Products.** See the rasters on the map, how they were made, and their folder.
 
 The **?** next to each field says what it does and which value to use if in doubt. The app uses the same project folder as R code, so you can go on in R:

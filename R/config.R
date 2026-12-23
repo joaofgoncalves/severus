@@ -27,13 +27,27 @@
 #' @param idField Field that identifies each fire, if there is one.
 #' @param dateFormat How dates are written. `NULL`: text that starts with `YYYY-MM-DD`.
 #' `"time"`: Earth Engine time numbers. Otherwise a pattern, for example
-#' `"dd/MM/yyyy"`.
+#' `"dd/MM/yyyy"`. See *Ignition dates* below.
 #' @param excludeDates Dates to leave out because the dataset uses them as
 #' placeholders for unknown dates. Must match the field text exactly; `{year}` is
 #' replaced by the reference year. For example `"{year}-01-01 00:00:00"`.
 #' @param url Web page of the dataset, written to the product metadata.
 #'
 #' @return A list of class `sev_dataset`.
+#'
+#' @section Ignition dates:
+#' | Accepted | Example | `dateFormat` |
+#' |---|---|---|
+#' | Field of type date, or date and time (files) | | `NULL` |
+#' | Text, year first | `2024-08-31`, `2024-08-31 14:30` | `NULL` |
+#' | Text, year first, with slashes | `2024/08/31` | `"yyyy/MM/dd"` |
+#' | Text, day first | `31/08/2024`, `31-08-2024`, `31.08.2024` | `"dd/MM/yyyy"`, `"dd-MM-yyyy"`, `"dd.MM.yyyy"` |
+#' | Text, month first | `08/31/2024` | `"MM/dd/yyyy"` |
+#' | Text or number, without separators | `20240831` | `"yyyyMMdd"` |
+#' | Earth Engine time, in milliseconds (assets) | `1725062400000` | `"time"` |
+#'
+#' A time after the date is ignored. Years with two digits, names of months, and a year or a
+#' month alone are not accepted.
 #'
 #' @examples
 #' sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
@@ -126,8 +140,12 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' another, or `"map"`, side by side. Each fire is calculated in the same way, with its
 #' own ignition date, and the results are the same. `"map"` is faster and uses less
 #' quota for batches of more than about 50 fires.
-#' @param batchFires Most fires that are calculated and exported together.
-#' @param batchWidth Largest width and height of a group of fires, in metres.
+#' @param batches How the fires of a job are divided. Each batch is one export, and the files
+#' are joined at the end. `"auto"` (recommended) uses `batchFires` and `batchWidth`; a number
+#' makes that many batches; `1` makes one export with all the fires. The products are the same.
+#' `vignette("catalogues")` compares cost and time.
+#' @param batchFires With `batches = "auto"`, most fires in a batch.
+#' @param batchWidth With `batches = "auto"`, largest width and height of a batch, in metres.
 #' @param extraLayers Other rasters to save: `"DATE"` (ignition date, in days since
 #' 1970-01-01), `"NPRE"` and `"NPOST"` (clear observations before and after the fire).
 #' @param projectDir Folder for downloads, job records and logs.
@@ -173,6 +191,7 @@ sev_config <- function(projectCode        = "SEV",
                        maskDilated        = TRUE,
                        maskSnow           = FALSE,
                        fireLoop           = "iterate",
+                       batches            = "auto",
                        batchFires         = 50,
                        batchWidth         = 150000,
                        extraLayers        = NULL,
@@ -249,6 +268,7 @@ sev_config <- function(projectCode        = "SEV",
   if(!(s2CloudMask %in% c("csplus", "qa60"))){
     stop("s2CloudMask must be \"csplus\" or \"qa60\".")
   }
+  batches <- sev_check_batches(batches) %||% "auto"
   if(!is.numeric(batchFires) || !isTRUE(batchFires >= 1) || !is.numeric(batchWidth) || !isTRUE(batchWidth > 0)){
     stop("batchFires and batchWidth must be positive.")
   }
@@ -292,6 +312,7 @@ sev_config <- function(projectCode        = "SEV",
     maskDilated        = maskDilated,
     maskSnow           = maskSnow,
     fireLoop           = fireLoop,
+    batches            = batches,
     batchFires         = batchFires,
     batchWidth         = batchWidth,
     extraLayers        = extraLayers,

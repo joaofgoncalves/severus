@@ -620,3 +620,50 @@ test_that("jobs that cannot be calculated have no number of fires and no cost", 
   expect_equal(is.na(plan$nFires), c(FALSE, TRUE))
   expect_equal(is.na(plan$eecuEstimate), c(FALSE, TRUE))
 })
+
+test_that("the number of batches is a setting of the job, and gives the same products", {
+  g      <- fake_google()
+  config <- job_config()
+  run <- function(n){
+    cfg <- sev_with(config, batches = n, projectDir = withr::local_tempdir(.local_envir = parent.frame(2)))
+    sev_job_add(job_tasks(cfg), config = cfg)
+    out <- run_quiet(config = cfg)
+    list(n = out$nBatches, r = terra::values(terra::rast(sev_job_products(1, cfg)$path[1])))
+  }
+  one   <- run(1)
+  three <- run(8)
+  auto  <- run("auto")
+  expect_equal(c(one$n, three$n, auto$n), c(1, 3, 2))
+  expect_equal(one$r, three$r)
+  expect_equal(one$r, auto$r)
+})
+
+test_that("another number of batches never makes a second job", {
+  g      <- fake_google()
+  config <- job_config()
+  sev_job_add(job_tasks(config), config = config)
+  expect_message(ids <- sev_job_add(job_tasks(config), config = sev_with(config, batches = 1)), "new batches")
+  expect_length(ids, 0)
+  expect_message(sev_job_add(job_tasks(config), config = sev_with(config, batches = 1)), "same as job 1")
+  expect_equal(run_quiet(config = config)$nBatches, 1)
+
+  # A job that started keeps its batches, and is not paid again
+  expect_message(ids <- sev_job_add(job_tasks(config), config = sev_with(config, batches = 3)), "same as job 1")
+  expect_length(ids, 0)
+  expect_equal(sev_job_list(config = config)$nBatches, 1)
+  expect_length(g$exports, 1)
+})
+
+test_that("jobs of earlier versions, without a number of batches, are automatic", {
+  g      <- fake_google()
+  config <- job_config()
+  sev_job_add(job_tasks(config), config = config)
+  sev_db(config, function(con){
+    old <- jsonlite::fromJSON(sev_db_job(con, 1)$config, simplifyVector = FALSE)
+    old$batches <- NULL
+    sev_db_set(con, "jobs", 1, config = as.character(jsonlite::toJSON(old, auto_unbox = TRUE, null = "null", digits = NA)))
+  })
+  expect_message(ids <- sev_job_add(job_tasks(config), config = config), "is the same")
+  expect_length(ids, 0)
+  expect_equal(run_quiet(config = config)$nBatches, 2)
+})

@@ -41,7 +41,7 @@ the area is calculated from the polygons.}
 
 \item{dateFormat}{How dates are written. \code{NULL}: text that starts with \code{YYYY-MM-DD}.
 \code{"time"}: Earth Engine time numbers. Otherwise a pattern, for example
-\code{"dd/MM/yyyy"}.}
+\code{"dd/MM/yyyy"}. See \emph{Ignition dates} below.}
 
 \item{excludeDates}{Dates to leave out because the dataset uses them as
 placeholders for unknown dates. Must match the field text exactly; \code{{year}} is
@@ -64,6 +64,23 @@ A list of class \code{sev_dataset}.
 Tells the package where a burned area dataset is and what its fields are called,
 so any set of dated polygons can be used.
 }
+\section{Ignition dates}{
+\tabular{lll}{
+   Accepted \tab Example \tab \code{dateFormat} \cr
+   Field of type date, or date and time (files) \tab  \tab \code{NULL} \cr
+   Text, year first \tab \code{2024-08-31}, \verb{2024-08-31 14:30} \tab \code{NULL} \cr
+   Text, year first, with slashes \tab \code{2024/08/31} \tab \code{"yyyy/MM/dd"} \cr
+   Text, day first \tab \code{31/08/2024}, \code{31-08-2024}, \verb{31.08.2024} \tab \code{"dd/MM/yyyy"}, \code{"dd-MM-yyyy"}, \code{"dd.MM.yyyy"} \cr
+   Text, month first \tab \code{08/31/2024} \tab \code{"MM/dd/yyyy"} \cr
+   Text or number, without separators \tab \code{20240831} \tab \code{"yyyyMMdd"} \cr
+   Earth Engine time, in milliseconds (assets) \tab \code{1725062400000} \tab \code{"time"} \cr
+}
+
+
+A time after the date is ignored. Years with two digits, names of months, and a year or a
+month alone are not accepted.
+}
+
 \examples{
 sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
             dateField = "ignition")

@@ -393,7 +393,7 @@ test_that("fields are recognised, with other date formats", {
   expect_equal(sev_app_fields(list(name = "a", all_missing = NA))$date, "")
   expect_equal(sev_app_fields(list())$date, "")
 
-  expect_match(sev_app_date_note(c("03/04/2019", "05/06/2019"), "dd/MM/yyyy")$text, "03 April 2019")
+  expect_match(sev_app_date_note(c("03/04/2019", "05/06/2019"), "dd/MM/yyyy")$text, "3 April 2019")
   expect_match(sev_app_date_note("03/04/2019")$text, "day or the month")
   expect_match(sev_app_date_note(1.2e12, "time")$text, "January 2008")
   expect_true(is.na(sev_app_date_note(NULL)$ok))
@@ -543,4 +543,144 @@ test_that("the folder of a product is opened with the program of each system", {
   expect_equal(opened[[1]], dir)
   expect_equal(is.null(opened[[2]]), .Platform$OS.type == "windows")
   expect_error(sev_open_folder(file.path(dir, "none")), "does not exist")
+})
+
+
+test_that("the page says how dates are read, and what cannot be read", {
+
+  # A day after 12 is shown, with the first and last dates
+  x <- sev_app_date_note(c("03/04/2019", "26/12/2019", "05/01/2019"), "dd/MM/yyyy")
+  expect_true(x$ok)
+  expect_equal(x$text, "26/12/2019 is read as 26 December 2019. The first 3 fires go from 5 January 2019 to 26 December 2019.")
+
+  x <- sev_app_date_note(c("2019-12-26", "someday"))
+  expect_false(x$ok)
+  expect_match(x$text, "1 are not read, for example someday")
+
+  # Files can have slashes, but Earth Engine needs the format
+  expect_true(sev_app_date_note("2024/08/31")$ok)
+  expect_match(sev_app_date_note("2024/08/31", asset = TRUE)$text, "Choose the format")
+  expect_true(sev_app_date_note("2024/08/31", "yyyy/MM/dd", asset = TRUE)$ok)
+  expect_equal(sev_app_fields(list(day = c("2024/08/31", "2024/09/01")))$format, "yyyy/MM/dd")
+})
+
+test_that("fires of 1 January can be left out, if there are many", {
+
+  day <- c(rep("2000-01-01 00:00:00", 3), "2000-08-03 10:00:00", "2001-01-01 00:00:00")
+  x   <- sev_app_date_note(day)
+  expect_true(is.na(x$ok))
+  expect_match(x$text, "4 are on 1 January")
+  expect_equal(sev_app_no_january(day, NULL, asset = TRUE), "{year}-01-01 00:00:00")
+  expect_equal(sev_app_no_january(day, NULL, asset = FALSE), "{year}-01-01")
+  expect_equal(sev_app_no_january(c("01/01/2020", "02/03/2020"), "dd/MM/yyyy", asset = TRUE), "01/01/{year}")
+  expect_null(sev_app_date_note(c("2000-01-01", "2000-03-01", "2000-04-01"))$january)
+
+  input <- list(fireSource = "asset", fireAsset = "projects/p/assets/f", dateField = "day", dateFormat = "auto", fireName = "F", fireCode = "F")
+  asset <- list(sample = list(day = day))
+  expect_null(sev_app_dataset(input, NULL, asset)$excludeDates)
+  input$noJanuary <- TRUE
+  expect_equal(sev_app_dataset(input, NULL, asset)$excludeDates, "{year}-01-01 00:00:00")
+  # The box of another field, with no such dates, is not used
+  asset$sample$day <- c("2000-05-01", "2000-06-01")
+  expect_null(sev_app_dataset(input, NULL, asset)$excludeDates)
+})
+
+
+test_that("the fires of the map go to the plan, and the datasets of the project are listed", {
+  config <- job_config()
+  sent   <- list()
+  local_mocked_bindings(
+    updateSelectizeInput = function(session, inputId, label = NULL, choices = NULL, selected = NULL, ...) sent[[inputId]] <<- selected,
+    updateNumericInput   = function(session, inputId, label = NULL, value = NULL, ...) sent[[inputId]] <<- value,
+    updateSelectInput    = function(session, inputId, label = NULL, choices = NULL, selected = NULL) sent[[inputId]] <<- selected, .package = "shiny")
+  local_mocked_bindings(nav_select = function(id, selected = NULL, ...) sent[[id]] <<- selected, .package = "bslib")
+
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(page = "Fires", showDataset = names(config$datasets)[1], showYear = "2016", showSize = 25)
+    expect_match(output$datasets$html, names(config$datasets)[1])
+    expect_match(output$datasets$html, "ready to use in the Plan page")
+    expect_equal(as.character(output$mapTitle$html %||% output$mapTitle), "Map")
+    session$setInputs(planFires = 1)
+    expect_equal(sent[c("dataset", "years", "minFireSize", "page", "planType")],
+                 list(dataset = names(config$datasets)[1], years = "2016", minFireSize = 25, page = "Plan", planType = "Catalogue"))
+  })
+})
+
+test_that("the map can show several years, and the same years go to the plan", {
+  dir    <- withr::local_tempdir()
+  square <- function(x) sf::st_polygon(list(rbind(c(x, 40), c(x + .02, 40), c(x + .02, 40.02), c(x, 40.02), c(x, 40))))
+  shapes <- sf::st_sf(day = c("2018-07-01", "2019-08-02", "2019-08-20", "2021-06-01"), geometry = sf::st_sfc(lapply(c(1, 2, 3, 4), square), crs = 4326))
+  sf::st_write(shapes, file.path(dir, "f.gpkg"), quiet = TRUE)
+  config <- sev_config(datasets = sev_dataset("F", code = "F", file = "f.gpkg", dateField = "day"), projectDir = dir)
+  sent   <- list()
+  local_mocked_bindings(updateSelectizeInput = function(session, inputId, ..., selected = NULL) sent[[inputId]] <<- selected, .package = "shiny")
+
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(page = "Fires", showDataset = "F", showSize = 0)
+    expect_equal(sent$showYear, c(2018, 2019, 2021))
+    session$setInputs(showYear = c("2019", "2018"), showFires = 1)
+    expect_equal(sort(as.character(now$fires$fire_date)), c("2018-07-01", "2019-08-02", "2019-08-20"))
+    expect_equal(now$shown, "F, 2018, 2019")
+    session$setInputs(showYear = c("2018", "2019", "2021"), showFires = 2)
+    expect_equal(now$shown, "F, all years")
+    session$setInputs(showSize = 1e6, showFires = 3)
+    expect_equal(nrow(now$fires), 0)
+    session$setInputs(planFires = 1)
+    expect_equal(sent$years, c("2018", "2019", "2021"))
+  })
+})
+
+test_that("time windows can be up to 10 years", {
+  expect_equal(unname(sev_app_months()), c(3, 6, 9, 12, 15, 18, 21, 24, 30, 36, 42, 48, 54, 60, 72, 84, 96, 108, 120))
+  expect_equal(names(sev_app_months())[c(1, 4, 9, 19)], c("3 months", "12 months (1 year)", "30 months", "120 months (10 years)"))
+  expect_null(sev_app_drift("2010-08-01", c("3", "12")))
+  expect_match(sev_app_drift("2010-08-01", c("3", "120")), "120 months end 53 days before 2020-08-01")
+
+  # The same season of the year before the fire, also after 10 years
+  config <- sev_config(projectDir = withr::local_tempdir())
+  w <- sev_app_windows(as.Date("2010-08-01"), "LTH", c("12", "120"), 3, config)
+  expect_true(all(w$preEnd <= as.Date("2010-08-01")))
+  expect_equal(format(w$preEnd, "%m-%d"), format(w$postEnd, "%m-%d"))
+  expect_equal(w$postEnd[2], as.Date("2010-08-01") + 3600)
+
+  p <- data.frame(ok = c(TRUE, TRUE, FALSE), completeOn = c("2020-01-01", "2028-06-10", "2029-01-01"))
+  expect_equal(sev_app_waiting(p, as.Date("2026-12-23")), " 1 can start now, and 1 will wait until the window ends, on 2028-06-10.")
+  expect_match(sev_app_waiting(p[2, ], as.Date("2026-12-23")), "None can start now")
+  expect_null(sev_app_waiting(p[1, ], as.Date("2026-12-23")))
+})
+
+test_that("only whole months up to 120 are accepted", {
+  config <- job_config()
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(dataset = names(config$datasets)[1], satCode = "L8OLI", baseIndex = "NBR", indicators = "RBR", years = "2016",
+                      postFireRef = c("3", "121"), minFireSize = 1, window = 3, provisional = FALSE)
+    session$elapse(500)
+    expect_match(planned(), "from 1 to 120 months")
+    session$setInputs(postFireRef = c("3", "120"))
+    session$elapse(500)
+    expect_equal(planned()$postFireRef, c(3, 120))
+  })
+})
+
+
+test_that("the number of batches is chosen in the plan, and never makes a second job", {
+  config <- job_config()
+  expect_equal(unname(sev_app_batches()), c("auto", "1", "2", "4", "8", "16", "32"))
+  expect_true("12" %in% sev_app_batches(12))
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(dataset = names(config$datasets)[1], satCode = "L8OLI", baseIndex = "NBR", indicators = "RBR", years = "2016",
+                      postFireRef = "3", minFireSize = 1, window = 3, provisional = FALSE, batches = "4")
+    session$elapse(500)
+    session$setInputs(addJobs = 1)
+    saved <- function() jsonlite::fromJSON(sev_db(config, function(con) sev_db_get(con, "SELECT config FROM jobs"))$config)$batches
+    expect_equal(saved(), 4)
+    session$setInputs(batches = "1", addJobs = 2)
+    expect_equal(saved(), 1)
+    session$setInputs(batches = "auto", addJobs = 3)
+    expect_equal(saved(), "auto")
+    expect_equal(nrow(sev_job_list(config = config)), 1)
+    now$counted <- transform(sev_job_plan(tasks(), config = now$config), nFires = 300, eecuEstimate = 2)
+    session$setInputs(batches = "1")
+    expect_match(output$planSummary$html, "too complex")
+  })
 })

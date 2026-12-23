@@ -106,6 +106,8 @@ sev_fires_extent <- function(fireTable, resolution){
 #' @param maxFires Most fires in a batch.
 #' @param maxWidth Largest width and height of a batch, in the units of the coordinate
 #' system (metres). A fire that is larger gets its own batch.
+#' @param n Number of batches, instead of the two limits: `1` puts all fires together. There
+#' is at least one fire in each batch.
 #'
 #' @return Whole numbers: the batch of each fire.
 #'
@@ -116,22 +118,22 @@ sev_fires_extent <- function(fireTable, resolution){
 #' @examples
 #' fires <- data.frame(xmin = c(0, 100, 90000), ymin = 0, xmax = c(50, 150, 90050), ymax = 50)
 #' sev_fires_batch(fires, maxFires = 2)
+#' sev_fires_batch(fires, n = 1)
 #'
 #' @export
 #'
 
-sev_fires_batch <- function(fireTable, maxFires = 50, maxWidth = 150000){
+sev_fires_batch <- function(fireTable, maxFires = 50, maxWidth = 150000, n = NULL){
 
   if(!is.numeric(maxFires) || maxFires < 1 || !is.numeric(maxWidth) || maxWidth <= 0){
     stop("maxFires and maxWidth must be positive.")
   }
-
-  x <- (fireTable$xmin + fireTable$xmax) / 2
-  y <- (fireTable$ymin + fireTable$ymax) / 2
+  n <- sev_check_batches(n)
+  if(!is.null(n)) return(sev_fires_split(fireTable, n))
 
   batch <- integer(nrow(fireTable))
   queue <- list(seq_len(nrow(fireTable)))
-  n     <- 0L
+  last  <- 0L
 
   while(length(queue) > 0){
 
@@ -139,26 +141,56 @@ sev_fires_batch <- function(fireTable, maxFires = 50, maxWidth = 150000){
     queue <- queue[-1]
     if(length(idx) == 0) next
 
-    width  <- max(fireTable$xmax[idx]) - min(fireTable$xmin[idx])
-    height <- max(fireTable$ymax[idx]) - min(fireTable$ymin[idx])
-
-    if(length(idx) == 1 || (length(idx) <= maxFires && max(width, height) <= maxWidth)){
-      n <- n + 1L
-      batch[idx] <- n
+    if(length(idx) == 1 || (length(idx) <= maxFires && max(sev_fires_width(fireTable, idx)) <= maxWidth)){
+      last <- last + 1L
+      batch[idx] <- last
       next
     }
-
-    # Split at the middle of the longest side, so fires that are close stay together
-    pos  <- if(width >= height) x[idx] else y[idx]
-    half <- pos <= mean(range(pos))
-
-    # All in the same place: split by number
-    if(all(half)) half <- seq_along(idx) <= length(idx) %/% 2
-
-    queue <- c(list(idx[half], idx[!half]), queue)
+    queue <- c(sev_fires_halves(fireTable, idx), queue)
   }
 
   return(batch)
+}
+
+
+# A given number of batches: the one with most fires is split until there are enough
+sev_fires_split <- function(fireTable, n){
+
+  groups <- list(seq_len(nrow(fireTable)))
+  while(length(groups) < min(n, nrow(fireTable))){
+    k      <- which.max(lengths(groups))
+    groups <- c(groups[seq_len(k - 1)], sev_fires_halves(fireTable, groups[[k]]), groups[-seq_len(k)])
+  }
+  batch <- integer(nrow(fireTable))
+  for(k in seq_along(groups)) batch[groups[[k]]] <- k
+  return(batch)
+}
+
+
+sev_fires_width <- function(fireTable, idx){
+  c(max(fireTable$xmax[idx]) - min(fireTable$xmin[idx]), max(fireTable$ymax[idx]) - min(fireTable$ymin[idx]))
+}
+
+
+# Split at the middle of the longest side, so fires that are close stay together
+sev_fires_halves <- function(fireTable, idx){
+
+  size <- sev_fires_width(fireTable, idx)
+  pos  <- if(size[1] >= size[2]) fireTable$xmin[idx] + fireTable$xmax[idx] else fireTable$ymin[idx] + fireTable$ymax[idx]
+  half <- pos <= sum(range(pos)) / 2
+
+  # All in the same place: split by number
+  if(all(half)) half <- seq_along(idx) <= length(idx) %/% 2
+  return(list(idx[half], idx[!half]))
+}
+
+
+# "auto" (NULL) or a whole number
+sev_check_batches <- function(x){
+  if(is.null(x) || identical(x, "auto")) return(NULL)
+  n <- suppressWarnings(as.numeric(x))
+  if(length(n) != 1 || is.na(n) || n < 1 || n %% 1 != 0) stop("batches must be \"auto\" or a whole number, such as 1 or 8.", call. = FALSE)
+  return(as.integer(n))
 }
 
 

@@ -87,13 +87,7 @@ sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
 
     f    <- ee$Feature(f)
     date <- f$get(dateField)
-    text <- if(is.null(dateFormat)){
-      ee$String(date)$trim()$slice(0, 10)
-    }else if(timeNumber){
-      ee$Date(date)$format("YYYY-MM-dd")
-    }else{
-      ee$Date$parse(dateFormat, ee$String(date)$trim())$format("YYYY-MM-dd")
-    }
+    text <- sev_gee_date(date, dateFormat)
     area <- if(is.null(areaField)) f$geometry()$area(10)$divide(10000) else f$get(areaField)
     id   <- f$get(if(is.null(idField)) "system:index" else idField)
 

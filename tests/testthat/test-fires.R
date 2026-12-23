@@ -45,6 +45,7 @@ test_that("a date format is only suggested when it is certain", {
   expect_equal(sev_guess_dates(as.Date("2019-12-26"))$share, 1)
   expect_equal(sev_guess_dates(c("23651804", "abc"))$share, 0)
   expect_equal(sev_guess_dates(1:3)$share, 0)
+  expect_equal(sev_guess_dates(c("2019/12/26", "2019/12/27 10:00"))$format, "yyyy/MM/dd")
 })
 
 test_that("area is right at any latitude", {
@@ -264,4 +265,32 @@ test_that("longitudes from 0 to 360 are the same place", {
   b <- sev_fires_read(at(-175), dateField = "day", idField = "id")
   expect_equal(as.numeric(sf::st_bbox(a)), as.numeric(sf::st_bbox(b)))
   expect_equal(a$area_ha, b$area_ha)
+})
+
+
+# The table of the guide "severus" and of sev_dataset()
+test_that("all the date formats of the guide are read, in files and in assets", {
+
+  accepted <- list(c("2024-08-31", NA), c("2024-08-31 14:30:00", NA), c("2024-08-31T14:30:00Z", NA), c("2024/08/31", "yyyy/MM/dd"),
+                   c("31/08/2024", "dd/MM/yyyy"), c("08/31/2024", "MM/dd/yyyy"), c("31-08-2024", "dd-MM-yyyy"), c("31.08.2024", "dd.MM.yyyy"),
+                   c("20240831", "yyyyMMdd"), c("31/08/2024 14:30", "dd/MM/yyyy"), c("2024/08/31 14:30:00", "yyyy/MM/dd"), c("1725062400000", "time"))
+  for(x in accepted){
+    format <- if(!is.na(x[2])) x[2]
+    expect_equal(sev_parse_date(x[1], format), as.Date("2024-08-31"), info = x[1])
+    # The list of the app finds the format by itself
+    if(!identical(format, "time")) expect_equal(sev_guess_dates(x[1])$format, if(is.na(x[2])) "" else x[2], info = x[1])
+  }
+  for(x in list(c("31/08/24", "dd/MM/yyyy"), c("31 Aug 2024", "dd MMM yyyy"), c("2024", NA))){
+    expect_true(is.na(sev_parse_date(x[1], if(!is.na(x[2])) x[2])), info = x[1])
+  }
+})
+
+test_that("text after the date is removed in Earth Engine, that would not read it", {
+  local_offline_ee()
+  graph <- function(format, ...) as.character(sev_gee_date(ee$String("x"), format, ...)$serialize())
+  expect_match(graph("dd/MM/yyyy"), "String.slice")
+  expect_match(graph("dd/MM/yyyy"), "Date.parse")
+  expect_no_match(graph("dd MMMM yyyy"), "String.slice")
+  expect_no_match(graph(NULL), "Date.parse")
+  expect_match(graph("time", "YYYY-MM"), "YYYY-MM")
 })

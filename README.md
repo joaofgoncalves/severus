@@ -68,9 +68,9 @@ severus::sev_app()
 The app needs no code. A line at the top says what the next step is, and the **?** next to each field explains it:
 
 1. **Setup.** Choose a folder and your Google Cloud project, and connect. You can draw a region on the map.
-2. **Fires.** Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires).
-3. **Plan.** Choose satellite, index, years and time windows. You see at once how many files they make and, if you ask, the expected cost.
-4. **Jobs.** Run them. They continue when you close the app.
+2. **Fires.** Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.
+3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost.
+4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected.
 5. **Products.** See the rasters on the map, and open their folder.
 
 The app and R code use the same project folder, so you can change between them.
@@ -174,7 +174,8 @@ A metadata file with the complete method is next to each product.
 | Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or together), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See `sev_sensors()` |
 | Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with `sev_index()` |
 | Severity indicators | Delta (as dNBR), relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) |
-| Time windows | That end 3, 6, 9 or 12 months after the fire, or any other number of months |
+| Time windows | That end 3, 6, 9 or 12 months after the fire, or any other number of months, up to 10 years in the app |
+| Ignition dates | Date fields, or text such as `2024-08-31`, `31/08/2024`, `08/31/2024` and `20240831`. See [all formats](vignettes/severus.Rmd#ignition-dates) |
 | Fires | Any file that GDAL reads, an Earth Engine asset, or the public datasets GlobFire, MTBS and EFFIS |
 
 ## Guides

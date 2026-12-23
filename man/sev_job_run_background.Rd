@@ -29,8 +29,11 @@ after this session is closed. Follow it with \code{\link[=sev_job_list]{sev_job_
 }
 \details{
 You need a saved login: use \code{\link[=sev_connect]{sev_connect()}} once before. What the process writes is in
-\code{work/background.log} in the project folder. Restarting the computer stops the process,
-but nothing is lost: run it again.
+\code{work/background.log} in the project folder.
+
+R can be closed, but the computer must stay on, awake and connected to the internet. If it
+stops, exports that were already sent continue in Google, and nothing is lost or paid
+twice: run it again.
 }
 \examples{
 \dontrun{

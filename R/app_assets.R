@@ -32,7 +32,7 @@ sev_ee_assets <- function(config, folders = 50){
 
 
 # Fields of the first fires of an asset, as a list of columns
-sev_ee_asset_sample <- function(asset, n = 20){
+sev_ee_asset_sample <- function(asset, n = 100){
 
   first <- reticulate::import("ee", convert = FALSE)$FeatureCollection(asset)$limit(as.integer(n))
   x     <- sev_ee_json(first$select(list(".*"), NULL, FALSE)$getInfo())$features
@@ -66,10 +66,7 @@ sev_gee_months <- function(fires, dataset){
   fires$filter(ee$Filter$notNull(list(field)))$map(ee_utils_pyfunc(function(f){
     f    <- ee$Feature(f)
     date <- f$get(field)
-    text <- if(is.null(format)) ee$String(date)$trim()$slice(0, 7) else
-            if(format == "time") ee$Date(date)$format("YYYY-MM") else
-            ee$Date$parse(format, ee$String(date)$trim())$format("YYYY-MM")
-    f$set("severus_month", text)
+    f$set("severus_month", sev_gee_date(date, format, "YYYY-MM"))
   }))$aggregate_histogram("severus_month")
 }
 
@@ -99,6 +96,10 @@ sev_app_years <- function(dataset, config, connected = FALSE){
   if(!connected) return(NULL)
   sev_ee_asset_years(dataset, config)
 }
+
+
+# Fires that can go to the map without asking
+SEV_APP_QUICK_FIRES <- 3000
 
 
 sev_last_year <- function() as.integer(format(Sys.Date(), "%Y")) - 1L
@@ -145,7 +146,7 @@ sev_app_fields <- function(x){
 
   return(list(fields = fields, date = if(found) fields[best] else "", format = if(found) guess[[best]]$format else "",
               id = c(id, "")[1], area = c(area, "")[1],
-              sample = lapply(x, function(v) utils::head(unique(v[!is.na(v)]), 3))))
+              sample = lapply(x, function(v) utils::head(v[!is.na(v)], 1000))))
 }
 
 
@@ -153,15 +154,54 @@ sev_app_values <- function(v) if(is.numeric(v)) format(v, scientific = FALSE, tr
 
 
 # How the dates are read, so swapped days and months are seen before anything is calculated
-sev_app_date_note <- function(values, dateFormat = NULL){
+sev_app_date_note <- function(values, dateFormat = NULL, asset = FALSE){
 
   if(length(values) == 0) return(list(ok = NA, text = "This field is empty in the first fires."))
-  date <- tryCatch(sev_parse_date(values, dateFormat), error = function(e) as.Date(rep(NA, length(values))))
   text <- sev_app_values(values)
+  date <- tryCatch(sev_parse_date(values, dateFormat), error = function(e) as.Date(rep(NA, length(values))))
 
-  if(!anyNA(date)) return(list(ok = TRUE, text = paste0(text[1], " is read as ", trimws(format(date[1], "%d")), " ", month.name[as.integer(format(date[1], "%m"))], " ", format(date[1], "%Y"), ".")))
-  part <- if(is.null(dateFormat) && all(grepl("^[0-9]{2}[-/.][0-9]{2}[-/.][0-9]{4}", text))) " Choose if the day or the month comes first."
-  list(ok = FALSE, text = paste0("Not read as dates: ", paste(text, collapse = ", "), ".", part %||% " Choose another field or format."))
+  # Files can have both, but Earth Engine needs the format
+  if(asset && is.null(dateFormat) && any(grepl("^[0-9]{4}/", text))){
+    return(list(ok = FALSE, text = "Choose the format 2024/08/31 in the list."))
+  }
+  if(all(is.na(date))){
+    part <- if(is.null(dateFormat) && all(grepl("^[0-9]{2}[-/.][0-9]{2}[-/.][0-9]{4}", text))) " Choose if the day or the month comes first."
+    return(list(ok = FALSE, text = paste0("Not read as dates: ", paste(utils::head(unique(text), 3), collapse = ", "), ".",
+                                          part %||% " Choose another field or format.")))
+  }
+
+  # A day after 12 shows that day and month are not swapped
+  i    <- which(!is.na(date))
+  i    <- c(i[as.integer(format(date[i], "%d")) > 12], i)[1]
+  note <- sprintf("%s is read as %s.", text[i], sev_app_day(date[i]))
+  if(length(unique(stats::na.omit(date))) > 1){
+    note <- sprintf("%s The first %s go from %s to %s.", note, sev_app_count(length(date), "fire"),
+                    sev_app_day(min(date, na.rm = TRUE)), sev_app_day(max(date, na.rm = TRUE)))
+  }
+  if(anyNA(date)) return(list(ok = FALSE, text = sprintf("%s But %d are not read, for example %s.", note, sum(is.na(date)), text[is.na(date)][1])))
+
+  n <- sev_app_january(date)
+  if(n > 0) return(list(ok = NA, january = n, text = sprintf("%s Of these, %d are on 1 January. In some datasets this means that the day is not known.", note, n)))
+  return(list(ok = TRUE, text = note))
+}
+
+
+sev_app_day <- function(x) paste(as.integer(format(x, "%d")), month.name[as.integer(format(x, "%m"))], format(x, "%Y"))
+
+
+# How many fires are on 1 January, if there are too many to be a coincidence
+sev_app_january <- function(date){
+  n <- sum(format(date, "%m-%d") == "01-01", na.rm = TRUE)
+  if(n >= 3 && n >= 0.1 * length(date)) n else 0
+}
+
+
+# These dates as sev_dataset() needs them: "{year}-01-01 00:00:00". Files only need the day.
+sev_app_no_january <- function(values, dateFormat, asset){
+  if(!asset) return("{year}-01-01")
+  date <- sev_parse_date(values, dateFormat)
+  i    <- which(format(date, "%m-%d") == "01-01")
+  unique(mapply(function(text, year) sub(year, "{year}", text, fixed = TRUE), sev_app_values(values[i]), format(date[i], "%Y"), USE.NAMES = FALSE))
 }
 
 

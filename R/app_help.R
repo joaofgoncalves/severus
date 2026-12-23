@@ -29,14 +29,17 @@ SEV_APP_HELP <- c(
   firePublic    = "Ready to use, but check if their dates and limits are good enough for your region.",
   dateField     = "The day when each fire started. All time windows are counted from this day, separately for each fire.",
   fireDates     = "The time windows are counted from this day. An approximate date is better than none.",
-  dateFormat    = "How dates are written in the field. The line below shows how they are read: check that day and month are not swapped.",
+  dateFormat    = "Accepted: 2024-08-31, 2024/08/31, 31/08/2024, 08/31/2024, 31-08-2024, 31.08.2024, 20240831 (a time after them is ignored) and Earth Engine time numbers. Not accepted: years with 2 digits, names of months. See below if day and month are right.",
+  noJanuary     = "Some catalogues write 1 January when the real day is not known, and severity would use the wrong dates. Do not use this if fires in January are normal in your region.",
   idField       = "Name or number of each fire, used in the maps and tables. Without it, fires are numbered.",
   areaField     = "Used to leave out small fires. If there is none, or it is not in hectares, let the app calculate it.",
   fireName      = "How this dataset is called in the lists of the app.",
+  useFires      = "Adds these burned areas to the project, so the Plan page can use them. Nothing is calculated yet.",
+  planFires     = "Opens the Plan page with this dataset, year and smallest size.",
   fireCode      = "One to five letters that go to the file names, next to the year. For example MF in SEV_RBR_NBR_S2MSI_MF2024...",
-  showDataset   = "Datasets of this project. A new one with the same name replaces the old one. Jobs that exist do not change.",
-  showYear      = "Fires of one fire year. For files, the number of fires is shown.",
-  showSize      = "Smaller fires are not shown.",
+  showDataset   = "The burned areas to show: the ones of this project, chosen above. A new one with the same name replaces the old one. Jobs that exist do not change.",
+  showYear      = "The fire years to show. \"Plan these fires\" takes them to the Plan page, where you can still change them.",
+  showSize      = "Smaller fires are not shown. \"Plan these fires\" also uses this value. If in doubt, keep 10.",
 
   # Plan
   dataset       = "The annual catalogue to use. Add datasets in the Fires page.",
@@ -44,11 +47,12 @@ SEV_APP_HELP <- c(
   baseIndex     = "What is measured in the images. NBR is the usual choice for burn severity. A few indices, such as BAI and MIRBI, rise after fire, so their severity is negative.",
   indicators    = "How the change is expressed. DELTA is before minus after. RDT and RBR divide it by the state before the fire, which helps to compare different vegetation. All of them come from the same images, so asking for the three costs the same as one.",
   years         = "One product is made for each year. Years without fires are not listed, if the app knows them.",
-  postFireRef   = "Each window is one product. The first months show the immediate effect, and later ones include delayed mortality and recovery.",
+  postFireRef   = "Each window is one product. The first months show the immediate effect, and later ones include delayed mortality and recovery. Choose from the list, or write any number of months up to 120 (10 years).",
   window        = "Images inside a window are joined in one clean image. Use 1 or 2 months where the weather is clear, and more in cloudy regions.",
   minFireSize   = "Small fires have few pixels and mixed limits. Use at least 10 ha with Sentinel-2 or Landsat, and 100 ha or more with MODIS and VIIRS.",
   provisional   = "Usually a job waits until the windows of the last fires have ended. With this option it runs now with the images that exist, and the product is marked as provisional.",
-  exampleDate   = "Only to show the time windows. It does not change the plan.",
+  batches       = "A batch is a group of close fires that Google calculates together. The files are joined at the end, so the products are the same. If in doubt, keep Automatic.",
+  exampleDate   = "Only for this example. Each real fire uses its own ignition date.",
   countPlan     = "Asks Earth Engine for the fires, to know their number and the expected cost. It uses very little quota and makes no products.",
 
   # Follow a fire
@@ -56,7 +60,7 @@ SEV_APP_HELP <- c(
   monSat        = "The same satellite is used for all the periods, so they can be compared.",
   monIndex      = "NBR for burn severity. NDVI for the recovery of green vegetation.",
   monIndicators = "RBR is a good choice to compare fires with different vegetation.",
-  monMonths     = "How long to follow the fire. Periods that have not ended are left out. Run it again later to add them.",
+  monMonths     = "How long to follow the fire, up to 120 months (10 years). Periods that have not ended are left out. Run it again later to add them.",
   monStep       = "One raster is made for each period. Shorter ones show more detail in time, but can have gaps from clouds.",
   monStats      = "Mean, median, percentiles and valid area for each raster, in metrics.csv. It is calculated on this computer.",
   monControl    = "Calculates the same for a ring outside the fire. It shows changes that were not caused by the fire, such as a dry year. It costs more, because the area is larger.",
@@ -91,6 +95,12 @@ sev_app_label <- function(text, id){
 
 sev_app_tip <- function(id){
   bslib::tooltip(shiny::tags$button(type = "button", class = "tip", `aria-label` = "Help", "?"), SEV_APP_HELP[[id]])
+}
+
+
+# A note with an "i", to say what a part of the page is for
+sev_app_info <- function(...){
+  shiny::div(class = "info", shiny::span(class = "i", `aria-hidden` = "true", "i"), shiny::div(...))
 }
 
 

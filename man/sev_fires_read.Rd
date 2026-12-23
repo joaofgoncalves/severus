@@ -28,7 +28,8 @@ sev_fires_read(
 the ellipsoid, which is valid anywhere.}
 
 \item{dateFormat}{How dates are written. \code{NULL}: dates, or text that starts with
-\code{YYYY-MM-DD}. Otherwise a pattern such as \code{"dd/MM/yyyy"}.}
+\code{YYYY-MM-DD}. Otherwise a pattern such as \code{"dd/MM/yyyy"}. All the formats are in
+\code{\link[=sev_dataset]{sev_dataset()}}.}
 
 \item{dateQuality}{Field with the quality of each date, or one value for all fires, for
 example \code{"approximate"}. If \code{NULL}, \code{"exact"}.}

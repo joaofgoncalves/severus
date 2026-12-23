@@ -24,7 +24,9 @@ folder as R code, so both can be used together.
 A line at the top says what the next step is, and the "?" next to each field explains it.
 See \code{vignette("severus")} for the five steps.
 
-Jobs run in another R process: closing the browser or the app does not stop them.
+Jobs run in another R process: closing the browser, the app or R does not stop them. The
+computer must stay on, awake and connected. While they run, a bar at the top of every page
+shows the step and how much is ready, and a window says when they finished.
 
 The app never asks for passwords. Use \code{\link[=sev_connect]{sev_connect()}} in R once before, to save the login.
 

@@ -51,7 +51,7 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 **Monitoring** (`monitor.R`): `sev_monitor_fire()` runs `sev_gee_severity()` for one fire and gets the images directly with `computePixels` (`sev_get_image()`, in tiles). The control is another polygon with the same date. Metrics come from the local rasters. The main rasters must be the same with and without the extras.
 
-**App** (`app.R`; window for folders and files in `app_browse.R`, help and next step in `app_help.R`, lists of assets, fields and years in `app_assets.R`, region map and time windows in `app_visual.R`): `sev_app()` is a thin layer that calls the same functions and keeps nothing of its own. Every field needs a text in `SEV_APP_HELP`. An error in an `observe()` or in the reactive of an `observeEvent()` closes the page, so use `attempt()`. Connect with `online()`, which refuses logins that are not saved: `rgee` would wait for a new one in the console. Jobs run through `sev_job_run_background()` (`background.R`), a separate R process that holds the lock file of the project; `sev_job_stop()` leaves a file that asks it to stop. Errors of that process are written as `FAILED:` in `work/background.log`. In tests with `shiny::testServer()`, read each output, or errors in tables stay hidden.
+**App** (`app.R`; window for folders and files in `app_browse.R`, help and next step in `app_help.R`, lists of assets, fields and years in `app_assets.R`, region map and time windows in `app_visual.R`, state of the work after **Run** in `app_progress.R`): `sev_app()` is a thin layer that calls the same functions and keeps nothing of its own. Every field needs a text in `SEV_APP_HELP`. An error in an `observe()` or in the reactive of an `observeEvent()` closes the page, so use `attempt()`. Connect with `online()`, which refuses logins that are not saved: `rgee` would wait for a new one in the console. Jobs run through `sev_job_run_background()` (`background.R`), a separate R process that holds the lock file of the project; `sev_job_stop()` leaves a file that asks it to stop. That process writes `Started:` and its errors, as `FAILED:`, in `work/background.log`; the bar at the top reads them with the database, so it is also right after the page is loaded again. In tests with `shiny::testServer()`, read each output, or errors in tables stay hidden.
 
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected cost from past jobs.
 
@@ -66,7 +66,7 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 `LTH` joins the Landsat satellites with images in those years, adjusting TM/ETM+ reflectance to OLI.
 
-**Batches** (`batches.R`): `sev_fires_table()` lists the fires with their limits, `sev_fires_batch()` groups them by location (never by date), `sev_merge_batches()` joins the files and keeps the most recent fire.
+**Batches** (`batches.R`): `sev_fires_table()` lists the fires with their limits, `sev_fires_batch()` groups them by location (never by date), with the limits of `batchFires` and `batchWidth` or in the number of `config$batches`, `sev_merge_batches()` joins the files and keeps the most recent fire.
 
 `sev_gee_collection()` renames every sensor's bands to common names (`Blue`, `NIR`, `SWIR1`, ...), so index functions are written once. Tasseled cap and NBRP are sensor-specific.
 
@@ -90,6 +90,8 @@ Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid valu
 ## Things to know
 
 - Pre-fire minus post-fire is used for every index, so the sign is reversed for indices that rise after fire (e.g. BAI, MIRBI).
+- `batches`, `batchFires`, `batchWidth` and `fireLoop` only divide the work (`SEV_JOB_DIVISION`). The products are the same, so `sev_job_add()` ignores them when it looks for a job that already exists.
+- Dates as text of an asset go through `sev_gee_date()`: Earth Engine fails if the text is longer than the pattern, for example with a time.
 - Never read Earth Engine times (milliseconds) into R: reticulate returns -1 for whole numbers above 2^31, without an error, and the next Python call fails with a misleading message. Format dates as text in Earth Engine.
 - QA60 marks most clouds as clear from 2022-01-26 to 2024-02-27, so Cloud Score+ is the default for Sentinel-2.
 - Earth Engine reads coordinate systems as EPSG codes or WKT 1, not WKT 2 or PROJ text: use `sev_crs_gee()`.

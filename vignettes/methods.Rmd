@@ -29,11 +29,15 @@ This is true for one fire or for thousands. Fires are grouped by location to sha
 
 Months count as 30 days, so all fires have windows of the same length. The day that closes a window (day 180 here) is not part of it.
 
+Windows can end up to 10 years after the fire in the app, and later in R. Because months have 30 days, long windows end a little before the anniversary of the fire: 5 or 6 days for 12 months, 26 or 27 for 60 months, and 52 or 53 for 120 months. Before and after always cover the same days of the year, so this does not change the comparison. The Plan page of the app shows the dates for an example fire.
+
 ## The same time of the year
 
 An index such as NBR changes with the seasons. Comparing August before the fire with January after it would mix the fire with winter. The window before the fire is therefore the same days of a previous year (the "homologous year").
 
-It is always before the fire. For windows that end more than 12 months after the fire, it goes back two years or more, so it stays clean.
+It is always before the fire, and in the year that ends on the day the fire started. For a window that ends 10 years after the fire, the two periods are 10 years apart.
+
+The longer the window, the more a change can have other causes, such as another fire, cutting or drought. Long windows are useful to see recovery, not to measure the damage of the fire.
 
 MODIS and VIIRS images join 8 or 16 days. The ones used for the period before the fire always end before the ignition date. When the period is close to the fire, it moves back by up to 15 days and keeps its length.
 
