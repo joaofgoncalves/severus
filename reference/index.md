@@ -1,0 +1,225 @@
+# Package index
+
+## Settings and setup
+
+- [`sev_config()`](sev_config.md) : Project settings
+- [`sev_dataset()`](sev_dataset.md) : Describe a burned area dataset
+- [`sev_config_get()`](sev_config_get.md)
+  [`sev_config_set()`](sev_config_get.md) : Get or set the active
+  settings
+- [`sev_config_read()`](sev_config_read.md)
+  [`sev_config_write()`](sev_config_read.md) : Save settings to a file,
+  or read them back
+- [`sev_setup()`](sev_setup.md) : Check that this computer is ready
+- [`sev_connect()`](sev_connect.md) : Connect to Google Earth Engine
+
+## Regions and dates
+
+- [`sev_crs_choose()`](sev_crs_choose.md) : Choose a coordinate system
+  for a region
+- [`sev_fire_year()`](sev_fire_year.md) : Fire year of a date
+
+## Tasks
+
+- [`sev_task_filename()`](sev_task_filename.md) : Generate Task Filename
+- [`sev_task_generate()`](sev_task_generate.md) : Generate Tasks
+- [`sev_task_get()`](sev_task_get.md) : Get a single task by its
+  identifiers
+- [`sev_task_read_table()`](sev_task_read_table.md) : Read Tasks Table
+- [`sev_task_start_gee()`](sev_task_start_gee.md) : Start GEE Task
+  status
+- [`sev_task_statuses()`](sev_task_statuses.md) : Get List of Status
+  Values
+- [`sev_task_table()`](sev_task_table.md) : Create Tasks Table
+- [`sev_task_to_df()`](sev_task_to_df.md) : Convert Task to Data Frame
+- [`sev_task_update_closing()`](sev_task_update_closing.md) : Update
+  Closing Task status
+- [`sev_task_update_gee()`](sev_task_update_gee.md) : Update GEE Task
+- [`sev_task_update_main()`](sev_task_update_main.md) : Update Main Task
+  status
+- [`sev_task_update_meta()`](sev_task_update_meta.md) : Update Metadata
+  Task status
+- [`sev_task_update_post()`](sev_task_update_post.md) : Update
+  Post-Processing Task status
+- [`sev_task_values()`](sev_task_values.md) : Valid values of the task
+  parameters
+- [`sev_task_write_table()`](sev_task_write_table.md) : Write Tasks
+  Table
+- [`sev_sat_code()`](task_parameters.md)
+  [`sev_proc_level()`](task_parameters.md)
+  [`sev_modis_product()`](task_parameters.md)
+  [`sev_base_index()`](task_parameters.md)
+  [`sev_severity_indicator()`](task_parameters.md)
+  [`sev_ba_dataset()`](task_parameters.md)
+  [`sev_reference_year()`](task_parameters.md)
+  [`sev_pre_fire_ref()`](task_parameters.md)
+  [`sev_pre_fire_type()`](task_parameters.md)
+  [`sev_post_fire_ref()`](task_parameters.md)
+  [`sev_min_fire_size()`](task_parameters.md)
+  [`sev_crs_code()`](task_parameters.md)
+  [`sev_crs_name()`](task_parameters.md)
+  [`sev_task_status()`](task_parameters.md) : Read the parameters of a
+  task
+- [`sev_check_values()`](sev_check_values.md) : Check Validity of
+  Parameter Values
+- [`sev_post_window_days()`](sev_post_window_days.task.md) : Post-Fire
+  Window Days for Task
+- [`sev_spatial_resolution()`](sev_spatial_resolution.task.md) : Spatial
+  Resolution for Task
+
+## Earth Engine processing
+
+- [`sev_gee_collection()`](sev_gee_collection.md) : Get an Earth Engine
+  image collection
+- [`sev_gee_download_drive()`](sev_gee_download_drive.md) : Download a
+  Google Earth Engine (GEE) task result from Google Drive
+- [`sev_gee_process_task()`](sev_gee_process_task.md) : Process GEE Task
+- [`sev_gee_read_status()`](sev_gee_read_status.md) : Read a Google
+  Earth Engine (GEE) status list from disk.
+- [`sev_gee_save_status()`](sev_gee_save_status.md) : Save a Google
+  Earth Engine (GEE) status list to disk.
+- [`sev_gee_task_status()`](sev_gee_task_status.md) : Retrieve the
+  status of a Google Earth Engine (GEE) task and convert it to an R list
+  object
+- [`sev_gee_task_wait()`](sev_gee_task_wait.md) : Check the status of a
+  Google Earth Engine (GEE) task and wait until completion
+- [`sev_fires_filter()`](sev_fires_filter.md) : Select the fires to
+  process
+- [`sev_get_index_fun()`](sev_get_index_fun.md) : Gets a Spectral Index
+  Function based on the index name and satellite
+- [`sev_get_mask_fun()`](sev_get_mask_fun.md) : Get a specific Cloud
+  Mask Function by satellite name
+- [`sev_get_scale_fun()`](sev_get_scale_fun.md) : Get a specific Scale
+  Function based on the satellite code and processing level
+
+## Products and metadata
+
+- [`sev_product_name()`](sev_product_name.md) : Generate the Product
+  Name
+- [`sev_meta_build()`](sev_meta_build.md) : Metadata of a product
+- [`sev_meta_fill()`](sev_meta_fill.md) : Fill Metadata Template
+- [`sev_meta_template()`](sev_meta_template.md) : Metadata template
+- [`sev_meta_to_md()`](sev_meta_to_md.md) : Convert Data Frame to
+  Markdown Table
+- [`sev_meta_write()`](sev_meta_write.md) : Save product metadata
+- [`sev_meta_write_json()`](sev_meta_write_json.md) : Export Metadata to
+  JSON
+- [`sev_meta_write_md()`](sev_meta_write_md.md) : Export Data Frame to
+  Markdown File
+- [`sev_project()`](sev_project.md) : Project a raster to another
+  coordinate reference system
+- [`sev_raster_zeros_to_na()`](sev_raster_zeros_to_na.md) : Convert
+  Zeros to NA in Raster
+- [`sev_replace_crs_code()`](sev_replace_crs_code.md) : Replace the
+  Coordinate Reference System (CRS Code) in a String
+- [`sev_index_name()`](sev_index_name.md) : Spectral Index Full Name
+- [`sev_index_formula()`](sev_index_formula.md) : Spectral Index Formula
+- [`sev_indicator_formula()`](sev_indicator_formula.md) : Get the
+  Severity Indicator Formula
+- [`sev_sat_name()`](sev_sat_name.md) : Satellite Mission Full Name
+- [`sev_proc_level_name()`](sev_proc_level_name.md) : Processing Levels
+  description
+
+## Image preparation
+
+- [`sev_mask_clouds_lt5()`](sev_mask_clouds_lt5.md) : Masks clouds in
+  Landsat 5 imagery
+- [`sev_mask_clouds_lt7()`](sev_mask_clouds_lt7.md) : Masks clouds in
+  Landsat-7 imagery
+- [`sev_mask_clouds_lt8()`](sev_mask_clouds_lt8.md) : Masks clouds in
+  Landsat 8 imagery
+- [`sev_mask_clouds_lt9()`](sev_mask_clouds_lt9.md) : Masks clouds in
+  Landsat 9 imagery
+- [`sev_mask_clouds_mod09a1()`](sev_mask_clouds_mod09a1.md) : Masks
+  clouds, cloud shadows, and cirrus in MOD09A1 imagery
+- [`sev_mask_clouds_mod13q1()`](sev_mask_clouds_mod13q1.md) : Masks
+  clouds in MOD13Q1 vegetation index imagery
+- [`sev_mask_clouds_s2()`](sev_mask_clouds_s2.md) : Masks clouds and
+  cirrus from Sentinel-2 imagery
+- [`sev_scale_lt_oli_sr()`](sev_scale_lt_oli_sr.md) : Scales Landsat OLI
+  surface reflectance imagery
+- [`sev_scale_lt_tm_sr()`](sev_scale_lt_tm_sr.md) : Scales Landsat TM
+  surface reflectance imagery in GEE
+- [`sev_scale_lt_toa()`](sev_scale_lt_toa.md) : Scales Landsat
+  top-of-atmosphere (TOA) imagery (placeholder function)
+- [`sev_scale_mod()`](sev_scale_mod.md) : Scales the values of MODIS
+  images
+- [`sev_scale_s2()`](sev_scale_s2.md) : Scales Sentinel-2 imagery data
+- [`sev_adjust_etm_oli()`](sev_adjust_etm_oli.md) : Radiometric
+  corrections between Landsat TM/ETM and OLI sensors
+- [`sev_fill_lt7()`](sev_fill_lt7.md) : Interpolates missing values in
+  Landsat 7 imagery
+- [`sev_bitwise_extract()`](sev_bitwise_extract.md) : Extracts bits from
+  a numeric value using bitwise operations
+
+## Spectral indices
+
+- [`sev_calc_bai()`](sev_calc_bai.md) : Calculate the Burned Area Index
+  (BAI) for an image.
+- [`sev_calc_csi()`](sev_calc_csi.md) : Calculate Char Soil Index (CSI)
+- [`sev_calc_dbsi()`](sev_calc_dbsi.md) : Calculate the Dry Bareness
+  Index (DBSI) for an image.
+- [`sev_calc_evi()`](sev_calc_evi.md) : Calculate Enhanced Vegetation
+  Index (EVI)
+- [`sev_calc_gemi()`](sev_calc_gemi.md) : Calculate the Global
+  Environment Monitoring Index (GEMI) for an image.
+- [`sev_calc_mirbi()`](sev_calc_mirbi.md) : Calculate Mid-Infrared Burn
+  Index (MIRBI)
+- [`sev_calc_msavi()`](sev_calc_msavi.md) : Calculate the Modified
+  Soil-Adjusted Vegetation Index (MSAVI) by Rogan and Yool (2001) for an
+  image.
+- [`sev_calc_nbr()`](sev_calc_nbr.md) : Calculate Normalized Burn Ratio
+  (NBR)
+- [`sev_calc_nbr2()`](sev_calc_nbr2.md) : Calculate the Normalized Burn
+  Ratio 2 (NBR2) for an image
+- [`sev_calc_nbrp()`](sev_calc_nbrp.md) : Adapted NBR+ (Normalized Burn
+  Ratio Plus) that are not Sentinel-2
+- [`sev_calc_nbrp_s2()`](sev_calc_nbrp_s2.md) : Calculate NBR+
+  (Normalized Burn Ratio Plus) for Sentinel-2
+- [`sev_calc_nbrswir()`](sev_calc_nbrswir.md) : Calculate a novel
+  Normalized Burn Ratio (NBR_SWIR)
+- [`sev_calc_ndvi()`](sev_calc_ndvi.md) : Calculate Normalized
+  Difference Vegetation Index (NDVI)
+- [`sev_calc_ndwi()`](sev_calc_ndwi.md) : Calculate the Normalized
+  Difference Water Index (NDWI) for an image.
+- [`sev_calc_savi()`](sev_calc_savi.md) : Calculate the Soil-Adjusted
+  Vegetation Index (SAVI) for an image.
+- [`sev_calc_tctb_l5()`](sev_calc_tctb_l5.md) : Calculate TCTB (Tasseled
+  Cap Transformation Brightness) for Landsat-5
+- [`sev_calc_tctb_l7()`](sev_calc_tctb_l7.md) : Calculate TCTB (Tasseled
+  Cap Transformation Brightness) for Landsat-7
+- [`sev_calc_tctb_l8()`](sev_calc_tctb_l8.md) : Calculate TCTB (Tasseled
+  Cap Transformation Brightness) for Landsat-8 and 9
+- [`sev_calc_tctb_mod09a1()`](sev_calc_tctb_mod09a1.md) : Calculate TCTB
+  (Tasseled Cap Transformation Brightness) for MOD09A1
+- [`sev_calc_tctb_s2()`](sev_calc_tctb_s2.md) : Calculate TCTB (Tasseled
+  Cap Transformation Brightness) for Sentinel-2
+- [`sev_calc_tctg_l5()`](sev_calc_tctg_l5.md) : Calculate TCTG (Tasseled
+  Cap Transformation Greenness) for Landsat-5
+- [`sev_calc_tctg_l7()`](sev_calc_tctg_l7.md) : Calculate TCTG (Tasseled
+  Cap Transformation Greenness) for Landsat-7
+- [`sev_calc_tctg_l8()`](sev_calc_tctg_l8.md) : Calculate TCTG (Tasseled
+  Cap Transformation Greenness) for Landsat-8 and 9
+- [`sev_calc_tctg_mod09a1()`](sev_calc_tctg_mod09a1.md) : Calculate TCTG
+  (Tasseled Cap Transformation Greenness) for MOD09A1
+- [`sev_calc_tctg_s2()`](sev_calc_tctg_s2.md) : Calculate TCTG (Tasseled
+  Cap Transformation Greenness) for Sentinel-2
+- [`sev_calc_tctw_l5()`](sev_calc_tctw_l5.md) : Calculate TCTW (Tasseled
+  Cap Transformation Wetness) for Landsat-5
+- [`sev_calc_tctw_l7()`](sev_calc_tctw_l7.md) : Calculate TCTW (Tasseled
+  Cap Transformation Wetness) for Landsat-7
+- [`sev_calc_tctw_l8()`](sev_calc_tctw_l8.md) : Calculate TCTW (Tasseled
+  Cap Transformation Wetness) for Landsat-8/9
+- [`sev_calc_tctw_mod09a1()`](sev_calc_tctw_mod09a1.md) : Calculate TCTW
+  (Tasseled Cap Transformation Wetness) for MOD09A1
+- [`sev_calc_tctw_s2()`](sev_calc_tctw_s2.md) : Calculate TCTW (Tasseled
+  Cap Transformation Wetness) for Sentinel-2
+
+## Text helpers
+
+- [`sev_pad_number()`](sev_pad_number.md) : Pad a Number with Leading
+  Zeros
+- [`sev_ymd_date()`](sev_ymd_date.md) : Get the Current Date in YYYYMMDD
+  Format
+- [`sev_current_date_time()`](sev_current_date_time.md) : Get the
+  Current Date and Time

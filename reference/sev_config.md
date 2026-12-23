@@ -1,0 +1,120 @@
+# Project settings
+
+Creates the settings used by the package: Google Earth Engine project,
+region, coordinate system, burned area datasets, file naming and project
+details. The package has no built-in region, account or dataset.
+
+## Usage
+
+``` r
+sev_config(
+  projectCode = "SEV",
+  productVersion = "v03",
+  productVersionFull = "v3.0.0",
+  datasets = list(),
+  crs = "auto",
+  region = NULL,
+  fireYearStart = 1,
+  projectDir = ".",
+  geeProject = NULL,
+  geeUser = NULL,
+  driveFolder = "severus",
+  eecuQuota = NULL,
+  projectName = NULL,
+  projectWebsite = NULL,
+  contactEntity = NULL,
+  contactAddress = NULL,
+  contactEmail = NULL
+)
+```
+
+## Arguments
+
+- projectCode:
+
+  Short code at the start of every product file name.
+
+- productVersion:
+
+  Version label at the end of every product file name.
+
+- productVersionFull:
+
+  Full version number, written to the metadata.
+
+- datasets:
+
+  One [`sev_dataset()`](sev_dataset.md) or a list of them.
+
+- crs:
+
+  Coordinate system of the products: an EPSG code, or `"auto"` to choose
+  one from `region` with [`sev_crs_choose()`](sev_crs_choose.md).
+
+- region:
+
+  Area to process, as `c(xmin, ymin, xmax, ymax)` in degrees. Use
+  `xmin > xmax` for a region that crosses the 180 degree meridian.
+
+- fireYearStart:
+
+  Month in which the fire year starts (1 to 12). Use 1 for calendar
+  years, or for example 7 where the fire season crosses the new year. It
+  is the default of [`sev_fire_year()`](sev_fire_year.md), and does not
+  change the years already stored in a dataset.
+
+- projectDir:
+
+  Folder for downloads, job records and logs.
+
+- geeProject:
+
+  Google Cloud project used by Earth Engine.
+
+- geeUser:
+
+  Name of the `rgee` user profile. Optional.
+
+- driveFolder:
+
+  Google Drive folder that receives the exports.
+
+- eecuQuota:
+
+  Monthly Earth Engine quota, in EECU-hours. Not used yet: it is stored
+  for the usage warnings planned for the job engine.
+
+- projectName, projectWebsite, contactEntity, contactAddress,
+  contactEmail:
+
+  Project details written to the product metadata.
+
+## Value
+
+A list of class `sev_config`.
+
+## See also
+
+[`sev_config_set()`](sev_config_get.md) to make the settings active, and
+[`sev_config_write()`](sev_config_read.md) to save them.
+
+## Examples
+
+``` r
+# South-east Australia, with fire years from July to June
+sev_config(
+  datasets = sev_dataset("MyFires", code = "MF",
+                         asset = "projects/my-project/assets/fires"),
+  region = c(147, -38, 150, -35),
+  fireYearStart = 7
+)
+#> <severus settings>
+#>   Product names  : SEV ... v03 
+#>   Datasets       : MyFires 
+#>   CRS            : auto 
+#>   Region         : 147, -38, 150, -35 
+#>   Fire year from : July 
+#>   Project folder : . 
+#>   GEE project    : not set 
+#>   EECU quota     : not set 
+```
