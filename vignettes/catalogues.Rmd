@@ -1,0 +1,111 @@
+---
+title: "Large catalogues and the quota"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Large catalogues and the quota}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+A catalogue has one raster for each year, time window and indicator, with all the fires. The same code works for ten fires or for many thousands.
+
+## Datasets
+
+Polygons can be in a file, or in an Earth Engine asset. Three public datasets are already described:
+
+| Dataset | Where | Years |
+|---|---|---|
+| `GlobFire` | World | 2001 to 2020 |
+| `MTBS` | USA, fires of about 200 ha or more in the east and 400 ha in the west | 1984 to 2024 |
+| `EFFIS` | Europe, Middle East and North Africa | A file that you download |
+
+This plans ten years of fires in California:
+
+```{r}
+library(severus)
+
+config <- sev_config(
+  datasets   = sev_dataset_public("MTBS"),
+  region     = c(-124.5, 32.5, -114.1, 42.1),   # xmin, ymin, xmax, ymax
+  geeProject = "my-project",
+  projectDir = "california",
+  eecuQuota  = 1000
+)
+sev_config_set(config)
+sev_connect()
+
+tasks <- sev_task_generate(
+  satCode = "L8OLI", baseIndex = "NBR",
+  severityIndicator = c("DELTA", "RDT", "RBR"),
+  burntAreaDataset = "MTBS", referenceYear = 2014:2023,
+  postFireRef = 12, minFireSize = 400)
+
+sev_job_plan(tasks, count = TRUE)
+```
+
+For your own polygons in an asset, describe its fields with `sev_dataset(asset = ...)`. `sev_asset_upload()` sends a large file to your assets, in parts, and checks the result.
+
+### Fire years
+
+Where the fire season crosses the new year, let the year start in another month:
+
+```{r}
+sev_config(fireYearStart = 7)   # 2019 is July 2019 to June 2020
+```
+
+## Batches
+
+Fires are put in groups by location, and each group is one export. The groups are joined when all are downloaded. Each fire is still calculated from its own ignition date, in the same way as if it were alone.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `batchFires` | Most fires in a group | 50 |
+| `batchWidth` | Largest width of a group, in metres | 150000 |
+| `fireLoop` | `"map"` is faster for groups of more than about 50 fires | `"iterate"` |
+
+If Earth Engine says that a computation is too complex or out of memory, use fewer fires: `batchFires = 20`.
+
+## Cost
+
+Earth Engine measures processing in EECU-hours, and each plan has a quota per month. These were measured in December 2026, for three indicators and one window of 3 months:
+
+| Catalogue | Satellite | Cost |
+|---|---|---|
+| 135 fires, 85,500 ha, western Iberia | Landsat 8 | 0.7 EECU-hours |
+| The same | Sentinel-2 | 1.6 EECU-hours |
+
+- Indicators of the same index are calculated together, so asking for three costs about the same as one.
+- `sev_job_plan(count = TRUE)` gives the expected cost. After some jobs, it learns from your own.
+- `sev_eecu_usage()` reads what the whole Google project used this month.
+
+```{r}
+sev_job_run(maxShare = 0.8)   # stop sending work at 80% of eecuQuota
+```
+
+## When something fails
+
+Every step is saved in `severus.sqlite`, in the project folder. After a crash or a lost connection, run `sev_job_run()` again. Exports that were already sent are found by name, and are not sent twice.
+
+| What happened | What to do |
+|---|---|
+| The computer or R stopped | `sev_job_run()` |
+| A job has the status "failed" | Read `sev_job_log()`, then `sev_job_retry()` and `sev_job_run()` |
+| A file was deleted or is broken | `sev_job_retry(jobID, from = "download")` |
+| A job is waiting | Its time window did not end yet. It runs after that date |
+| You changed your mind | `sev_job_cancel()` |
+
+## In the background
+
+```{r}
+sev_job_run_background()   # goes on when you close R
+sev_job_running()
+sev_job_stop()             # at the next step; nothing is lost
+```
+
+## Moving to another computer
+
+Copy the project folder. The jobs, the messages and the products go with it. The Google account does not: log in there with `sev_connect()`.

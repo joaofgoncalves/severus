@@ -15,6 +15,14 @@ multi-temporal median composites.
 Start with \code{\link[=sev_config]{sev_config()}} to describe your project and \code{\link[=sev_setup]{sev_setup()}} to check
 your computer and Google Earth Engine login.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/joaofgoncalves/severus}
+  \item Report bugs at \url{https://github.com/joaofgoncalves/severus/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Joao Goncalves \email{joao.goncalves@cibio.up.pt}
 

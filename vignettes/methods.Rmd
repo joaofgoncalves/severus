@@ -1,0 +1,97 @@
+---
+title: "How severity is calculated"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{How severity is calculated}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(severus)
+```
+
+Severity is the change of a spectral index from before to after the fire. Two choices define the method: **each fire is measured from its own ignition date**, and **the period before the fire is the same time of the year**.
+
+## Each fire has its own dates
+
+A catalogue of one year has fires from many months. If all were compared at the same calendar date, a fire of May would be seen six months after burning and one of October only one month after. Vegetation recovers in between, so their severities could not be compared.
+
+Here the time window is counted from the day each fire started. With `postFireRef = 6` and `preFireRef = 3`, every fire is measured in months 4 to 6 after its own ignition:
+
+| Fire | Started | After the fire | Before the fire |
+|---|---|---|---|
+| A | 2023-05-10 | 2023-08-09 to 2023-11-05 | 2022-08-09 to 2022-11-05 |
+| B | 2023-10-02 | 2024-01-01 to 2024-03-29 | 2023-01-01 to 2023-03-29 |
+
+This is true for one fire or for thousands. Fires are grouped by location to share exports, but never by date.
+
+Months count as 30 days, so all fires have windows of the same length. The day that closes a window (day 180 here) is not part of it.
+
+## The same time of the year
+
+An index such as NBR changes with the seasons. Comparing August before the fire with January after it would mix the fire with winter. The window before the fire is therefore the same days of a previous year (the "homologous year").
+
+It is always before the fire. For windows that end more than 12 months after the fire, it goes back two years or more, so it stays clean.
+
+With `preFireType = "fixed"`, the window before the fire ends on the ignition date instead. Use it when the previous year is not a good reference, for example because of another fire.
+
+## From images to severity
+
+For each fire:
+
+1. Take all images of the two windows that cover the fire.
+2. Mask clouds and shadows, and convert to reflectance.
+3. Calculate the index of each image.
+4. Take the **median** of each pixel, before and after. The median ignores the few bad values that masks miss.
+5. Calculate the indicators.
+
+| Indicator | Formula | Use |
+|---|---|---|
+| `DELTA` | before - after | Absolute change, such as dNBR |
+| `RDT` | (before - after) / sqrt(\|before\|) | Relative change, such as RdNBR |
+| `RBR` | (before - after) / (before + 1.001) | Relative change that is stable where vegetation was sparse |
+
+`RBR` is the Relativized Burn Ratio of [Parks et al. (2014)](https://doi.org/10.3390/rs6031827).
+
+## Clouds
+
+| Satellite | Mask |
+|---|---|
+| Sentinel-2 | Cloud Score+, with a minimum score of 0.60 (`s2ClearScore`) |
+| Landsat | `QA_PIXEL`: clouds, shadows, cirrus and the pixels next to them |
+| Harmonized Landsat Sentinel-2 | `Fmask`: clouds, shadows and the pixels next to them |
+| MODIS | `StateQA` or `SummaryQA` |
+| VIIRS | `pixel_reliability` |
+
+Sentinel-2 has an older mask, `QA60`. From January 2022 to February 2024 it marks most clouds as clear, so products of those years made with it should be calculated again.
+
+In cold regions, use `maskSnow = TRUE`. With snow on the ground before and after, a fire cannot be seen. VIIRS and the MODIS vegetation products always leave snow out.
+
+## Where fires overlap
+
+When two fires of the same year cover the same pixel, the most recent one is kept. The layer `DATE` (`extraLayers = "DATE"`) says which fire each pixel belongs to.
+
+## How reliable is each pixel?
+
+`extraLayers = c("NPRE", "NPOST")` saves the number of clear images before and after the fire. Be careful with pixels that have one or two: their median is only one image.
+
+If a side has no clear image, the pixel has no data. Zero is a real value: no change.
+
+## What the values do not say
+
+- Severity from satellites is a change in reflectance. Its relation with what is seen in the field changes with vegetation and region. Classes such as "high severity" need thresholds for your area, so the package does not give any.
+- Harvests, drought and grazing also change the index. An unburned area nearby helps to see them: see `vignette("follow")`.
+- A wrong ignition date moves both windows. A date that is late by a few days matters little; one that is early puts unburned images after the "fire".
+- Windows that did not end yet give values that can still change. `sev_task_check()` says when a product is complete, and jobs wait for that date unless you use `provisional = TRUE`.
+
+```{r}
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+task   <- sev_task_get(sev_task_generate(
+  satCode = "S2MSI", baseIndex = "NBR", severityIndicator = "RBR",
+  burntAreaDataset = "MyFires", referenceYear = 2023, postFireRef = 6,
+  config = config), taskID = 1)
+
+sev_task_check(task, config)$completeOn
+```

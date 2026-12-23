@@ -1,0 +1,111 @@
+---
+title: "Get started"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+This guide goes from a file with fires to a burn severity raster. You can do the same without code in the app: `sev_app()`.
+
+## What you need
+
+1. A Google account with [access to Earth Engine](https://earthengine.google.com/), and a Google Cloud project registered for it.
+2. Python with the Earth Engine library. `rgee::ee_install()` installs both.
+3. Polygons of burned areas with an **ignition date**. An approximate date also works, but the result is then approximate too.
+
+```{r}
+# install.packages("pak")
+pak::pak("joaofgoncalves/severus")
+```
+
+## 1. Read and check the fires
+
+Any format that GDAL reads can be used, in any coordinate system. Say which field has the date, and how it is written:
+
+```{r}
+library(severus)
+
+fires <- sev_fires_read("fires.gpkg", dateField = "day", idField = "code",
+                        dateFormat = "dd/MM/yyyy")
+sev_fires_check(fires)
+```
+
+`sev_fires_check()` lists missing, future or suspicious dates, broken shapes, repeated fires and overlaps.
+
+## 2. Describe the project
+
+```{r}
+config <- sev_config(
+  datasets   = sev_dataset("MyFires", code = "MF", file = "fires.gpkg",
+                           dateField = "day", idField = "code",
+                           dateFormat = "dd/MM/yyyy"),
+  geeProject = "my-project",   # your Google Cloud project
+  projectDir = "severity",     # folder for jobs and products
+  eecuQuota  = 1000            # EECU-hours per month of your Earth Engine plan
+)
+sev_config_set(config)
+
+sev_setup()     # says what is missing on this computer
+sev_connect()   # the first time, it opens the browser to log in
+```
+
+The region and the coordinate system come from the fires. You can set both in `sev_config()`.
+
+Save the settings to use them again. The file has the name of your Google project, so keep it private.
+
+```{r}
+sev_config_write(config, "severus.yml")
+```
+
+## 3. Choose the products
+
+Each combination of values is one product:
+
+```{r}
+tasks <- sev_task_generate(
+  satCode           = "S2MSI",            # Sentinel-2
+  baseIndex         = "NBR",
+  severityIndicator = c("DELTA", "RBR"),
+  burntAreaDataset  = "MyFires",
+  referenceYear     = 2023,               # year of the fires
+  postFireRef       = c(3, 6)             # windows that end 3 and 6 months after the fire
+)
+sev_job_plan(tasks, count = TRUE)         # fires and expected cost; nothing runs
+```
+
+## 4. Run
+
+```{r}
+sev_job_add(tasks)
+sev_job_run()
+```
+
+You can stop R at any time. Run `sev_job_run()` again and it continues: nothing that was sent is paid for twice.
+
+```{r}
+sev_job_list()
+sev_job_products()
+```
+
+## 5. Use the raster
+
+```{r}
+path <- subset(sev_job_products(), layer == "RBR")$path[1]
+rbr  <- terra::rast(path) / 10000
+terra::plot(rbr)
+```
+
+Values are stored multiplied by 10000. Areas outside the fires, and pixels without clear images, have no data. A metadata file with the methods is next to each raster.
+
+## Next
+
+- `vignette("methods")`: how severity is calculated, and its limits.
+- `vignette("satellites")`: which satellite and index to use.
+- `vignette("catalogues")`: many fires, many years, and the quota.
+- `vignette("follow")`: follow one fire for months or years.

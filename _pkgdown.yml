@@ -1,5 +1,16 @@
+url: https://joaofgoncalves.github.io/severus
+
 template:
   bootstrap: 5
+
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - methods
+  - satellites
+  - catalogues
+  - follow
 
 reference:
 - title: Settings and setup
