@@ -14,7 +14,10 @@ sev_dataset(
   idField = NULL,
   dateFormat = NULL,
   excludeDates = NULL,
-  url = NULL
+  url = NULL,
+  file = NULL,
+  layer = NULL,
+  dateQuality = NULL
 )
 }
 \arguments{
@@ -44,6 +47,14 @@ placeholders for unknown dates. Must match the field text exactly; \code{{year}}
 replaced by the reference year. For example \code{"{year}-01-01 00:00:00"}.}
 
 \item{url}{Web page of the dataset, written to the product metadata.}
+
+\item{file}{File with the polygons, instead of an asset: any format that GDAL reads. The
+path can be relative to the project folder.}
+
+\item{layer}{Layer of the file, if it has several.}
+
+\item{dateQuality}{For files, field with the quality of the dates, or one value for all
+fires, such as \code{"approximate"}.}
 }
 \value{
 A list of class \code{sev_dataset}.
@@ -55,5 +66,9 @@ so any set of dated polygons can be used.
 \examples{
 sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
             dateField = "ignition")
+
+# Polygons in a file
+sev_dataset("Survey", code = "SV", file = "survey.gpkg", dateField = "day",
+            dateFormat = "dd/MM/yyyy")
 
 }

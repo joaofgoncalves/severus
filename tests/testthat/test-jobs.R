@@ -257,10 +257,11 @@ test_that("jobs go to CSV and back", {
 test_that("expected cost comes from past jobs when there are any", {
   g      <- fake_google(cost = 2)
   config <- job_config()
-  expect_equal(sev_eecu_estimate("L8OLI", 1000, config)$basis, "general value")
+  expect_equal(sev_eecu_estimate("L8OLI", 10, 1000, config)$basis, "general value")
   sev_job_add(job_tasks(config), config = config)
   run_quiet(config = config)
-  est <- sev_eecu_estimate("L8OLI", 1820, config)
+  done <- sev_job_list(config = config)
+  est  <- sev_eecu_estimate("L8OLI", done$nFires, done$areaHa, config)
   expect_equal(est$eecu, 4)
   expect_match(est$basis, "1 past")
   expect_equal(sev_job_plan(job_tasks(config), count = TRUE, config = config)$eecuEstimate, 4)

@@ -53,3 +53,15 @@ First version as an R package, from the SeverusPT code.
   splits are joined.
 * Broken polygons are skipped and reported.
 * The CSV task table with states was replaced by a database in the project folder.
+
+## Burned areas
+
+* A dataset can be a file: `sev_dataset(file = "fires.gpkg")`. Fires are sent with each
+  request, so no asset or bucket is needed.
+* `sev_fires_read()` reads any vector file or `sf` object, with any field names and date
+  format, repairs the shapes and calculates the area.
+* `sev_fires_check()` reports missing, future and suspicious dates, repeated fires and
+  overlaps, before any quota is used.
+* `sev_fires_get()` brings the fires of a year from an asset or a file.
+* `sev_dataset_public()` describes GlobFire, MTBS and EFFIS.
+* `sev_asset_upload()` saves fires as an Earth Engine asset, without a bucket.

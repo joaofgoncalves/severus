@@ -14,3 +14,7 @@
 ^severus\.yml$
 ^.*\.Rcheck$
 ^.*\.tar\.gz$
+^.*\.sqlite.*$
+^work$
+^products$
+^monitor$

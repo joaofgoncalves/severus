@@ -77,8 +77,9 @@ if R crashes). Other sessions can still list, add and cancel.
 - Before sending a batch: month's use + expected cost of what is running + this batch. Over
   the limit, nothing more is sent and the jobs stay ready.
 - Warnings at 50, 80 and 100% of `eecuQuota`.
-- Expected cost: burned area x cost per 1000 ha, from past jobs of the same satellite when
-  there are any.
+- Expected cost: general cost per fire, plus a small part for the area, corrected with past
+  jobs of the same satellite when there are any. In the large test, cost per fire changed by
+  5 times between batches, and cost per hectare by 57 times.
 
 ## Easy to change
 

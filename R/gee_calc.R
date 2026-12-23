@@ -566,16 +566,13 @@ sev_gee_process_task <- function(task, config = sev_config_get(), cog = FALSE){
     stop(paste(check$problems, collapse = " "))
   }
 
-  fires     = sev_task_fires(task, config)
   crs       = sev_task_crs(task, config)
-  fireTable = sev_fires_table(fires, crs)
-
+  fireTable = sev_ee_fires(task, config)
   usable    = sev_fires_usable(fireTable)
 
   if(any(!usable)){
     warning(sum(!usable), " fires skipped, because their polygon or date is not valid.")
     fireTable = fireTable[usable, ]
-    fires     = sev_fires_subset(fires, fireTable$id)
   }
 
   if(nrow(fireTable) == 0){
@@ -587,6 +584,8 @@ sev_gee_process_task <- function(task, config = sev_config_get(), cog = FALSE){
   name   = sub(paste0("_", config$productVersion, "$"),
                paste0("_", sev_ymd_date(), "_", config$productVersion),
                sev_task_filename(task, config))
+
+  fires  = sev_batch_fires(task, fireTable$id, res, config)
 
   sev_gee_export(image      = sev_gee_severity(task, fires, config),
                  name       = name,
@@ -614,7 +613,7 @@ sev_task_fires <- function(task, config = sev_config_get()){
 
   if(is.null(dataset$asset)){
     stop("Dataset '", dataset$name, "' has no Google Earth Engine asset. ",
-         "Set it with sev_dataset(asset = ...).", call. = FALSE)
+         "Set it with sev_dataset(asset = ...) or use a file.", call. = FALSE)
   }
 
   fires <- sev_fires_filter(

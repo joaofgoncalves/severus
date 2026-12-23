@@ -76,11 +76,13 @@ sev_usage_list <- function(month, used, quota){
 
 #' Expected Earth Engine cost
 #'
-#' Estimates the processing needed for a job, from the burned area. The cost per
-#' hectare comes from the finished jobs of the project with the same satellite. Before
-#' there are any, a general value is used, which can be wrong by several times.
+#' Estimates the processing needed for a job, from the number of fires and the burned area.
+#' The finished jobs of the project with the same satellite are used to correct the
+#' estimate. Before there are any, general values are used, which can be wrong by several
+#' times, because cost depends on the number of images and on the distance between fires.
 #'
 #' @param satCode Satellite code. See [sev_sensors()].
+#' @param nFires Number of fires.
 #' @param areaHa Burned area, in hectares.
 #' @param config Settings created with [sev_config()].
 #'
@@ -88,31 +90,40 @@ sev_usage_list <- function(month, used, quota){
 #' "general value".
 #'
 #' @examples
-#' sev_eecu_estimate("S2MSI", areaHa = 5000, config = sev_config(projectDir = tempdir()))
+#' sev_eecu_estimate("S2MSI", nFires = 40, areaHa = 5000,
+#'                   config = sev_config(projectDir = tempdir()))
 #'
 #' @export
 #'
 
-sev_eecu_estimate <- function(satCode, areaHa, config = sev_config_get()){
+sev_eecu_estimate <- function(satCode, nFires, areaHa, config = sev_config_get()){
 
-  past <- data.frame()
+  general <- sev_eecu_general(satCode, nFires, areaHa)
+
   if(file.exists(sev_db_path(config))){
     past <- sev_db(config, function(con){
-      sev_db_get(con, "SELECT SUM(eecuUsed) AS eecu, SUM(areaHa) AS area, COUNT(*) AS n FROM jobs
-                       WHERE status = 'done' AND eecuUsed > 0 AND areaHa > 0 AND satCode = ?", satCode)
+      sev_db_get(con, "SELECT SUM(eecuUsed) AS eecu, SUM(nFires) AS fires, SUM(areaHa) AS area, COUNT(*) AS n
+                       FROM jobs WHERE status = 'done' AND eecuUsed > 0 AND nFires > 0 AND satCode = ?", satCode)
     })
+    if(past$n > 0){
+      return(list(eecu  = general * past$eecu / sev_eecu_general(satCode, past$fires, past$area),
+                  basis = paste(past$n, "past job(s)")))
+    }
   }
-
-  if(nrow(past) == 1 && past$n > 0){
-    return(list(eecu = areaHa * past$eecu / past$area, basis = paste(past$n, "past job(s)")))
-  }
-  return(list(eecu = areaHa / 1000 * SEV_EECU_RATE[[satCode]], basis = "general value"))
+  return(list(eecu = general, basis = "general value"))
 }
 
 
-# EECU-hours per 1000 ha burned, for one job. Rough values, used before there are past jobs.
-SEV_EECU_RATE <- c(S2MSI = 0.5, L5TM = 0.2, L7ETM = 0.25, L8OLI = 0.2, L9OLI = 0.2, LTH = 0.3,
-                   MOD = 0.01, MYD = 0.01)
+# General cost in EECU-hours. Values measured in 2026 with 135 fires of all sizes, in
+# batches of up to 50 (`dev/job-engine.md`).
+sev_eecu_general <- function(satCode, nFires, areaHa){
+  rate <- SEV_EECU_RATE[[satCode]]
+  nFires * rate + areaHa / 1000 * rate / 4
+}
+
+# Per fire
+SEV_EECU_RATE <- c(S2MSI = 0.02, L5TM = 0.006, L7ETM = 0.008, L8OLI = 0.006, L9OLI = 0.006, LTH = 0.010,
+                   MOD = 0.001, MYD = 0.001)
 
 
 # Use of the month for the engine: from Google or, if that fails, from the past jobs
