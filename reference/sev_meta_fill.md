@@ -61,6 +61,8 @@ sev_meta_fill(sev_meta_template(), list(ReferenceYear = 2025))
 #> 31          PostFireType                   
 #> 32     PostFireRefPeriod                   
 #> 33           ScaleFactor Multiply by 0.0001
-#> 34         VersionNumber                   
-#> 35     VersionFullNumber                   
+#> 34           NoDataValue                   
+#> 35     WindowsCompleteOn                   
+#> 36         VersionNumber                   
+#> 37     VersionFullNumber                   
 ```

@@ -21,6 +21,8 @@
 
 ## Tasks
 
+- [`sev_task_check()`](sev_task_check.md) : Check a task before running
+  it
 - [`sev_task_filename()`](sev_task_filename.md) : Generate Task Filename
 - [`sev_task_generate()`](sev_task_generate.md) : Generate Tasks
 - [`sev_task_get()`](sev_task_get.md) : Get a single task by its
@@ -73,18 +75,25 @@
   image collection
 - [`sev_gee_download_drive()`](sev_gee_download_drive.md) : Download a
   Google Earth Engine (GEE) task result from Google Drive
+- [`sev_gee_export()`](sev_gee_export.md) : Export a severity image
 - [`sev_gee_process_task()`](sev_gee_process_task.md) : Process GEE Task
 - [`sev_gee_read_status()`](sev_gee_read_status.md) : Read a Google
   Earth Engine (GEE) status list from disk.
 - [`sev_gee_save_status()`](sev_gee_save_status.md) : Save a Google
   Earth Engine (GEE) status list to disk.
+- [`sev_gee_severity()`](sev_gee_severity.md) : Severity image of a set
+  of fires
 - [`sev_gee_task_status()`](sev_gee_task_status.md) : Retrieve the
   status of a Google Earth Engine (GEE) task and convert it to an R list
   object
 - [`sev_gee_task_wait()`](sev_gee_task_wait.md) : Check the status of a
   Google Earth Engine (GEE) task and wait until completion
-- [`sev_fires_filter()`](sev_fires_filter.md) : Select the fires to
-  process
+- [`sev_sensors()`](sev_sensors.md) : Satellites available
+- [`sev_fires_filter()`](sev_fires_filter.md) : Select the fires of a
+  year
+- [`sev_fires_table()`](sev_fires_table.md) : List the fires of a
+  collection
+- [`sev_fires_batch()`](sev_fires_batch.md) : Split fires into batches
 - [`sev_get_index_fun()`](sev_get_index_fun.md) : Gets a Spectral Index
   Function based on the index name and satellite
 - [`sev_get_mask_fun()`](sev_get_mask_fun.md) : Get a specific Cloud
@@ -94,6 +103,8 @@
 
 ## Products and metadata
 
+- [`sev_merge_batches()`](sev_merge_batches.md) : Join batches into
+  products
 - [`sev_product_name()`](sev_product_name.md) : Generate the Product
   Name
 - [`sev_meta_build()`](sev_meta_build.md) : Metadata of a product
@@ -136,6 +147,8 @@
   clouds in MOD13Q1 vegetation index imagery
 - [`sev_mask_clouds_s2()`](sev_mask_clouds_s2.md) : Masks clouds and
   cirrus from Sentinel-2 imagery
+- [`sev_mask_clouds_s2cs()`](sev_mask_clouds_s2cs.md) : Mask clouds in
+  Sentinel-2 with Cloud Score+
 - [`sev_scale_lt_oli_sr()`](sev_scale_lt_oli_sr.md) : Scales Landsat OLI
   surface reflectance imagery
 - [`sev_scale_lt_tm_sr()`](sev_scale_lt_tm_sr.md) : Scales Landsat TM
@@ -147,8 +160,8 @@
 - [`sev_scale_s2()`](sev_scale_s2.md) : Scales Sentinel-2 imagery data
 - [`sev_adjust_etm_oli()`](sev_adjust_etm_oli.md) : Radiometric
   corrections between Landsat TM/ETM and OLI sensors
-- [`sev_fill_lt7()`](sev_fill_lt7.md) : Interpolates missing values in
-  Landsat 7 imagery
+- [`sev_fill_lt7()`](sev_fill_lt7.md) : Fill the gaps of Landsat-7
+  images
 - [`sev_bitwise_extract()`](sev_bitwise_extract.md) : Extracts bits from
   a numeric value using bitwise operations
 

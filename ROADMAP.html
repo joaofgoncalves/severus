@@ -93,7 +93,7 @@
 <ul><li>
 <strong>LTH treats missing images as 0</strong>, so severity becomes the pre-fire value. Confirmed in existing 2024 products.</li>
 <li>
-<strong>Sentinel-2 cloud band QA60 has no data</strong> from 2022-01-25 to 2024-02-28, so those windows probably had no cloud mask. This needs one small GEE check.</li>
+<strong>Sentinel-2 cloud band QA60 misses most clouds</strong> from 2022-01-26 to 2024-02-27. Checked on cloudy images at four sites: in Portugal, Australia and Zambia it marked 0 to 11% of the area as cloud where 47 to 80% was cloudy. Parts of California are filled.</li>
 <li>
 <strong>The Landsat 7 filter smooths the whole image</strong>, not only the scan-line gaps.</li>
 <li>
@@ -108,6 +108,14 @@
 <ul><li>
 <strong>The per-fire calculation is right and stays.</strong> Each fire has its own start date, so images are searched and composites are made for each polygon separately, and every fire gets the same post-fire period counted from its own start date. This is a key design element of the annual products.</li>
 <li>What limits scale is only how the results are put together: all fires of a year are added, one after another, into a single image that is exported for the whole region at once. The size of that single job grows with the number of fires. Batches (M2) split the fires by location, never by date, so each fire keeps its own dates.</li>
+<li>
+<strong>How this was checked</strong> (December 2026, GlobFire fires, Landsat 8 and MODIS):
+<ul><li>Six fires in Australia with ignition dates from February to December 2019 gave <strong>exactly the same values in one group and one by one</strong>, for the windows ending 3 and 12 months after fire. A separate calculation, written only for this check, gave the same severity, apart from differences of 1 in 10,000 in one case. One of the 12 cases had no clear images, in all three ways. So the loop does not mix the dates of the fires.</li>
+<li>The number of fires in one calculation has a limit. In one area of Zambia, 200 fires took 76 seconds, 400 did not finish in 100 seconds and 800 failed with “Computation is too complex”.</li>
+<li>The same per-fire function run side by side (<code>map()</code>) instead of one after another (<code>iterate()</code>) gave the same values, handled 800 fires in 20 seconds and used half the quota at 200 fires (142 against 302 EECU-seconds).</li>
+</ul></li>
+<li>
+<strong>What was decided:</strong> <code>iterate()</code> stays the default, in batches of up to 50 fires, where both ways cost about the same. <code>sev_config(fireLoop = "map")</code> is there for larger batches.</li>
 <li>Median cost per product, from 84 past jobs over Portugal: Sentinel-2 27.6, LTH 14.2, L8 13.1, MODIS 0.3 EECU-hours. The three indicators repeat the same work.</li>
 <li>Jobs cannot resume: the GEE task exists only in the R session, download failures are hidden, one error stops the loop, and cancelled tasks count as finished.</li>
 </ul></div>
@@ -115,14 +123,14 @@
 <h2 id="roadmap">Roadmap<a class="anchor" aria-label="anchor" href="#roadmap"></a></h2>
 <p>Each milestone ends with a pull request, passing checks and your review.</p>
 <div class="section level3">
-<h3 id="m0-new-repository-done-locally">M0. New repository (done locally)<a class="anchor" aria-label="anchor" href="#m0-new-repository-done-locally"></a></h3>
+<h3 id="m0-new-repository-done">M0. New repository (done)<a class="anchor" aria-label="anchor" href="#m0-new-repository-done"></a></h3>
 <ul><li>Start git here with a clean first commit, without outputs, live task tables or personal details (emails, service accounts, buckets, project IDs).</li>
 <li>Save this roadmap as <code>ROADMAP.md</code> and rewrite <code>CLAUDE.md</code> for the general package.</li>
 <li>
 <strong>Needs your OK:</strong> creating the GitHub repo, and public or private.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="m1-general-package-foundation-done-locally-github-checks-pending">M1. General package foundation (done locally; GitHub checks pending)<a class="anchor" aria-label="anchor" href="#m1-general-package-foundation-done-locally-github-checks-pending"></a></h3>
+<h3 id="m1-general-package-foundation-done">M1. General package foundation (done)<a class="anchor" aria-label="anchor" href="#m1-general-package-foundation-done"></a></h3>
 <ul><li>
 <strong>Settings:</strong> <code><a href="reference/sev_config.html">sev_config()</a></code> replaces <code>globvars.r</code>. It holds the GEE project, storage, region, CRS, fire-year start, naming, project details and quota, and can be saved per project as a readable file. Paths are relative to a project folder the user picks.</li>
 <li>
@@ -139,7 +147,7 @@
 <strong>Done when:</strong> <code>R CMD check --as-cran</code> has 0 errors and 0 warnings, notes are explained, and no country, CRS or account is fixed in <code>R/</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="m2-corrected-and-scalable-calculation">M2. Corrected and scalable calculation<a class="anchor" aria-label="anchor" href="#m2-corrected-and-scalable-calculation"></a></h3>
+<h3 id="m2-corrected-and-scalable-calculation-done">M2. Corrected and scalable calculation (done)<a class="anchor" aria-label="anchor" href="#m2-corrected-and-scalable-calculation-done"></a></h3>
 <p>Main files: <code>R/gee_calc.R</code>, <code>gee_data.R</code>, <code>gee_prepare.R</code>, <code>post_proc.R</code>.</p>
 <ul><li>
 <strong>General input:</strong> the calculation accepts any fire collection with the standard fields, instead of branching on <code>ICNF</code> or <code>EFFIS</code>.</li>

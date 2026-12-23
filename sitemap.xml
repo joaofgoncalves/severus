@@ -48,12 +48,16 @@
 <url><loc>/reference/sev_dataset.html</loc></url>
 <url><loc>/reference/sev_fill_lt7.html</loc></url>
 <url><loc>/reference/sev_fire_year.html</loc></url>
+<url><loc>/reference/sev_fires_batch.html</loc></url>
 <url><loc>/reference/sev_fires_filter.html</loc></url>
+<url><loc>/reference/sev_fires_table.html</loc></url>
 <url><loc>/reference/sev_gee_collection.html</loc></url>
 <url><loc>/reference/sev_gee_download_drive.html</loc></url>
+<url><loc>/reference/sev_gee_export.html</loc></url>
 <url><loc>/reference/sev_gee_process_task.html</loc></url>
 <url><loc>/reference/sev_gee_read_status.html</loc></url>
 <url><loc>/reference/sev_gee_save_status.html</loc></url>
+<url><loc>/reference/sev_gee_severity.html</loc></url>
 <url><loc>/reference/sev_gee_task_status.html</loc></url>
 <url><loc>/reference/sev_gee_task_wait.html</loc></url>
 <url><loc>/reference/sev_get_index_fun.html</loc></url>
@@ -69,6 +73,8 @@
 <url><loc>/reference/sev_mask_clouds_mod09a1.html</loc></url>
 <url><loc>/reference/sev_mask_clouds_mod13q1.html</loc></url>
 <url><loc>/reference/sev_mask_clouds_s2.html</loc></url>
+<url><loc>/reference/sev_mask_clouds_s2cs.html</loc></url>
+<url><loc>/reference/sev_merge_batches.html</loc></url>
 <url><loc>/reference/sev_meta_build.html</loc></url>
 <url><loc>/reference/sev_meta_fill.html</loc></url>
 <url><loc>/reference/sev_meta_template.html</loc></url>
@@ -89,8 +95,10 @@
 <url><loc>/reference/sev_scale_lt_toa.html</loc></url>
 <url><loc>/reference/sev_scale_mod.html</loc></url>
 <url><loc>/reference/sev_scale_s2.html</loc></url>
+<url><loc>/reference/sev_sensors.html</loc></url>
 <url><loc>/reference/sev_setup.html</loc></url>
 <url><loc>/reference/sev_spatial_resolution.task.html</loc></url>
+<url><loc>/reference/sev_task_check.html</loc></url>
 <url><loc>/reference/sev_task_filename.html</loc></url>
 <url><loc>/reference/sev_task_generate.html</loc></url>
 <url><loc>/reference/sev_task_get.html</loc></url>

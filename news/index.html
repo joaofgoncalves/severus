@@ -49,9 +49,27 @@
 <code><a href="../reference/sev_task_generate.html">sev_task_generate()</a></code> accepts values held in variables.</li>
 <li>
 <code><a href="../reference/sev_task_get.html">sev_task_get()</a></code> finds tasks by any identifier, and stops if there is not exactly one.</li>
-<li>The calculation itself is unchanged. The known errors listed in the roadmap are corrected in the next milestone.</li>
+</ul><div class="section level3">
+<h3 id="calculation-product-version-v03-0-0-0-9000">Calculation (product version v03)<a class="anchor" aria-label="anchor" href="#calculation-product-version-v03-0-0-0-9000"></a></h3>
+<ul><li>
+<code><a href="../reference/sev_gee_severity.html">sev_gee_severity()</a></code> describes the calculation. As before, each fire uses its own ignition date, so all fires have the same post-fire period.</li>
+<li>Several indicators are calculated in one export, with the ignition date and the number of clear observations before and after the fire.</li>
+<li>Pixels without clear images before or after the fire have no data. In merged Landsat (<code>LTH</code>) products they had wrong values. Zero is now a valid value.</li>
+<li>Clouds in Sentinel-2 are masked with Cloud Score+. The QA60 band misses most clouds from January 2022 to February 2024.</li>
+<li>Pixels next to clouds are masked in Landsat images. Snow can also be masked.</li>
+<li>Only the gaps of Landsat 7 images are filled. Before, the whole image was smoothed.</li>
+<li>Landsat 9 can be used, and is part of <code>LTH</code>.</li>
+<li>A fixed pre-fire window has its length in months. It was in days.</li>
+<li>Where fires overlap, the most recent one is kept. They were added.</li>
+<li>
+<code><a href="../reference/sev_task_check.html">sev_task_check()</a></code> finds tasks without images or bands and time windows that are still open.</li>
+<li>Fires can be split into batches by location with <code><a href="../reference/sev_fires_batch.html">sev_fires_batch()</a></code> and joined with <code><a href="../reference/sev_merge_batches.html">sev_merge_batches()</a></code>.</li>
+<li>Equal-area projections can be exported.</li>
+<li>Dates can be text in any format or Earth Engine times. Year and area fields are optional.</li>
 </ul></div>
-  </main></div>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

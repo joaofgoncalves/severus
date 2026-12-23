@@ -67,15 +67,20 @@
 <h2 id="architecture">Architecture<a class="anchor" aria-label="anchor" href="#architecture"></a></h2>
 <p><strong>Settings</strong> (<code>config.R</code>): <code><a href="reference/sev_config.html">sev_config()</a></code> holds region, CRS, datasets, naming and account; <code><a href="reference/sev_dataset.html">sev_dataset()</a></code> describes one burned area asset and its field names. Functions take <code>config = sev_config_get()</code>.</p>
 <p><strong>Tasks</strong> (<code>task_generator.R</code>, <code>task_management.R</code>): one row per product. <code><a href="reference/sev_task_generate.html">sev_task_generate()</a></code> expands parameter vectors into rows; <code><a href="reference/sev_task_get.html">sev_task_get()</a></code> returns one row of class <code>task</code>, read with accessors such as <code>sev_sat_code(task)</code>. The CSV table and the <code>sev_task_update_*()</code> functions are temporary: the SQLite job engine of M3 replaces them. There is no loop that runs a whole table yet.</p>
-<p><strong>GEE computation</strong> (<code>gee_calc.R</code>), in <code><a href="reference/sev_gee_process_task.html">sev_gee_process_task()</a></code>:</p>
-<ol style="list-style-type: decimal"><li>Select fires for the year, above the minimum size and with a valid date (<code><a href="reference/sev_fires_filter.html">sev_fires_filter()</a></code>).</li>
-<li>Look up the cloud mask, scaling and index functions for the sensor (<code><a href="reference/sev_get_mask_fun.html">sev_get_mask_fun()</a></code>, <code><a href="reference/sev_get_scale_fun.html">sev_get_scale_fun()</a></code>, <code><a href="reference/sev_get_index_fun.html">sev_get_index_fun()</a></code>).</li>
-<li>For each fire polygon, build pre- and post-fire composites around its own ignition date: filter, mask, scale, compute the index per image, then take the median.</li>
-<li>Compute the indicator, clip to the polygon and add it to an accumulating image with server-side <code>iterate()</code>.</li>
-<li>Export to Google Drive.</li>
-</ol><p><code><a href="reference/sev_gee_collection.html">sev_gee_collection()</a></code> renames every sensor’s bands to common names (<code>Blue</code>, <code>NIR</code>, <code>SWIR1</code>, …), so index functions are written once. Tasseled cap and NBRP are sensor-specific. <code>LTH</code> merges Landsat 5, 7 and 8, adjusting TM/ETM+ reflectance to OLI.</p>
-<p><strong>After the export</strong>: <code><a href="reference/sev_gee_download_drive.html">sev_gee_download_drive()</a></code>, <code><a href="reference/sev_raster_zeros_to_na.html">sev_raster_zeros_to_na()</a></code>, optionally <code><a href="reference/sev_project.html">sev_project()</a></code>, then <code><a href="reference/sev_meta_build.html">sev_meta_build()</a></code> and <code><a href="reference/sev_meta_write.html">sev_meta_write()</a></code>.</p>
-<p><strong>Adding an index</strong> means editing <code>gee_indices.R</code>, the lookup in <code>gee_calc.R</code>, the name and formula in <code>metadata.R</code>, and <code><a href="reference/sev_task_values.html">sev_task_values()</a></code>. A new sensor also needs <code>gee_data.R</code>, <code>gee_prepare.R</code> and <code><a href="reference/sev_spatial_resolution.task.html">sev_spatial_resolution.task()</a></code>.</p>
+<p><strong>Sensors and time windows</strong> (<code>sensors.R</code>): <code><a href="reference/sev_sensors.html">sev_sensors()</a></code> holds pixel size and dates of each satellite. <code>sev_window_dates()</code> gives the windows of one ignition date in R; it must agree with <code><a href="reference/sev_gee_severity.html">sev_gee_severity()</a></code>. <code><a href="reference/sev_task_check.html">sev_task_check()</a></code> finds tasks without images or bands and windows that have not ended.</p>
+<p><strong>GEE computation</strong> (<code>gee_calc.R</code>):</p>
+<ol style="list-style-type: decimal"><li>
+<code>sev_task_fires()</code> selects the fires and gives them standard fields: <code>fire_id</code>, <code>fire_date</code> (text), <code>area_ha</code>.</li>
+<li>
+<code><a href="reference/sev_gee_severity.html">sev_gee_severity()</a></code> is the core. For <strong>each fire polygon</strong> it builds pre- and post-fire composites around <strong>its own ignition date</strong>: filter, mask, scale, fill, harmonize, compute the index per image, then take the median. Every fire gets the same post-fire period, counted from the day it started.</li>
+<li>The result has one band per indicator plus <code>DATE</code>, <code>NPRE</code> and <code>NPOST</code>. Fires are sorted by date and put together with server-side <code>iterate()</code> (default) or <code>map()</code> + <code>mosaic()</code> (<code>fireLoop</code>), with the most recent on top.</li>
+<li>
+<code><a href="reference/sev_gee_export.html">sev_gee_export()</a></code> exports to Google Drive on a pixel grid shared by all batches.</li>
+</ol><p><code>LTH</code> joins the Landsat satellites with images in those years, adjusting TM/ETM+ reflectance to OLI.</p>
+<p><strong>Batches</strong> (<code>batches.R</code>): <code><a href="reference/sev_fires_table.html">sev_fires_table()</a></code> lists the fires with their limits, <code><a href="reference/sev_fires_batch.html">sev_fires_batch()</a></code> groups them by location (never by date), <code><a href="reference/sev_merge_batches.html">sev_merge_batches()</a></code> joins the files and keeps the most recent fire.</p>
+<p><code><a href="reference/sev_gee_collection.html">sev_gee_collection()</a></code> renames every sensor’s bands to common names (<code>Blue</code>, <code>NIR</code>, <code>SWIR1</code>, …), so index functions are written once. Tasseled cap and NBRP are sensor-specific.</p>
+<p><strong>After the export</strong>: <code><a href="reference/sev_gee_download_drive.html">sev_gee_download_drive()</a></code>, <code><a href="reference/sev_merge_batches.html">sev_merge_batches()</a></code>, optionally <code><a href="reference/sev_project.html">sev_project()</a></code>, then <code><a href="reference/sev_meta_build.html">sev_meta_build()</a></code> and <code><a href="reference/sev_meta_write.html">sev_meta_write()</a></code>.</p>
+<p><strong>Adding an index</strong> means editing <code>gee_indices.R</code>, the lookup in <code>gee_calc.R</code>, the name and formula in <code>metadata.R</code>, and <code><a href="reference/sev_task_values.html">sev_task_values()</a></code>. A new sensor also needs <code>gee_data.R</code>, <code>gee_prepare.R</code> and <code><a href="reference/sev_sensors.html">sev_sensors()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="product-conventions">Product conventions<a class="anchor" aria-label="anchor" href="#product-conventions"></a></h2>
@@ -84,21 +89,17 @@
 <li>
 <code>R003P006</code> = 3-month moving composite ending 6 months after fire (months 4 to 6); <code>S</code> replaces <code>R</code> for a fixed pre-fire window.</li>
 </ul><p>Indicators: <code>DELTA</code> = pre - post; <code>RDT</code> = delta / sqrt(abs(pre)); <code>RBR</code> = delta / (pre + 1.001).</p>
-<p>Values are INT4S scaled by 10000, with 0 as no-data in the GEE export. Months count as 30 days.</p>
+<p>Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid value. Months count as 30 days.</p>
 </div>
 <div class="section level2">
-<h2 id="known-issues-to-correct-in-m2">Known issues, to correct in M2<a class="anchor" aria-label="anchor" href="#known-issues-to-correct-in-m2"></a></h2>
-<ul><li>
-<code>LTH</code> replaces a missing side (no images before or after) with 0, so severity is wrong there. Other sensors skip the pixel.</li>
-<li>The Sentinel-2 mask uses QA60, which has no data from 2022-01-25 to 2024-02-28.</li>
+<h2 id="things-to-know">Things to know<a class="anchor" aria-label="anchor" href="#things-to-know"></a></h2>
+<ul><li>Pre-fire minus post-fire is used for every index, so the sign is reversed for indices that rise after fire (e.g. BAI, MIRBI).</li>
+<li>Never read Earth Engine times (milliseconds) into R: reticulate returns -1 for whole numbers above 2^31, without an error, and the next Python call fails with a misleading message. Format dates as text in Earth Engine.</li>
+<li>QA60 marks most clouds as clear from 2022-01-26 to 2024-02-27, so Cloud Score+ is the default for Sentinel-2.</li>
+<li>Earth Engine reads coordinate systems as EPSG codes or WKT 1, not WKT 2 or PROJ text: use <code>sev_crs_gee()</code>.</li>
+<li>More than about 200 fires in one <code>iterate()</code> calculation can fail with “Computation is too complex”.</li>
 <li>
-<code><a href="reference/sev_fill_lt7.html">sev_fill_lt7()</a></code> smooths the whole image, not only the gaps.</li>
-<li>Landsat 9 (<code>L9OLI</code>) has band, mask and index support but is not in <code><a href="reference/sev_task_values.html">sev_task_values()</a></code>, <code><a href="reference/sev_spatial_resolution.task.html">sev_spatial_resolution.task()</a></code> or <code>LTH</code>.</li>
-<li>With <code>preFireType = "fixed"</code>, <code>preFireRef</code> is applied as days, not months.</li>
-<li>Overlapping fires in the same year are summed, and true zero values become NA.</li>
-<li>Pre-fire minus post-fire is used for every index, so the sign is reversed for indices that rise after fire (e.g. BAI, MIRBI).</li>
-<li>Nothing checks that the time window has closed or that the sensor has data for it.</li>
-<li>Equal-area projections chosen by <code><a href="reference/sev_crs_choose.html">sev_crs_choose()</a></code> are not accepted for exports yet.</li>
+<code>test-live.R</code> is the only test that connects to Google. It runs only with <code>SEV_LIVE_PROJECT</code> set, and alone (<code>filter = "live"</code>), because the offline Earth Engine stays active in the session.</li>
 </ul></div>
 <div class="section level2">
 <h2 id="code-style">Code style<a class="anchor" aria-label="anchor" href="#code-style"></a></h2>

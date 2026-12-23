@@ -38,7 +38,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sev_get_mask_fun</span><span class="op">(</span><span class="va">satCode</span>, modisProduct <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sev_get_mask_fun</span><span class="op">(</span><span class="va">satCode</span>, modisProduct <span class="op">=</span> <span class="cn">NULL</span>, config <span class="op">=</span> <span class="fu"><a href="sev_config_get.html">sev_config_get</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -51,6 +51,10 @@
 
 <dt id="arg-modisproduct">modisProduct<a class="anchor" aria-label="anchor" href="#arg-modisproduct"></a></dt>
 <dd><p>The MODIS product (character). Default is NULL.</p></dd>
+
+
+<dt id="arg-config">config<a class="anchor" aria-label="anchor" href="#arg-config"></a></dt>
+<dd><p>Settings created with <code><a href="sev_config.html">sev_config()</a></code>, with the options of the masks.</p></dd>
 
 </dl></div>
     <div class="section level2">

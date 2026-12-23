@@ -1,9 +1,7 @@
-# Select the fires to process
+# Select the fires of a year
 
-Gets burned area polygons from a Google Earth Engine asset and keeps
-those of one year, above a minimum size and with an ignition date. Works
-with any dataset: the field names come from
-[`sev_dataset()`](sev_dataset.md).
+Selects burned areas in a Google Earth Engine dataset by year, size and
+date, and gives them the same field names, whatever the dataset uses.
 
 ## Usage
 
@@ -12,10 +10,14 @@ sev_fires_filter(
   baGEEasset,
   referenceYear,
   minFireSizeHa = 5,
-  dateField,
-  yearField,
-  areaField,
-  excludeDates = NULL
+  dateField = "fire_date",
+  yearField = NULL,
+  areaField = NULL,
+  idField = NULL,
+  dateFormat = NULL,
+  excludeDates = NULL,
+  fireYearStart = 1,
+  region = NULL
 )
 ```
 
@@ -23,42 +25,55 @@ sev_fires_filter(
 
 - baGEEasset:
 
-  The GEE asset with the burned area polygons.
+  Asset of the dataset, or an `ee.FeatureCollection`.
 
 - referenceYear:
 
-  The year (or fire year) to select.
+  Year of the fires.
 
 - minFireSizeHa:
 
-  The minimum fire size in hectares.
+  Minimum fire size, in hectares.
 
 - dateField:
 
-  Name of the field with the ignition date.
+  Field with the ignition date.
 
 - yearField:
 
-  Name of the field with the year.
+  Field with the year of the fire. If `NULL`, the year is taken from the
+  ignition date.
 
 - areaField:
 
-  Name of the field with the burned area in hectares.
+  Field with the burned area in hectares. If `NULL`, the area is
+  calculated from the polygon.
+
+- idField:
+
+  Field that identifies the fire. If `NULL`, the Earth Engine index.
+
+- dateFormat:
+
+  How dates are written. `NULL`: text that starts with year, month and
+  day, as in `2024-08-15`. `"time"`: Earth Engine time numbers.
+  Otherwise a pattern, for example `"dd/MM/yyyy"`.
 
 - excludeDates:
 
-  Placeholder dates to leave out. `{year}` is replaced by the reference
-  year.
+  Dates that mean "unknown" in the dataset, as they are written there.
+  `{year}` is replaced by the year, for example `"{year}-01-01"`.
+
+- fireYearStart:
+
+  First month of the fire year, when `yearField` is `NULL`.
+
+- region:
+
+  Keep only fires that touch this area: `c(xmin, ymin, xmax, ymax)` in
+  degrees. If `NULL`, all fires are used.
 
 ## Value
 
-The selected fires as an `ee.FeatureCollection`.
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-sev_fires_filter("projects/my-project/assets/fires", 2025, 10,
-                 "fire_date", "fire_year", "area_ha")
-} # }
-```
+An `ee.FeatureCollection` with the fields `fire_id`, `fire_date`
+(year-month-day, as text) and `area_ha`.

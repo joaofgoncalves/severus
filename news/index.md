@@ -25,5 +25,31 @@ First version as an R package, from the SeverusPT code.
   values held in variables.
 - [`sev_task_get()`](../reference/sev_task_get.md) finds tasks by any
   identifier, and stops if there is not exactly one.
-- The calculation itself is unchanged. The known errors listed in the
-  roadmap are corrected in the next milestone.
+
+### Calculation (product version v03)
+
+- [`sev_gee_severity()`](../reference/sev_gee_severity.md) describes the
+  calculation. As before, each fire uses its own ignition date, so all
+  fires have the same post-fire period.
+- Several indicators are calculated in one export, with the ignition
+  date and the number of clear observations before and after the fire.
+- Pixels without clear images before or after the fire have no data. In
+  merged Landsat (`LTH`) products they had wrong values. Zero is now a
+  valid value.
+- Clouds in Sentinel-2 are masked with Cloud Score+. The QA60 band
+  misses most clouds from January 2022 to February 2024.
+- Pixels next to clouds are masked in Landsat images. Snow can also be
+  masked.
+- Only the gaps of Landsat 7 images are filled. Before, the whole image
+  was smoothed.
+- Landsat 9 can be used, and is part of `LTH`.
+- A fixed pre-fire window has its length in months. It was in days.
+- Where fires overlap, the most recent one is kept. They were added.
+- [`sev_task_check()`](../reference/sev_task_check.md) finds tasks
+  without images or bands and time windows that are still open.
+- Fires can be split into batches by location with
+  [`sev_fires_batch()`](../reference/sev_fires_batch.md) and joined with
+  [`sev_merge_batches()`](../reference/sev_merge_batches.md).
+- Equal-area projections can be exported.
+- Dates can be text in any format or Earth Engine times. Year and area
+  fields are optional.

@@ -8,7 +8,7 @@ masks based on the extracted values.
 ## Usage
 
 ``` r
-sev_mask_clouds_mod09a1(image)
+sev_mask_clouds_mod09a1(image, snow = FALSE)
 ```
 
 ## Arguments
@@ -16,6 +16,10 @@ sev_mask_clouds_mod09a1(image)
 - image:
 
   An ee\$Image object representing the MOD09A1 imagery.
+
+- snow:
+
+  Also mask snow?
 
 ## Value
 

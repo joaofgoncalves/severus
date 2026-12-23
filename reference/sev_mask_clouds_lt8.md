@@ -8,7 +8,7 @@ image.
 ## Usage
 
 ``` r
-sev_mask_clouds_lt8(img)
+sev_mask_clouds_lt8(img, dilated = TRUE, snow = FALSE)
 ```
 
 ## Arguments
@@ -16,6 +16,14 @@ sev_mask_clouds_lt8(img)
 - img:
 
   An Earth Engine image object representing Landsat 8 imagery.
+
+- dilated:
+
+  Also mask the pixels next to clouds?
+
+- snow:
+
+  Also mask snow?
 
 ## Value
 

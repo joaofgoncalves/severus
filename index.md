@@ -7,11 +7,9 @@ for any set of dated burned area polygons, anywhere in the world. Each
 fire is compared with the same period of a year before it, using
 cloud-masked median composites and the ignition date of that fire.
 
-> **Status: in development. Do not use the results yet.** The
-> calculation still has known errors from the original code, for example
-> with merged Landsat data and Sentinel-2 cloud masks. They are
-> corrected in the next milestone. The job engine that runs whole
-> catalogues comes after that. See the [roadmap](ROADMAP.md).
+> **Status: in development.** The calculation was corrected and checked
+> on fires in five regions (see [NEWS](NEWS.md)). The job engine that
+> runs whole catalogues comes next. See the [roadmap](ROADMAP.md).
 
 ## What it covers
 

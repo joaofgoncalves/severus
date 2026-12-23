@@ -33,3 +33,8 @@ sev_raster_zeros_to_na(rstPath, writeRast = TRUE, COG = FALSE, ...)
 ## Value
 
 The modified raster.
+
+## Details
+
+Only for files made before version v03, where zero meant "no data". In
+newer products zero is a valid value, and this function would remove it.

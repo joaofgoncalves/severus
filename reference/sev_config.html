@@ -52,6 +52,11 @@ package has no built-in region, account or dataset.</p>
 <span>  crs <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  region <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fireYearStart <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  s2CloudMask <span class="op">=</span> <span class="st">"csplus"</span>,</span>
+<span>  s2ClearScore <span class="op">=</span> <span class="fl">0.6</span>,</span>
+<span>  maskDilated <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  maskSnow <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  fireLoop <span class="op">=</span> <span class="st">"iterate"</span>,</span>
 <span>  projectDir <span class="op">=</span> <span class="st">"."</span>,</span>
 <span>  geeProject <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  geeUser <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -100,6 +105,32 @@ Use <code>xmin &gt; xmax</code> for a region that crosses the 180 degree meridia
 calendar years, or for example 7 where the fire season crosses the new year. It is
 the default of <code><a href="sev_fire_year.html">sev_fire_year()</a></code>, and does not change the years already stored in
 a dataset.</p></dd>
+
+
+<dt id="arg-s-cloudmask">s2CloudMask<a class="anchor" aria-label="anchor" href="#arg-s-cloudmask"></a></dt>
+<dd><p>Cloud mask for Sentinel-2: <code>"csplus"</code> (Cloud Score+) or <code>"qa60"</code>,
+which misses most clouds from January 2022 to February 2024.</p></dd>
+
+
+<dt id="arg-s-clearscore">s2ClearScore<a class="anchor" aria-label="anchor" href="#arg-s-clearscore"></a></dt>
+<dd><p>Minimum Cloud Score+ of a clear pixel, from 0 to 1. See
+<code><a href="sev_mask_clouds_s2cs.html">sev_mask_clouds_s2cs()</a></code>.</p></dd>
+
+
+<dt id="arg-maskdilated">maskDilated<a class="anchor" aria-label="anchor" href="#arg-maskdilated"></a></dt>
+<dd><p>Also mask the pixels next to clouds in Landsat images?</p></dd>
+
+
+<dt id="arg-masksnow">maskSnow<a class="anchor" aria-label="anchor" href="#arg-masksnow"></a></dt>
+<dd><p>Also mask snow? Useful in cold regions. Not available for MODIS
+vegetation products.</p></dd>
+
+
+<dt id="arg-fireloop">fireLoop<a class="anchor" aria-label="anchor" href="#arg-fireloop"></a></dt>
+<dd><p>How the fires of a batch are put together: <code>"iterate"</code>, one after
+another, or <code>"map"</code>, side by side. Each fire is calculated in the same way, with its
+own ignition date, and the results are the same. <code>"map"</code> is faster and uses less
+quota for batches of more than about 50 fires.</p></dd>
 
 
 <dt id="arg-projectdir">projectDir<a class="anchor" aria-label="anchor" href="#arg-projectdir"></a></dt>

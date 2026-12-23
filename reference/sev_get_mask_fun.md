@@ -6,7 +6,7 @@ based on the specified parameters.
 ## Usage
 
 ``` r
-sev_get_mask_fun(satCode, modisProduct = NULL)
+sev_get_mask_fun(satCode, modisProduct = NULL, config = sev_config_get())
 ```
 
 ## Arguments
@@ -18,6 +18,11 @@ sev_get_mask_fun(satCode, modisProduct = NULL)
 - modisProduct:
 
   The MODIS product (character). Default is NULL.
+
+- config:
+
+  Settings created with [`sev_config()`](sev_config.md), with the
+  options of the masks.
 
 ## Value
 

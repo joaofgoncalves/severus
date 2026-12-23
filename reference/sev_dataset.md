@@ -11,8 +11,10 @@ sev_dataset(
   code,
   asset = NULL,
   dateField = "fire_date",
-  yearField = "fire_year",
-  areaField = "area_ha",
+  yearField = NULL,
+  areaField = NULL,
+  idField = NULL,
+  dateFormat = NULL,
   excludeDates = NULL,
   url = NULL
 )
@@ -34,17 +36,29 @@ sev_dataset(
 
 - dateField:
 
-  Field with the ignition date. Dates must start with `YYYY-MM-DD`.
+  Field with the ignition date.
 
 - yearField:
 
-  Field with the year of each fire. If your fire year does not start in
+  Field with the year of each fire, if there is one. Otherwise the year
+  is taken from the ignition date. If your fire year does not start in
   January, this field must hold the fire year: see
   [`sev_fire_year()`](sev_fire_year.md).
 
 - areaField:
 
-  Field with the burned area in hectares.
+  Field with the burned area in hectares, if there is one. Otherwise the
+  area is calculated from the polygons.
+
+- idField:
+
+  Field that identifies each fire, if there is one.
+
+- dateFormat:
+
+  How dates are written. `NULL`: text that starts with `YYYY-MM-DD`.
+  `"time"`: Earth Engine time numbers. Otherwise a pattern, for example
+  `"dd/MM/yyyy"`.
 
 - excludeDates:
 
@@ -78,10 +92,16 @@ sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
 #> [1] "ignition"
 #> 
 #> $yearField
-#> [1] "fire_year"
+#> NULL
 #> 
 #> $areaField
-#> [1] "area_ha"
+#> NULL
+#> 
+#> $idField
+#> NULL
+#> 
+#> $dateFormat
+#> NULL
 #> 
 #> $excludeDates
 #> NULL

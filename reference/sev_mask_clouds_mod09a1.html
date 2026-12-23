@@ -44,7 +44,7 @@ using the <code>sev_bitwise_extract</code> function and applies masks based on t
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sev_mask_clouds_mod09a1</span><span class="op">(</span><span class="va">image</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sev_mask_clouds_mod09a1</span><span class="op">(</span><span class="va">image</span>, snow <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -53,6 +53,10 @@ using the <code>sev_bitwise_extract</code> function and applies masks based on t
 
 <dl><dt id="arg-image">image<a class="anchor" aria-label="anchor" href="#arg-image"></a></dt>
 <dd><p>An ee$Image object representing the MOD09A1 imagery.</p></dd>
+
+
+<dt id="arg-snow">snow<a class="anchor" aria-label="anchor" href="#arg-snow"></a></dt>
+<dd><p>Also mask snow?</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -1,0 +1,43 @@
+# Split fires into batches
+
+Groups fires that are close together, so each group can be calculated
+and exported on its own. Only the location is used: the ignition date of
+each fire is kept and fires of any date can be in the same batch.
+
+## Usage
+
+``` r
+sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000)
+```
+
+## Arguments
+
+- fireTable:
+
+  A data frame from [`sev_fires_table()`](sev_fires_table.md).
+
+- maxFires:
+
+  Most fires in a batch.
+
+- maxWidth:
+
+  Largest width and height of a batch, in the units of the coordinate
+  system (metres). A fire that is larger gets its own batch.
+
+## Value
+
+Whole numbers: the batch of each fire.
+
+## Details
+
+The fires are split in two halves along the longest side of their area,
+as many times as needed.
+
+## Examples
+
+``` r
+fires <- data.frame(xmin = c(0, 100, 90000), ymin = 0, xmax = c(50, 150, 90050), ymax = 50)
+sev_fires_batch(fires, maxFires = 2)
+#> [1] 1 2 2
+```
