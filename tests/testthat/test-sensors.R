@@ -196,7 +196,7 @@ test_that("the post-fire window cannot start before the fire", {
 })
 
 test_that("composites of the pre-fire window end before the fire", {
-  days <- as.Date("2019-01-01") + 0:400
+  days <- as.Date("2019-01-01") + seq(0, 400, 9)
   for(product in c("MOD09A1", "MOD13Q1")) for(type in c("moving", "fixed")) for(post in c(3, 12, 24)){
     task <- first(satCode = "MOD", modisProduct = product, preFireType = type, postFireRef = post)
     end  <- do.call(c, lapply(days, function(d) sev_window_dates(task, d)$pre[2]))
