@@ -32,6 +32,19 @@ test_that("date formats are understood, and bad dates become empty", {
   expect_equal(sev_parse_date(1604361600000, "time"), day)
   expect_equal(sev_parse_date(as.POSIXct("2020-11-03", tz = "UTC")), day)
   expect_true(all(is.na(sev_parse_date(c("unknown", "", NA, "2020-13-45")))))
+  # Never guess: these could be read as the years 26 and 19
+  expect_true(all(is.na(sev_parse_date(c("26/12/2019", "26-12-2019", "20191226")))))
+  expect_true(is.na(sev_parse_date("26/12/19", "dd/MM/yyyy")))
+})
+
+test_that("a date format is only suggested when it is certain", {
+  expect_equal(sev_guess_dates(c("26/12/2019", "03/04/2019", NA))$format, "dd/MM/yyyy")
+  expect_equal(sev_guess_dates(c("12.26.2019", "03.04.2019"))$format, "MM.dd.yyyy")
+  expect_equal(sev_guess_dates(c("03/04/2019", "05/06/2019")), list(share = 1, format = ""))
+  expect_equal(sev_guess_dates(c("2019-12-26 10:00", "x")), list(share = 0.5, format = ""), ignore_attr = TRUE)
+  expect_equal(sev_guess_dates(as.Date("2019-12-26"))$share, 1)
+  expect_equal(sev_guess_dates(c("23651804", "abc"))$share, 0)
+  expect_equal(sev_guess_dates(1:3)$share, 0)
 })
 
 test_that("area is right at any latitude", {
@@ -88,6 +101,7 @@ test_that("clear messages for wrong input", {
   s <- shapes(day = "2019-02-03")
   expect_error(sev_fires_read(s, dateField = "date"), "The fields are: day")
   expect_error(sev_fires_read("nothing.gpkg"), "not found")
+  expect_error(sev_fires_read(shapes(day = "26/12/2019"), dateField = "day"), "first value is \"26/12/2019\"")
   expect_error(sev_fires_read(sf::st_set_crs(s, NA), dateField = "day"), "coordinate system")
   expect_error(sev_fires_check(s), "sev_fires_read")
   expect_error(sev_dataset("A", "A", asset = "x", file = "y"), "not both")

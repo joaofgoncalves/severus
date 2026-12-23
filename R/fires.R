@@ -88,6 +88,11 @@ sev_fires_read <- function(x, dateField = "fire_date", idField = NULL, areaField
   date <- sev_parse_date(x[[dateField]], dateFormat)
   quality[is.na(date)] <- NA
 
+  if(nrow(x) > 0 && all(is.na(date))){
+    stop("No date could be read in field '", dateField, "'. The first value is \"", as.character(x[[dateField]][1]),
+         "\". Set dateFormat, for example \"dd/MM/yyyy\".", call. = FALSE)
+  }
+
   out <- sf::st_sf(fire_id      = make.unique(id, sep = "_"),
                    fire_date    = date,
                    fire_year    = sev_fire_year(date, fireYearStart),
@@ -194,17 +199,46 @@ sev_parse_date <- function(x, dateFormat = NULL){
   }
 
   if(is.null(dateFormat)){
-    text <- substr(trimws(as.character(x)), 1, 10)
-    out  <- as.Date(text, format = "%Y-%m-%d")
-    # GDAL can write dates with slashes
-    return(as.Date(ifelse(is.na(out), as.Date(text, format = "%Y/%m/%d"), out), origin = "1970-01-01"))
+    # GDAL can write dates with slashes. The year needs 4 digits: R would read
+    # 26/12/2019 as the year 26
+    text <- gsub("/", "-", substr(trimws(as.character(x)), 1, 10), fixed = TRUE)
+    text[!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", text)] <- NA
+    return(as.Date(text, format = "%Y-%m-%d"))
   }
 
   # Same patterns as Earth Engine: dd/MM/yyyy
   pattern <- dateFormat
   codes   <- c(yyyy = "%Y", YYYY = "%Y", MM = "%m", dd = "%d", HH = "%H", mm = "%M", ss = "%S")
   for(nm in names(codes)) pattern <- gsub(nm, codes[[nm]], pattern, fixed = TRUE)
-  return(as.Date(strptime(trimws(as.character(x)), format = pattern, tz = "UTC")))
+  out <- as.Date(strptime(trimws(as.character(x)), format = pattern, tz = "UTC"))
+  out[which(out < as.Date("1000-01-01"))] <- NA   # year with 2 digits
+  return(out)
+}
+
+
+# Which format do these dates have? The share of values that look like dates, and the
+# format if it is certain: 26/12/2019 can only start with the day, 03/04/2019 can be both.
+sev_guess_dates <- function(x){
+
+  if(inherits(x, c("Date", "POSIXt"))) return(list(share = mean(!is.na(x)), format = ""))
+
+  text <- trimws(as.character(x))
+  text <- text[!is.na(text) & text != ""]
+  if(length(text) == 0) return(list(share = 0, format = ""))
+
+  iso  <- grepl("^[0-9]{4}[-/][0-9]{2}[-/][0-9]{2}", text)
+  if(mean(iso) >= 0.5) return(list(share = mean(iso), format = ""))
+
+  part <- regmatches(text, regexec("^([0-9]{2})([-/.])([0-9]{2})[-/.]([0-9]{4})", text))
+  part <- part[lengths(part) > 0]
+  if(length(part) == 0) return(list(share = 0, format = ""))
+
+  first  <- max(as.integer(vapply(part, `[`, "", 2)))
+  second <- max(as.integer(vapply(part, `[`, "", 4)))
+  sep    <- part[[1]][3]
+  format <- if(first > 12 && second <= 12) paste("dd", "MM", "yyyy", sep = sep) else
+            if(second > 12 && first <= 12) paste("MM", "dd", "yyyy", sep = sep) else ""
+  return(list(share = length(part) / length(text), format = format))
 }
 
 
