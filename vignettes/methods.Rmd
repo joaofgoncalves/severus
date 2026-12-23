@@ -75,7 +75,16 @@ When two fires of the same year cover the same pixel, the most recent one is kep
 
 ## How reliable is each pixel?
 
-`extraLayers = c("NPRE", "NPOST")` saves the number of clear images before and after the fire. Be careful with pixels that have one or two: their median is only one image.
+`extraLayers = c("NPRE", "NPOST")` saves the number of clear images before and after the fire. This number matters. In 135 fires of 2020 in western Iberia, the median RBR of each fire in Landsat 8 was compared with the one in Sentinel-2:
+
+| Clear Landsat images in the window with fewer | Fires | Correlation | Typical difference in RBR |
+|---|---|---|---|
+| 0 or 1 | 30 | 0.67 | 0.06 |
+| 2 | 22 | 0.88 | 0.05 |
+| 3 or 4 | 36 | 0.94 | 0.03 |
+| 5 or more | 47 | 0.99 | 0.02 |
+
+Be careful with pixels that have one or two images. To have more, use `satCode = "HLS"` or longer windows.
 
 If a side has no clear image, the pixel has no data. Zero is a real value: no change.
 

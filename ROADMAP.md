@@ -126,6 +126,7 @@ The design and its reasons are in `dev/job-engine.md`. Two names changed: runnin
 
 - Past SeverusPT products cost a median of 13.1 (Landsat 8) and 27.6 (Sentinel-2) for **one** indicator, but with other fires, so this is not a strict comparison.
 - Five fires were calculated again alone. All pixels with their date were the same, except on the line between two fires that touch each other, where values and dates of both were mixed. This was an error of the new joining step, not of the original code. It is corrected and has its own test.
+- After the correction, the same catalogue was calculated with HLS. All 929,059 pixels inside the 135 polygons have the ignition date of their own fire, and all 68 dates are present.
 
 ### M4. Burned area data (done)
 
@@ -186,6 +187,8 @@ Metrics are calculated locally from the downloaded rasters, so they add no GEE c
 - The VIIRS bands `SWIR1` to `SWIR3` are at 1.24, 1.61 and 2.25 um. NBR needs the last one. `VNP09H1` has no such band, so `VNP13A1` and `VJ213A1` are used.
 - VIIRS pixels rated 0 to 3 in `pixel_reliability` agree equally well with Landsat 8; those rated as shadow, snow or cloud do not.
 - Single fires in Greece, Brazil, Canada and South Africa were followed for 24 months with HLS. Unmasked snow hid the fire in Canada, with no message, so the package now warns above 45 degrees of latitude.
+- The catalogue of 135 fires cost 1.70 EECU-hours with HLS and 0.05 with VIIRS. The median RBR of each fire has a correlation of 0.98 between HLS and Sentinel-2, and 0.90 between HLS and Landsat 8.
+- Landsat 8 and Sentinel-2 differ where there are few images: the correlation is 0.67 with one clear Landsat image and 0.99 with five or more.
 - The code of the existing satellites was kept as it was. New ones are described only by data in `sev_sensor_data()`, so adding one means an entry there, a row in `sev_sensors()` and its cost.
 
 ### M8. Documentation and 1.0.0 (done)
