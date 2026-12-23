@@ -200,4 +200,4 @@ What changed in each version is in [NEWS](NEWS.md). Problems and ideas are welco
 
 `severus` starts from the code of the [SeverusPT](https://severus.pt) project, which mapped burn severity in mainland Portugal with funding from the Portuguese Foundation for Science and Technology (FCT). That project was led by BIOPOLIS/CIBIO/InBIO, University of Porto, with the Polytechnic Institute of Viana do Castelo. This package is independent of it and is meant for any region.
 
-Author: João Gonçalves. Contributors: Duarte Velho, Bruno Marcos, Ana Paula Portela.
+Author: João Gonçalves
