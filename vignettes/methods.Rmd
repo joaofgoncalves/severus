@@ -35,7 +35,7 @@ An index such as NBR changes with the seasons. Comparing August before the fire 
 
 It is always before the fire. For windows that end more than 12 months after the fire, it goes back two years or more, so it stays clean.
 
-MODIS and VIIRS images join 8 or 16 days. The ones used for the period before the fire end before the ignition date.
+MODIS and VIIRS images join 8 or 16 days. The ones used for the period before the fire always end before the ignition date. When the period is close to the fire, it moves back by up to 15 days and keeps its length.
 
 With `preFireType = "fixed"`, the window before the fire ends on the ignition date instead. Use it when the previous year is not a good reference, for example because of another fire.
 

@@ -193,7 +193,7 @@ Metrics are calculated locally from the downloaded rasters, so they add no GEE c
 
 ### Review before 1.0.0 (done)
 
-An independent review of the calculation and the job engine compared 6,588 cases of ignition date, window type and length in Earth Engine and in R, and found no difference: each fire keeps its own dates. It also found 15 problems around that rule, all reproduced and corrected in 0.5.0 (see `NEWS.md`), each with a test.
+An independent review of the calculation and the job engine compared 12,960 cases of ignition date, window type, length and satellite in Earth Engine and in R, and found no difference: each fire keeps its own dates. It also found 15 problems around that rule, and a second round that checked the corrections found nine more. All were corrected in 0.5.0 (see `NEWS.md`), each with a test.
 
 ### M8. Documentation and 1.0.0 (done)
 
