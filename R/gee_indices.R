@@ -29,12 +29,12 @@
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate NDVI
-#' # ndvi <- spt_calc_ndvi(img)
+#' # ndvi <- sev_calc_ndvi(img)
 #'
 #' @export
 #'
 
-spt_calc_ndvi <- function(img) {
+sev_calc_ndvi <- function(img) {
   out <- ee$Image$normalizedDifference(img, c('NIR', 'Red'))
   out <- out$set("system:time_start", img$get("system:time_start"))
   out <- out$rename('NDVI')
@@ -64,12 +64,12 @@ spt_calc_ndvi <- function(img) {
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR
-#' # nbr <- spt_calc_nbr(img)
+#' # nbr <- sev_calc_nbr(img)
 #'
 #' @export
 #'
 
-spt_calc_nbr <- function(img) {
+sev_calc_nbr <- function(img) {
   out <- ee$Image$normalizedDifference(img, c('NIR', 'SWIR2'))
   out <- out$set("system:time_start", img$get("system:time_start"))
   out <- out$rename('NBR')
@@ -98,12 +98,12 @@ spt_calc_nbr <- function(img) {
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate EVI
-#' # evi <- spt_calc_evi(img)
+#' # evi <- sev_calc_evi(img)
 #'
 #' @export
 #'
 
-spt_calc_evi <- function(img){
+sev_calc_evi <- function(img){
   out <- ee$Image(img$expression(
     '2.5 * ((NIR - Red) / (NIR + 6 * Red - 7.5 * Blue + 1))',
     list(
@@ -146,13 +146,13 @@ spt_calc_evi <- function(img){
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR_SWIR
-#' # nbr_swir <- spt_calc_nbrswir(img)
+#' # nbr_swir <- sev_calc_nbrswir(img)
 #'
 #' @export
 #'
 
 
-spt_calc_nbrswir <- function(img){
+sev_calc_nbrswir <- function(img){
 
   out <- ee$Image(img$expression(
     '-1*((SWIR2 - SWIR1 - 0.02) / (SWIR2 + SWIR1 + 0.1))',
@@ -195,12 +195,12 @@ spt_calc_nbrswir <- function(img){
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate MIRBI
-#' # mirbi <- spt_calc_mirbi(img)
+#' # mirbi <- sev_calc_mirbi(img)
 #'
 #' @export
 #'
 
-spt_calc_mirbi <- function(img){
+sev_calc_mirbi <- function(img){
 
   out <- ee$Image(img$expression(
     '-1*(10 * SWIR2 - 9.8 * SWIR1 + 2)',
@@ -241,12 +241,12 @@ spt_calc_mirbi <- function(img){
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate CSI
-#' # csi <- spt_calc_csi(img)
+#' # csi <- sev_calc_csi(img)
 #'
 #' @export
 #'
 
-spt_calc_csi <- function(img){
+sev_calc_csi <- function(img){
 
   out <- ee$Image(img$expression(
     'NIR / SWIR2',
@@ -294,10 +294,10 @@ spt_calc_csi <- function(img){
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR+
-#' # nbrp <- spt_calc_nbrp(img)
+#' # nbrp <- sev_calc_nbrp(img)
 #'
 
-spt_calc_nbrp <- function(img){
+sev_calc_nbrp <- function(img){
 
   out <- ee$Image(img$expression(
     # Original formula
@@ -335,10 +335,10 @@ spt_calc_nbrp <- function(img){
 #'
 #' @examples
 #' # Assuming 'image' is a valid GEE image object
-#' bai_image <- spt_calc_bai(image)
+#' bai_image <- sev_calc_bai(image)
 #'
 
-spt_calc_bai <- function(img){
+sev_calc_bai <- function(img){
 
   out <- ee$Image(img$expression(
     '1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))',
@@ -374,10 +374,10 @@ spt_calc_bai <- function(img){
 #'
 #' @examples
 #' # Assuming 'image' is a valid GEE image object
-#' dbsi_image <- spt_calc_dbsi(image)
+#' dbsi_image <- sev_calc_dbsi(image)
 #'
 
-spt_calc_dbsi <- function(img){
+sev_calc_dbsi <- function(img){
 
   # Calculate the Dry Bareness Index (DBSI)
   out <- ee$Image(img$expression(
@@ -418,10 +418,10 @@ spt_calc_dbsi <- function(img){
 #'
 #' @examples
 #' # Assuming 'image' is a valid GEE image object
-#' nbr2_image <- spt_calc_nbr2(image)
+#' nbr2_image <- sev_calc_nbr2(image)
 #'
 
-spt_calc_nbr2 <- function(img){
+sev_calc_nbr2 <- function(img){
 
   # Calculate the NBR2
   out <- ee$Image(img$expression(
@@ -465,10 +465,10 @@ spt_calc_nbr2 <- function(img){
 #'
 #' @examples
 #' # Assuming 'image' is a valid GEE image object
-#' gemi_image <- spt_calc_gemi(image)
+#' gemi_image <- sev_calc_gemi(image)
 #'
 
-spt_calc_gemi <- function(img){
+sev_calc_gemi <- function(img){
 
   # Calculate the Global Environment Monitoring Index (GEMI)
   out <- ee$Image(img$expression(
@@ -510,10 +510,10 @@ spt_calc_gemi <- function(img){
 #'
 #' @examples
 #' # Assuming 'image' is a valid GEE image object
-#' savi_image <- spt_calc_savi(image)
+#' savi_image <- sev_calc_savi(image)
 #'
 
-spt_calc_savi <- function(img){
+sev_calc_savi <- function(img){
 
   # Calculate the Soil-Adjusted Vegetation Index (SAVI)
   out <- ee$Image(img$expression(
@@ -559,10 +559,10 @@ spt_calc_savi <- function(img){
 #'
 #' @examples
 #' # Assuming 'image' is a valid GEE image object
-#' msavi_image <- spt_calc_msavi(image)
+#' msavi_image <- sev_calc_msavi(image)
 #'
 
-spt_calc_msavi <- function(img){
+sev_calc_msavi <- function(img){
 
   # Calculate the Modified Soil-Adjusted Vegetation Index (SAVI) by Rogan and Yool (2001)
   #
@@ -607,10 +607,10 @@ spt_calc_msavi <- function(img){
 #'
 #' @examples
 #' # Assuming 'image' is a valid GEE image object
-#' ndwi_image <- spt_calc_ndwi(image)
+#' ndwi_image <- sev_calc_ndwi(image)
 #'
 
-spt_calc_ndwi <- function(img){
+sev_calc_ndwi <- function(img){
 
   # Calculate the The Normalized Difference Water Index (NDWI) - a derived index
   # estimating the leaf water content at canopy level
@@ -666,10 +666,10 @@ spt_calc_ndwi <- function(img){
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR+ for Sentinel-2
-#' # nbrp <- spt_calc_nbrp_s2(img)
+#' # nbrp <- sev_calc_nbrp_s2(img)
 #'
 
-spt_calc_nbrp_s2 <- function(img){
+sev_calc_nbrp_s2 <- function(img){
 
   out <- ee$Image(img$expression(
     # (B12 - B8A - B3 - B2) / (B12 + B8A + B3 + B2)
@@ -712,10 +712,10 @@ spt_calc_nbrp_s2 <- function(img){
 #' # img <- ee$Image('path/to/image')
 #'
 #' # Calculate TCTB for Sentinel-2
-#' # tctb <- spt_calc_tctb_s2(img)
+#' # tctb <- sev_calc_tctb_s2(img)
 #'
 
-spt_calc_tctb_s2 <- function(img){
+sev_calc_tctb_s2 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.351) + (GREEN * 0.3813) + (RED * 0.3437) + (NIR * 0.7196) + (SWIR1 * 0.2396) + (SWIR2 * 0.1949)',
@@ -755,10 +755,10 @@ spt_calc_tctb_s2 <- function(img){
 #' image <- ee$Image('COPERNICUS/S2_SR/20210901T184201_20210901T184205_T18TVJ')
 #'
 #' # Calculate TCTG
-#' tctg <- spt_calc_tctg_s2(image)
+#' tctg <- sev_calc_tctg_s2(image)
 #'
 
-spt_calc_tctg_s2 <- function(img){
+sev_calc_tctg_s2 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * -0.3599) + (GREEN * -0.3533) + (RED * -0.4734) + (NIR * 0.6633) + (SWIR1 * 0.0087) + (SWIR2 * -0.2856)',
@@ -797,7 +797,7 @@ spt_calc_tctg_s2 <- function(img){
 #' @export
 #'
 
-spt_calc_tctw_s2 <- function(img){
+sev_calc_tctw_s2 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.2578) + (GREEN * 0.2305) + (RED * 0.0883) + (NIR * 0.1071) + (SWIR1 * -0.7611) + (SWIR2 * -0.5308)',
@@ -837,7 +837,7 @@ spt_calc_tctw_s2 <- function(img){
 #' @export
 #'
 
-spt_calc_tctb_l5 <- function(img){
+sev_calc_tctb_l5 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.2043) + (GREEN * 0.4158) + (RED * 0.5524) + (NIR * 0.5741) + (SWIR1 * 0.3124) + (SWIR2 * 0.2303)',
@@ -871,7 +871,7 @@ spt_calc_tctb_l5 <- function(img){
 #' @export
 #'
 
-spt_calc_tctg_l5 <- function(img){
+sev_calc_tctg_l5 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * -0.1603) + (GREEN * -0.2819) + (RED * -0.4934) + (NIR * 0.7940) + (SWIR1 * -0.0002) + (SWIR2 * -0.1446)',
@@ -906,7 +906,7 @@ spt_calc_tctg_l5 <- function(img){
 #' @export
 #'
 
-spt_calc_tctw_l5 <- function(img){
+sev_calc_tctw_l5 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.0315) + (GREEN * 0.2021) + (RED * 0.3102) + (NIR * 0.1594) + (SWIR1 * -0.6806) + (SWIR2 * -0.6109)',
@@ -944,7 +944,7 @@ spt_calc_tctw_l5 <- function(img){
 #' @export
 #'
 
-spt_calc_tctb_l7 <- function(img){
+sev_calc_tctb_l7 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.3561) + (GREEN * 0.3972) + (RED * 0.3904) + (NIR * 0.6966) + (SWIR1 * 0.2286) + (SWIR2 * 0.1596)',
@@ -979,7 +979,7 @@ spt_calc_tctb_l7 <- function(img){
 #' @export
 #'
 
-spt_calc_tctg_l7 <- function(img){
+sev_calc_tctg_l7 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * -0.3344) + (GREEN * -0.3544) + (RED * -0.4556) + (NIR * 0.6966) + (SWIR1 * -0.0242) + (SWIR2 * -0.2630)',
@@ -1014,7 +1014,7 @@ spt_calc_tctg_l7 <- function(img){
 #' @export
 #'
 
-spt_calc_tctw_l7 <- function(img){
+sev_calc_tctw_l7 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.2626) + (GREEN * 0.2141) + (RED * 0.0926) + (NIR * 0.0656) + (SWIR1 * -0.7629) + (SWIR2 * -0.5388)',
@@ -1051,7 +1051,7 @@ spt_calc_tctw_l7 <- function(img){
 #' @export
 #'
 
-spt_calc_tctb_l8 <- function(img){
+sev_calc_tctb_l8 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.3029) + (GREEN * 0.2786) + (RED * 0.4733) + (NIR * 0.5599) + (SWIR1 * 0.508) + (SWIR2 * 0.1872)',
@@ -1087,7 +1087,7 @@ spt_calc_tctb_l8 <- function(img){
 #' @export
 #'
 
-spt_calc_tctg_l8 <- function(img){
+sev_calc_tctg_l8 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * -0.2941) + (GREEN * -0.243) + (RED * -0.5424) + (NIR * 0.7276) + (SWIR1 * 0.0713) + (SWIR2 * -0.1608)',
@@ -1123,7 +1123,7 @@ spt_calc_tctg_l8 <- function(img){
 #' @export
 #'
 
-spt_calc_tctw_l8 <- function(img){
+sev_calc_tctw_l8 <- function(img){
 
   out <- ee$Image(img$expression(
     '(BLUE * 0.1511) + (GREEN * 0.1973) + (RED * 0.3283) + (NIR * 0.3407) + (SWIR1 * -0.7117) + (SWIR2 * -0.4559)',
@@ -1166,7 +1166,7 @@ spt_calc_tctw_l8 <- function(img){
 #' @export
 #'
 
-spt_calc_tctb_mod09a1 <- function(img){
+sev_calc_tctb_mod09a1 <- function(img){
 
   out <- ee$Image(img$expression(
     '(0.4395 * RED) + (0.5945 * NIR) + (0.2460 * BLUE) + (0.3918 * GREEN) + (0.3506 * NIR2) + (0.2136 * SWIR1) + (0.2678 * SWIR2)',
@@ -1203,7 +1203,7 @@ spt_calc_tctb_mod09a1 <- function(img){
 #' @export
 #'
 
-spt_calc_tctg_mod09a1 <- function(img){
+sev_calc_tctg_mod09a1 <- function(img){
 
   out <- ee$Image(img$expression(
     '(-0.4064 * RED) + (0.5129 * NIR) + (-0.2744 * BLUE) + (-0.2893 * GREEN) + (0.4882 * NIR2) + (-0.0036 * SWIR1) + (-0.4169 * SWIR2)',
@@ -1240,7 +1240,7 @@ spt_calc_tctg_mod09a1 <- function(img){
 #' @export
 #'
 
-spt_calc_tctw_mod09a1 <- function(img){
+sev_calc_tctw_mod09a1 <- function(img){
 
   out <- ee$Image(img$expression(
     '(0.1147 * RED) + (0.2489 * NIR) + (0.2408 * BLUE) + (0.3132 * GREEN) + (-0.3122 * NIR2) + (-0.6416 * SWIR1) + (-0.5087 * SWIR2) ',

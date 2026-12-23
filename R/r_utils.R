@@ -71,14 +71,14 @@ spt_periods_to_today <- function(date, ndays) {
 #' @param width An integer specifying the desired width of the padded number. Default is 3.
 #' @return A character string representing the padded number.
 #' @examples
-#' spt_pad_number(7, width = 5)
-#' spt_pad_number(123, width = 8)
-#' spt_pad_number("42", width = 4)
+#' sev_pad_number(7, width = 5)
+#' sev_pad_number(123, width = 8)
+#' sev_pad_number("42", width = 4)
 #' @importFrom stringr str_pad
 #' @export
 #'
 
-spt_pad_number <- function(x, width = 3){
+sev_pad_number <- function(x, width = 3){
   stringr::str_pad(x, width = width, side = "left", pad = 0)
 }
 
@@ -89,11 +89,11 @@ spt_pad_number <- function(x, width = 3){
 #'
 #' @return A character string representing the current date in YYYYMMDD format.
 #' @examples
-#' spt_ymd_date()
+#' sev_ymd_date()
 #' @export
 #'
 
-spt_ymd_date <- function() {
+sev_ymd_date <- function() {
   date <- Sys.Date()
   year <- format(date, "%Y")
   month <- format(date, "%m")
@@ -114,11 +114,11 @@ spt_ymd_date <- function() {
 #'
 #' @return A character string representing the current date and time in "YYYY-MM-DD HH:MM:SS" format.
 #' @examples
-#' spt_current_date_time()
+#' sev_current_date_time()
 #' @export
 #'
 
-spt_current_date_time <- function() {
+sev_current_date_time <- function() {
   current_time <- Sys.time()
   datetime_str <- format(current_time, "%Y-%m-%d %H:%M:%S")
   return(datetime_str)
@@ -156,13 +156,13 @@ spt_current_year <- function() {
 #' @param VersionNumber A character string representing the version number.
 #' @return A character string representing the generated product name.
 #' @examples
-#' spt_product_name("PROJ", "SEV", "BASE", "SAT", "BA", "2022", "PERIODS", "CRS", addCalcDate = TRUE, "V1.0")
-#' spt_product_name("PROJ", "SEV", "BASE", "SAT", "BA", "2022", "PERIODS", "CRS", "V1.0")
+#' sev_product_name("PROJ", "SEV", "BASE", "SAT", "BA", "2022", "PERIODS", "CRS", addCalcDate = TRUE, "V1.0")
+#' sev_product_name("PROJ", "SEV", "BASE", "SAT", "BA", "2022", "PERIODS", "CRS", "V1.0")
 #' @importFrom base paste
 #' @export
 #'
 
-spt_product_name <- function(ProjectAccronym,
+sev_product_name <- function(ProjectAccronym,
                            SeverityIndicator,
                            BaseIndex,
                            SatCode,
@@ -173,7 +173,7 @@ spt_product_name <- function(ProjectAccronym,
                            addCalcDate = FALSE,
                            VersionNumber) {
   if (addCalcDate) {
-    CalculationDate <- spt_ymd_date()
+    CalculationDate <- sev_ymd_date()
 
     productName <- paste(
       ProjectAccronym, "_",
@@ -239,12 +239,12 @@ spt_backup_file <- function(targetFile) {
 #' @param df A data frame to be converted to Markdown.
 #' @return A knitr_kable object representing the data frame in Markdown table format.
 #' @examples
-#' spt_df_to_md(iris)
+#' sev_meta_to_md(iris)
 #' @importFrom knitr kable
 #' @export
 #'
 
-spt_df_to_md <- function(df) {
+sev_meta_to_md <- function(df) {
   knitr::kable(df,
     format = "markdown",
     col.names = colnames(df), align = "l"
@@ -259,14 +259,14 @@ spt_df_to_md <- function(df) {
 #' @param df A data frame to be exported to Markdown.
 #' @param filename A character string representing the name of the Markdown file.
 #' @examples
-#' spt_export_to_md(iris, "output.md")
+#' sev_meta_write_md(iris, "output.md")
 #' @importFrom kableExtra save_kable
 #' @export
 #'
 
-spt_export_to_md <- function(df, filename) {
+sev_meta_write_md <- function(df, filename) {
   # Create a pretty table
-  ktable <- spt_df_to_md(df)
+  ktable <- sev_meta_to_md(df)
   kableExtra::save_kable(ktable, file = filename)
 }
 
@@ -364,12 +364,12 @@ spt_download_unzip <- function(url, dest_file, extdir) {
 #' @param to A character string representing the new CRS code to replace the original CRS code. Default is "3763".
 #' @return A character string with the replaced CRS code.
 #' @examples
-#' spt_replace_crs_code("data_32629.csv")
-#' spt_replace_crs_code("data_32629.csv", from = "32629", to = "4326")
+#' sev_replace_crs_code("data_32629.csv")
+#' sev_replace_crs_code("data_32629.csv", from = "32629", to = "4326")
 #' @export
 #'
 
-spt_replace_crs_code <- function(x, from = "32629", to = "3763"){
+sev_replace_crs_code <- function(x, from = "32629", to = "3763"){
 
   return(
     gsub(paste0("_",from,"_"), paste0("_",to,"_"), x))

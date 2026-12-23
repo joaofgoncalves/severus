@@ -24,12 +24,12 @@
 #' @return A data frame representing the retrieved task, with an additional "task" class.
 #'
 #' @examples
-#' spt_get_task(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_get(taskTable = myTaskTable, taskID = "12345")
 #'
 #' @export
 #'
 
-spt_get_task <- function(taskTable      = NULL,
+sev_task_get <- function(taskTable      = NULL,
                          taskID         = NULL,
                          taskUID        = NULL,
                          geeTaskID      = NULL,
@@ -45,7 +45,7 @@ spt_get_task <- function(taskTable      = NULL,
   }
 
   if (is.null(taskTable)) {
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if (!is.null(taskID)) {
@@ -85,35 +85,35 @@ spt_get_task <- function(taskTable      = NULL,
 #' @export
 #'
 
-spt_sat_code <- function(x) UseMethod("spt_sat_code", x)
+sev_sat_code <- function(x) UseMethod("sev_sat_code", x)
 
-spt_base_index <- function(x) UseMethod("spt_base_index", x)
+sev_base_index <- function(x) UseMethod("sev_base_index", x)
 
-spt_severity_indicator <- function(x) UseMethod("spt_severity_indicator", x)
+sev_severity_indicator <- function(x) UseMethod("sev_severity_indicator", x)
 
-spt_ba_dataset <- function(x) UseMethod("spt_ba_dataset", x)
+sev_ba_dataset <- function(x) UseMethod("sev_ba_dataset", x)
 
-spt_reference_year <- function(x) UseMethod("spt_reference_year", x)
+sev_reference_year <- function(x) UseMethod("sev_reference_year", x)
 
-spt_pre_fire_ref <- function(x) UseMethod("spt_pre_fire_ref", x)
+sev_pre_fire_ref <- function(x) UseMethod("sev_pre_fire_ref", x)
 
-spt_pre_fire_type <- function(x) UseMethod("spt_pre_fire_type", x)
+sev_pre_fire_type <- function(x) UseMethod("sev_pre_fire_type", x)
 
-spt_post_fire_ref <- function(x) UseMethod("spt_post_fire_ref", x)
+sev_post_fire_ref <- function(x) UseMethod("sev_post_fire_ref", x)
 
-spt_get_taskStatus <- function(x, ...) UseMethod("spt_get_taskStatus", x)
+sev_task_status <- function(x, ...) UseMethod("sev_task_status", x)
 
-spt_post_window_days <- function(x, ...) UseMethod("spt_post_window_days", x)
+sev_post_window_days <- function(x, ...) UseMethod("sev_post_window_days", x)
 
-spt_min_fire_size <- function(x) UseMethod("spt_min_fire_size", x)
+sev_min_fire_size <- function(x) UseMethod("sev_min_fire_size", x)
 
 spt_file_name <- function(x) UseMethod("spt_file_name", x)
 
-spt_proc_level <- function(x) UseMethod("spt_proc_level", x)
+sev_proc_level <- function(x) UseMethod("sev_proc_level", x)
 
-spt_modis_product <- function(x) UseMethod("spt_modis_product", x)
+sev_modis_product <- function(x) UseMethod("sev_modis_product", x)
 
-spt_spatial_resolution <- function(x) UseMethod("spt_spatial_resolution", x)
+sev_spatial_resolution <- function(x) UseMethod("sev_spatial_resolution", x)
 
 spt_primary_crs_code <- function(x) UseMethod("spt_primary_crs_code", x)
 
@@ -127,27 +127,27 @@ spt_secondary_crs <- function(x) UseMethod("spt_secondary_crs", x)
 ## ------------------------------------------------------------------------------------- ##
 #' Define the get functions to access task parameters
 
-spt_sat_code.task <- function(x) as.character(x$satCode)
+sev_sat_code.task <- function(x) as.character(x$satCode)
 
-spt_base_index.task <- function(x) as.character(x$baseIndex)
+sev_base_index.task <- function(x) as.character(x$baseIndex)
 
-spt_severity_indicator.task <- function(x) as.character(x$severityIndicator)
+sev_severity_indicator.task <- function(x) as.character(x$severityIndicator)
 
-spt_ba_dataset.task <- function(x) as.character(x$burntAreaDataset)
+sev_ba_dataset.task <- function(x) as.character(x$burntAreaDataset)
 
-spt_reference_year.task <- function(x) as.integer(x$referenceYear)
+sev_reference_year.task <- function(x) as.integer(x$referenceYear)
 
-spt_pre_fire_ref.task <- function(x) as.integer(x$preFireRef)
+sev_pre_fire_ref.task <- function(x) as.integer(x$preFireRef)
 
-spt_pre_fire_type.task <- function(x) as.character(x$preFireType)
+sev_pre_fire_type.task <- function(x) as.character(x$preFireType)
 
-spt_post_fire_ref.task <- function(x) as.integer(x$postFireRef)
+sev_post_fire_ref.task <- function(x) as.integer(x$postFireRef)
 
-spt_min_fire_size.task <- function(x) as.double(x$minFireSize)
+sev_min_fire_size.task <- function(x) as.double(x$minFireSize)
 
-spt_proc_level.task <- function(x) as.character(x$procLevel)
+sev_proc_level.task <- function(x) as.character(x$procLevel)
 
-spt_modis_product.task <- function(x) as.character(x$modisProduct)
+sev_modis_product.task <- function(x) as.character(x$modisProduct)
 
 # Added get functions for CRS codes
 spt_primary_crs_code.task <- function(x) as.character(x$primaryCRScode)
@@ -159,7 +159,7 @@ spt_primary_crs.task <- function(x) as.character(x$primaryCRS)
 spt_secondary_crs.task <- function(x) as.character(x$secondaryCRS)
 
 
-spt_get_taskStatus.task <- function(x, taskStep) {
+sev_task_status.task <- function(x, taskStep) {
   if (taskStep == "main") {
     return(as.character(x$mainStatus))
   }
@@ -190,13 +190,13 @@ spt_get_taskStatus.task <- function(x, taskStep) {
 #' @return The spatial resolution in meters.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_spatial_resolution.task(task)
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_spatial_resolution.task(task)
 #'
 #' @export
 #'
 
-spt_spatial_resolution.task <- function(x) {
+sev_spatial_resolution.task <- function(x) {
   if (x$satCode %in% c("L5TM", "L7ETM", "L8OLI", "L8TIRS", "LTH")) {
 
     spatialRes <- 30
@@ -219,7 +219,7 @@ spt_spatial_resolution.task <- function(x) {
 
   }
   else{
-    stop("Satellite code not supported in spt_spatial_resolution")
+    stop("Satellite code not supported in sev_spatial_resolution")
   }
 
   return(spatialRes)
@@ -238,16 +238,16 @@ spt_spatial_resolution.task <- function(x) {
 #' reference.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_post_window_days.task(task)
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_post_window_days.task(task)
 #'
 #' @export
 #'
 
-spt_post_window_days.task <- function(x) {
+sev_post_window_days.task <- function(x) {
   return(c(
-    (spt_post_fire_ref(x) - spt_pre_fire_ref(x)) * 30 + 1,
-    spt_post_fire_ref(x) * 30
+    (sev_post_fire_ref(x) - sev_pre_fire_ref(x)) * 30 + 1,
+    sev_post_fire_ref(x) * 30
   ))
 }
 
@@ -264,33 +264,33 @@ spt_post_window_days.task <- function(x) {
 #' @return A character string representing the generated filename for the task.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_task_filename(task, projectAcronym = "ABC", versionNumber = 1.0)
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_filename(task, projectAcronym = "ABC", versionNumber = 1.0)
 #'
 #' @export
 #'
 
-spt_task_filename <- function(task, projectAccronym, versionNumber){
+sev_task_filename <- function(task, projectAccronym, versionNumber){
 
-  satCode           = spt_sat_code(task)
-  baseIndex         = spt_base_index(task)
-  severityIndicator = spt_severity_indicator(task)
+  satCode           = sev_sat_code(task)
+  baseIndex         = sev_base_index(task)
+  severityIndicator = sev_severity_indicator(task)
 
-  burntAreaDataset  = spt_ba_dataset(task)
-  referenceYear     = spt_reference_year(task)
+  burntAreaDataset  = sev_ba_dataset(task)
+  referenceYear     = sev_reference_year(task)
 
-  fixedPreFireWindowSize    = spt_pre_fire_ref(task)
-  preFireWindowType         = spt_pre_fire_type(task)
-  postFireWindowEndMonths   = spt_post_fire_ref(task)
+  fixedPreFireWindowSize    = sev_pre_fire_ref(task)
+  preFireWindowType         = sev_pre_fire_type(task)
+  postFireWindowEndMonths   = sev_post_fire_ref(task)
   crsCode                   = spt_secondary_crs_code(task) # Added secondary CRS code
 
   refPeriods = paste0(
     # Pre-fire ref period
-    ifelse(preFireWindowType %in% c("moving","mov","m"),"R","S"),spt_pad_number(fixedPreFireWindowSize),
+    ifelse(preFireWindowType %in% c("moving","mov","m"),"R","S"),sev_pad_number(fixedPreFireWindowSize),
     # Post-fire ref period
-    "P",spt_pad_number(postFireWindowEndMonths))
+    "P",sev_pad_number(postFireWindowEndMonths))
 
-  prodName = spt_product_name(ProjectAccronym   = projectAccronym,
+  prodName = sev_product_name(ProjectAccronym   = projectAccronym,
                               SeverityIndicator = severityIndicator,
                               BaseIndex         = baseIndex,
                               SatCode           = satCode,
@@ -321,13 +321,13 @@ spt_task_filename <- function(task, projectAccronym, versionNumber){
 #' and "taskValue" representing the corresponding task values.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_task_to_dataframe(task)
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_to_df(task)
 #'
 #' @export
 #'
 
-spt_task_to_dataframe <- function(task) {
+sev_task_to_df <- function(task) {
   data.frame(
     taskParam = colnames(task),
     taskValue = as.character(task[1, ])
@@ -353,27 +353,27 @@ spt_task_to_dataframe <- function(task) {
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
 #' geeTask <- spt_create_gee_task(task)
-#' spt_update_gee_task(geeTask, task, taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
+#' sev_task_update_gee(geeTask, task, taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
 #'
 #' @export
 #'
 
-spt_update_gee_task <- function(geeTask, task, taskTable=NULL, taskTablePath){
+sev_task_update_gee <- function(geeTask, task, taskTable=NULL, taskTablePath){
 
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
                                ".lock"), timeout = 30000)
 
   if(is.null(taskTable)){
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if(is.null(lck))
     stop("Failed to acquire a lock over the task table file!", call. = TRUE)
 
-  taskStatusList <- try(spt_gee_task_status(geeTask))
+  taskStatusList <- try(sev_gee_task_status(geeTask))
 
   if(inherits(taskStatusList,"try-error")){
 
@@ -405,7 +405,7 @@ spt_update_gee_task <- function(geeTask, task, taskTable=NULL, taskTablePath){
   }
 
   out <- try({
-    spt_write_tasks_table(taskTable, taskTablePath)
+    sev_task_write_table(taskTable, taskTablePath)
     filelock::unlock(lck)
   })
 
@@ -431,20 +431,20 @@ spt_update_gee_task <- function(geeTask, task, taskTable=NULL, taskTablePath){
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_start_gee_task(task, taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_start_gee(task, taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
 #'
 #' @export
 #'
 
-spt_start_gee_task <- function(task, taskTable=NULL, taskTablePath){
+sev_task_start_gee <- function(task, taskTable=NULL, taskTablePath){
 
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
                                ".lock"), timeout = 30000)
 
   if(is.null(taskTable)){
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if(is.null(lck))
@@ -454,7 +454,7 @@ spt_start_gee_task <- function(task, taskTable=NULL, taskTablePath){
   taskTable[idx, "geeTaskStatus"] <- "GEE STARTED"
 
   out <- try({
-    spt_write_tasks_table(taskTable, taskTablePath)
+    sev_task_write_table(taskTable, taskTablePath)
     filelock::unlock(lck)
   })
 
@@ -479,20 +479,20 @@ spt_start_gee_task <- function(task, taskTable=NULL, taskTablePath){
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_update_post_task(task, state = "COMPLETED", taskTable = myTaskTable,
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_update_post(task, state = "COMPLETED", taskTable = myTaskTable,
 #' taskTablePath = "path/to/taskTable.csv")
 #'
 #' @export
 #'
 
-spt_update_post_task <- function(task, state, taskTable=NULL, taskTablePath){
+sev_task_update_post <- function(task, state, taskTable=NULL, taskTablePath){
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
                                ".lock"), timeout = 30000)
 
   if(is.null(taskTable)){
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if(is.null(lck))
@@ -503,8 +503,8 @@ spt_update_post_task <- function(task, state, taskTable=NULL, taskTablePath){
   taskTable[idx, "postProcTaskStatus"] <- state
 
   out <- try({
-    #spt_write_tasks_table(taskTable)
-    spt_write_tasks_table(taskTable, taskTablePath)
+    #sev_task_write_table(taskTable)
+    sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
   })
@@ -531,20 +531,20 @@ spt_update_post_task <- function(task, state, taskTable=NULL, taskTablePath){
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_update_meta_task(task, state = "COMPLETED", taskTable = myTaskTable,
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_update_meta(task, state = "COMPLETED", taskTable = myTaskTable,
 #' taskTablePath = "path/to/taskTable.csv")
 #'
 #' @export
 #'
 
-spt_update_meta_task <- function(task, state, taskTable = NULL, taskTablePath) {
+sev_task_update_meta <- function(task, state, taskTable = NULL, taskTablePath) {
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
                                ".lock"), timeout = 30000)
 
   if (is.null(taskTable)) {
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if (is.null(lck)) {
@@ -556,8 +556,8 @@ spt_update_meta_task <- function(task, state, taskTable = NULL, taskTablePath) {
   taskTable[idx, "metadataTaskStatus"] <- state
 
   out <- try({
-    #spt_write_tasks_table(taskTable)
-    spt_write_tasks_table(taskTable, taskTablePath)
+    #sev_task_write_table(taskTable)
+    sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
   })
@@ -583,20 +583,20 @@ spt_update_meta_task <- function(task, state, taskTable = NULL, taskTablePath) {
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_update_closing_task(task, state = "COMPLETED", taskTable = myTaskTable,
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_update_closing(task, state = "COMPLETED", taskTable = myTaskTable,
 #' taskTablePath = "path/to/taskTable.csv")
 #'
 #' @export
 #'
 
-spt_update_closing_task <- function(task, state, taskTable = NULL, taskTablePath) {
+sev_task_update_closing <- function(task, state, taskTable = NULL, taskTablePath) {
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
                                ".lock"), timeout = 30000)
 
   if (is.null(taskTable)) {
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if (is.null(lck)) {
@@ -607,8 +607,8 @@ spt_update_closing_task <- function(task, state, taskTable = NULL, taskTablePath
   taskTable[idx, "closingTaskStatus"] <- state
 
   out <- try({
-    #spt_write_tasks_table(taskTable)
-    spt_write_tasks_table(taskTable, taskTablePath)
+    #sev_task_write_table(taskTable)
+    sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
   })
@@ -634,20 +634,20 @@ spt_update_closing_task <- function(task, state, taskTable = NULL, taskTablePath
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- spt_get_task(taskTable = myTaskTable, taskID = "12345")
-#' spt_update_main_task(task, state = "COMPLETED", taskTable = myTaskTable,
+#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' sev_task_update_main(task, state = "COMPLETED", taskTable = myTaskTable,
 #' taskTablePath = "path/to/taskTable.csv")
 #'
 #' @export
 #'
 
-spt_update_main_task <- function(task, state, taskTable = NULL, taskTablePath) {
+sev_task_update_main <- function(task, state, taskTable = NULL, taskTablePath) {
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
                                ".lock"), timeout = 30000)
 
   if (is.null(taskTable)) {
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if (is.null(lck)) {
@@ -658,8 +658,8 @@ spt_update_main_task <- function(task, state, taskTable = NULL, taskTablePath) {
   taskTable[idx, "mainStatus"] <- state
 
   out <- try({
-    #spt_write_tasks_table(taskTable)
-    spt_write_tasks_table(taskTable, taskTablePath)
+    #sev_task_write_table(taskTable)
+    sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
   })
@@ -694,7 +694,7 @@ spt_rm_completed_tasks <- function(taskTable = NULL, taskTablePath) {
                                ".lock"), timeout = 30000)
 
   if (is.null(taskTable)) {
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if (is.null(lck)) {
@@ -705,8 +705,8 @@ spt_rm_completed_tasks <- function(taskTable = NULL, taskTablePath) {
   taskTable <- taskTable[-idx, ]
 
   out <- try({
-    #spt_write_tasks_table(taskTable)
-    spt_write_tasks_table(taskTable, taskTablePath)
+    #sev_task_write_table(taskTable)
+    sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
   })
@@ -742,7 +742,7 @@ spt_rm_not_completed_tasks <- function(taskTable = NULL, taskTablePath) {
                                ".lock"), timeout = 30000)
 
   if (is.null(taskTable)) {
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if (is.null(lck)) {
@@ -753,8 +753,8 @@ spt_rm_not_completed_tasks <- function(taskTable = NULL, taskTablePath) {
   taskTable <- taskTable[-idx, ]
 
   out <- try({
-    #spt_write_tasks_table(taskTable)
-    spt_write_tasks_table(taskTable, taskTablePath)
+    #sev_task_write_table(taskTable)
+    sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
   })
@@ -790,7 +790,7 @@ spt_rm_all_tasks <- function(taskTable = NULL, taskTablePath) {
                                ".lock"), timeout = 30000)
 
   if (is.null(taskTable)) {
-    taskTable <- spt_read_tasks_table(taskTablePath)
+    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   if (is.null(lck)) {
@@ -801,7 +801,7 @@ spt_rm_all_tasks <- function(taskTable = NULL, taskTablePath) {
   taskTable <- taskTable[-idx, ]
 
   out <- try({
-    spt_write_tasks_table(taskTable, taskTablePath)
+    sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
   })

@@ -22,12 +22,12 @@
 #' @return The burned area data as an ee.FeatureCollection object.
 #'
 #' @examples
-#' baData <- spt_get_ba_dataset("ICNF", "users/username/ICNF_BA", 2022, 10, "date", "year", "area")
+#' baData <- sev_fires_filter("ICNF", "users/username/ICNF_BA", 2022, 10, "date", "year", "area")
 #'
 #' @export
 #'
 
-spt_get_ba_dataset <- function(baDataset, baGEEasset, referenceYear, minFireSizeHa = 5,
+sev_fires_filter <- function(baDataset, baGEEasset, referenceYear, minFireSizeHa = 5,
                                dateField, yearField, areaField) {
 
   if (baDataset == "ICNF") {
@@ -90,15 +90,15 @@ spt_get_ba_dataset <- function(baDataset, baGEEasset, referenceYear, minFireSize
 #'
 #' @examples
 #' # Retrieve Sentinel-2 Level-2A image collection
-#' s2_collection <- spt_get_sat_imgcol(satCode = "S2MSI", procLevel = "L2A")
+#' s2_collection <- sev_gee_collection(satCode = "S2MSI", procLevel = "L2A")
 #'
 #' # Retrieve MODIS MOD09A1 image collection
-#' modis_collection <- spt_get_sat_imgcol(satCode = "MOD", modisProduct = "MOD09A1")
+#' modis_collection <- sev_gee_collection(satCode = "MOD", modisProduct = "MOD09A1")
 #'
 #' @export
 #'
 
-spt_get_sat_imgcol <- function(satCode = "S2MSI",
+sev_gee_collection <- function(satCode = "S2MSI",
                                procLevel = "L2A",
                                modisProduct = NULL) {
 
@@ -430,12 +430,12 @@ spt_get_sat_imgcol <- function(satCode = "S2MSI",
 #' @examples
 #' # Convert Landsat ETM+ image to OLI reflectance
 #' etm_image <- ee$Image('LANDSAT/LE07/C01/T1_SR/LE07_044034_20181028')
-#' oli_image <- spt_etm_to_oli(etm_image)
+#' oli_image <- sev_adjust_etm_oli(etm_image)
 #'
 #' @export
 #'
 
-spt_etm_to_oli <- function(img){
+sev_adjust_etm_oli <- function(img){
 
   itcps = ee$Image$constant(c(0.0003, 0.0088, 0.0061, 0.0412, 0.0254, 0.0172))
   slopes = ee$Image$constant(c(0.8474, 0.8483, 0.9047, 0.8462, 0.8937, 0.9071))

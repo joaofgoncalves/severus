@@ -8,7 +8,7 @@
 #' @export
 #' 
 
-spt_status_list <- function(){
+sev_task_statuses <- function(){
   
   return(c(
     "NOT COMPLETED",
@@ -55,7 +55,7 @@ spt_status_list <- function(){
 #' @export
 #' 
 
-spt_check_values <- function(value, what, verbose=TRUE) {
+sev_check_values <- function(value, what, verbose=TRUE) {
   
   # Validate numeric values
   if(what %in% c("preFireRef", "postFireRef", "minFireSize")){
@@ -70,7 +70,7 @@ spt_check_values <- function(value, what, verbose=TRUE) {
   #vals <- SPT_VALUES
   
   if (!(what %in% names(SPT_VALUES))) {
-    if(verbose) message("Parameter ",what," cannot be checked by method spt_check_values")
+    if(verbose) message("Parameter ",what," cannot be checked by method sev_check_values")
     return(TRUE)
   } else {
     if (all(value %in% SPT_VALUES[[what]])){
@@ -91,7 +91,7 @@ spt_check_values <- function(value, what, verbose=TRUE) {
 #' @export
 #' 
 
-spt_make_tasks_table <- function(n){
+sev_task_table <- function(n){
   
   taskTable <- data.frame(
     
@@ -162,7 +162,7 @@ spt_make_tasks_table <- function(n){
 #' @export
 #' 
 
-spt_generate_tasks <- function(taskTable = NULL, satCode, procLevel, modisProduct, 
+sev_task_generate <- function(taskTable = NULL, satCode, procLevel, modisProduct, 
                           baseIndex, severityIndicator, burntAreaDataset,
                           referenceYear, preFireRef, preFireType, 
                           postFireRef, minFireSize){
@@ -174,11 +174,11 @@ spt_generate_tasks <- function(taskTable = NULL, satCode, procLevel, modisProduc
   for(nm in names(params)){
     
     if(inherits(params[[nm]],"call")){
-      if(!spt_check_values(eval(params[[nm]]), nm)){
+      if(!sev_check_values(eval(params[[nm]]), nm)){
         stop("The ",nm," value is invalid. Check function call parameters.")
       }
     }else{
-      if(!spt_check_values(params[[nm]], nm)){
+      if(!sev_check_values(params[[nm]], nm)){
         stop("The ",nm," value is invalid. Check function call parameters.")
       }
     }
@@ -196,7 +196,7 @@ spt_generate_tasks <- function(taskTable = NULL, satCode, procLevel, modisProduc
   
   # Generate a new task table 
   nr <- nrow(taskCombns)
-  newTaskTable <- spt_make_tasks_table(nr)
+  newTaskTable <- sev_task_table(nr)
   
   if(is.null(taskTable)){
     taskID_start <- 1
@@ -275,7 +275,7 @@ spt_generate_tasks <- function(taskTable = NULL, satCode, procLevel, modisProduc
 #' @export
 #' 
 
-spt_read_tasks_table <- function(taskTablePath){
+sev_task_read_table <- function(taskTablePath){
   
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
@@ -305,7 +305,7 @@ spt_read_tasks_table <- function(taskTablePath){
 #' @export
 #' 
 
-spt_write_tasks_table <- function(taskTable, taskTablePath){
+sev_task_write_table <- function(taskTable, taskTablePath){
   
   # Acquire a lock over the file
   lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),

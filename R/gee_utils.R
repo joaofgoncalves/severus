@@ -26,11 +26,11 @@
 #'
 #' @examples
 #' # Assuming 'geeTask' is a valid GEE task object
-#' spt_gee_task_status(geeTask)
+#' sev_gee_task_status(geeTask)
 #'
 #'
 
-spt_gee_task_status <- function(geeTask){
+sev_gee_task_status <- function(geeTask){
 
   # Check task Status and convert back to a R list object
   out <- ee_utils_py_to_r(ee$batch$Task$status(geeTask))
@@ -65,7 +65,7 @@ spt_gee_task_status <- function(geeTask){
 #' @details
 #' The function initializes the `status` variable as "RUNNING" and starts a timer. It then
 #' enters a `repeat` loop
-#' where it calls the `spt_gee_task_status` function to retrieve the current status of the GEE
+#' where it calls the `sev_gee_task_status` function to retrieve the current status of the GEE
 #' task. The loop continues until the task status is one of "COMPLETED", "FAILED", "CANCELLED",
 #' or "CANCEL_REQUESTED". During each iteration, the function calculates the time difference and
 #' prints the GEE process ID, task status, and approximate run time if `verbose` is set to TRUE.
@@ -74,14 +74,14 @@ spt_gee_task_status <- function(geeTask){
 #' messages if `verbose` is TRUE. It then returns the final status of the GEE task as a list.
 #'
 #' @seealso
-#' \code{\link{spt_gee_task_status}}
+#' \code{\link{sev_gee_task_status}}
 #'
 #' @examples
 #' # Assuming 'geeTask' is a valid GEE task object
-#' spt_check_gee_task(geeTask)
+#' sev_gee_task_wait(geeTask)
 #'
 
-spt_check_gee_task <- function(geeTask, sleep=60, verbose=FALSE){
+sev_gee_task_wait <- function(geeTask, sleep=60, verbose=FALSE){
 
 
   # initialize the status variable
@@ -91,8 +91,8 @@ spt_check_gee_task <- function(geeTask, sleep=60, verbose=FALSE){
   # use a while loop to check the status every n seconds
   repeat{
 
-    # call the spt_gee_task_status function and store the result in the status variable
-    geeStatus <- spt_gee_task_status(geeTask)
+    # call the sev_gee_task_status function and store the result in the status variable
+    geeStatus <- sev_gee_task_status(geeTask)
 
     status <- geeStatus$state
 
@@ -141,7 +141,7 @@ spt_check_gee_task <- function(geeTask, sleep=60, verbose=FALSE){
 #' @return The path to the downloaded file if successful, NULL otherwise.
 #'
 #' @details
-#' The function first checks the status of the GEE task using the \code{spt_gee_task_status}
+#' The function first checks the status of the GEE task using the \code{sev_gee_task_status}
 #' function. If the task is in the "COMPLETED" state, it proceeds to download the result from Google
 #' Drive to the specified \code{outFolder}. The downloaded file is named based on the task description
 #' and the specified \code{dataFormat}.
@@ -154,16 +154,16 @@ spt_check_gee_task <- function(geeTask, sleep=60, verbose=FALSE){
 #' it returns NULL.
 #'
 #' @seealso
-#' \code{\link{spt_gee_task_status}}, \code{\link{ee_drive_to_local}}
+#' \code{\link{sev_gee_task_status}}, \code{\link{ee_drive_to_local}}
 #'
 
-spt_download_gdrive <- function(geeTask, outFolder, dataFormat="tif"){
+sev_gee_download_drive <- function(geeTask, outFolder, dataFormat="tif"){
 
   # Use a ee.batch.Task / python.builtin.object
 
   if(inherits(geeTask,"ee.batch.Task")){
 
-    taskStatusList <- spt_gee_task_status(geeTask)
+    taskStatusList <- sev_gee_task_status(geeTask)
 
     if(taskStatusList$state == "COMPLETED"){
 
@@ -190,7 +190,7 @@ spt_download_gdrive <- function(geeTask, outFolder, dataFormat="tif"){
                                  consider  = "last"))
 
   }else{
-    stop("Non-supported object type in geeTask for method spt_download_gdrive.")
+    stop("Non-supported object type in geeTask for method sev_gee_download_drive.")
   }
 
   if(inherits(out,"try-error")){
@@ -216,14 +216,14 @@ spt_download_gdrive <- function(geeTask, outFolder, dataFormat="tif"){
 #' The files are named based on the task ID andtask UID to ensure uniqueness.
 #'
 
-spt_save_gee_status_list <- function(task, geeStatusList, geeTaskPath){
+sev_gee_save_status <- function(task, geeStatusList, geeTaskPath){
 
   saveRDS(geeStatusList, paste0(geeTaskPath,"/geeStatusList_TaskID_",
-                                spt_pad_number(task$taskID),"-UID_",
+                                sev_pad_number(task$taskID),"-UID_",
                                 substr(task$taskUID,1,8),".rds"))
 
   write.csv(geeStatusList, paste0(geeTaskPath,"/geeStatusList_TaskID_",
-                                  spt_pad_number(task$taskID),"-UID_",
+                                  sev_pad_number(task$taskID),"-UID_",
                                   substr(task$taskUID,1,8),".csv"), row.names = FALSE)
 
 }
@@ -239,14 +239,14 @@ spt_save_gee_status_list <- function(task, geeStatusList, geeTaskPath){
 #' @details
 #' The function reads the GEE status list from disk using the \code{readRDS} function. It assumes
 #' that the status list was previously saved in the specified \code{geeTaskPath} using the
-#' \code{spt_save_gee_status_list} function.
+#' \code{sev_gee_save_status} function.
 #'
 #'
 
-spt_read_gee_status_list <- function(task, geeTaskPath){
+sev_gee_read_status <- function(task, geeTaskPath){
 
   geeStatusList <- readRDS(paste0(geeTaskPath,"/geeStatusList_TaskID_",
-                                  spt_pad_number(task$taskID),"-UID_",
+                                  sev_pad_number(task$taskID),"-UID_",
                                   substr(task$taskUID,1,8),".rds"))
   return(geeStatusList)
 }

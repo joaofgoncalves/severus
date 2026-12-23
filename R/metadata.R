@@ -8,12 +8,12 @@
 #' @param outFilePath The file path for the JSON output file.
 #'
 #' @examples
-#' spt_export_meta_to_json(myDataFrame, "path/to/output.json")
+#' sev_meta_write_json(myDataFrame, "path/to/output.json")
 #'
 #' @export
 #'
 
-spt_export_meta_to_json <- function(x, outFilePath) {
+sev_meta_write_json <- function(x, outFilePath) {
   # Export the data.frame to a prettified JSON file
   json_text <- jsonlite::toJSON(x, pretty = TRUE)
   cat(json_text, file = outFilePath)
@@ -30,13 +30,13 @@ spt_export_meta_to_json <- function(x, outFilePath) {
 #' @return The filled metadata template with updated values.
 #'
 #' @examples
-#' filledTemplate <- spt_fill_meta_template(metaTemplate, metaList)
+#' filledTemplate <- sev_meta_fill(metaTemplate, metaList)
 #'
 #' @export
 #'
 #'
 
-spt_fill_meta_template <- function(metaTemplate, metaList) {
+sev_meta_fill <- function(metaTemplate, metaList) {
 
   #metaTemplate <- SPT_META_TABLE
   nms <- names(metaList)
@@ -92,12 +92,12 @@ spt_ba_dataset_code <- function(baDataset) {
 #' the given acronym.
 #'
 #' @examples
-#' fullname <- spt_spec_index_fullname("NBR")
+#' fullname <- sev_index_name("NBR")
 #'
 #' @export
 #'
 
-spt_spec_index_fullname <- function(spiAcronym) {
+sev_index_name <- function(spiAcronym) {
   spiNames <- list(
     NBR     = "Normalized Burn Ratio",
     NDVI    = "Normalized Difference Vegetation Index",
@@ -142,12 +142,12 @@ spt_spec_index_fullname <- function(spiAcronym) {
 #' acronym and satellite code.
 #'
 #' @examples
-#' formula <- spt_spec_index_formula("TCTB", "MOD")
+#' formula <- sev_index_formula("TCTB", "MOD")
 #'
 #' @export
 #'
 
-spt_spec_index_formula <- function(spiAcronym, satCode) {
+sev_index_formula <- function(spiAcronym, satCode) {
 
   spiForms <- list(
 
@@ -220,12 +220,12 @@ spt_spec_index_formula <- function(spiAcronym, satCode) {
 #' @return The full name of the satellite mission corresponding to the given code.
 #'
 #' @examples
-#' fullname <- spt_sat_mission_fullname("S2MSI")
+#' fullname <- sev_sat_name("S2MSI")
 #'
 #' @export
 #'
 
-spt_sat_mission_fullname <- function(satCode) {
+sev_sat_name <- function(satCode) {
   satNames <- list(
     S2MSI  = "Sentinel-2a/b/MSI",
     MOD    = "Terra/MODIS",
@@ -257,12 +257,12 @@ spt_sat_mission_fullname <- function(satCode) {
 #' spectral index and severity indicator.
 #'
 #' @examples
-#' formula <- spt_severity_indicator_form("NDVI", "DELTA")
+#' formula <- sev_indicator_formula("NDVI", "DELTA")
 #'
 #' @export
 #'
 
-spt_severity_indicator_form <- function(spi, si) {
+sev_indicator_formula <- function(spi, si) {
   if (si %in% c("DELTA", "DLT")) {
     return(paste(si, " = ", spi, "_prefire - ", spi, "_postfire", sep = ""))
   }
@@ -314,12 +314,12 @@ spt_ba_data_url <- function(baDataset) {
 #' @return A description of the processing level.
 #'
 #' @examples
-#' levelDesc <- spt_proc_levels("L1C")
+#' levelDesc <- sev_proc_level_name("L1C")
 #'
 #' @export
 #'
 
-spt_proc_levels <- function(procLevel) {
+sev_proc_level_name <- function(procLevel) {
   if (procLevel %in% c("L1C", "L1")) {
     return("Level L1/L1C: Top-of-the-atmosphere reflectance (TOAR)")
   } else if (procLevel %in% c("L2A", "L2")) {

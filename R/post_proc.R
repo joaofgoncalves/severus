@@ -17,7 +17,7 @@
 #' @export
 #'
 
-spt_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
+sev_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
 
   # Read the raster file
   rst <- rast(rstPath)
@@ -70,7 +70,7 @@ spt_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
 #' @export
 #'
 
-spt_project_to_pttm06 <- function(x, writeData=TRUE, outPath=NULL, COG=FALSE, ...) {
+sev_project <- function(x, writeData=TRUE, outPath=NULL, COG=FALSE, ...) {
 
   if(is.character(x)){
     filePath <- x
@@ -84,7 +84,7 @@ spt_project_to_pttm06 <- function(x, writeData=TRUE, outPath=NULL, COG=FALSE, ..
       # Create the backup file name with the suffix _bkp
       #outPath <- paste0(file_name, "_ETRS89TM06.", file_ext)
       # Replace the filename CRS code by the ETRS89/PT TM06 (EPSG: 3763)
-      outPath <- spt_replace_crs_code(filePath)
+      outPath <- sev_replace_crs_code(filePath)
     }
   }else{
     if(writeData && is.null(outPath)){
