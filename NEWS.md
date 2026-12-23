@@ -1,6 +1,16 @@
-# severus 0.2.0
+# severus 0.3.0
 
-First release. It includes everything listed under 0.1.0, which was not released.
+First release. It includes everything listed under 0.2.0 and 0.1.0, which were not released.
+
+* `sev_app()` opens an app in the browser to choose the settings, read and check fires, plan
+  and run jobs, follow fires, see the quota used, and see the products on a map.
+* `sev_job_run_background()` runs the jobs in another R process, which goes on after the
+  session is closed. `sev_job_running()` and `sev_job_stop()` control it.
+* `sev_fires_read()` stops when no date can be read, and suggests a `dateFormat` when only one
+  is possible. Dates need years with four digits, so they are never guessed.
+* `sev_connect()` says why Google refused the connection.
+
+# severus 0.2.0
 
 * `sev_monitor_fire()` follows fires over time, with a severity raster for each period
   after the ignition date. Images come directly, without exports.

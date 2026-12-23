@@ -97,9 +97,16 @@ sev_setup <- function(config = sev_config_get(), quiet = FALSE){
 
 sev_connect <- function(config = sev_config_get(), drive = TRUE, ...){
 
-  rgee::ee_Initialize(user    = config$geeUser,
-                      project = config$geeProject,
-                      drive   = drive, ...)
+  tryCatch(
+    rgee::ee_Initialize(user    = config$geeUser,
+                        project = config$geeProject,
+                        drive   = drive, ...),
+    error = function(e){
+      # rgee hides the reason when Earth Engine refuses the connection
+      why <- tryCatch({ ee$Initialize(project = config$geeProject); NULL }, error = function(e2) conditionMessage(e2))
+      stop("Could not connect to Google", if(!is.null(config$geeProject)) paste0(" with project '", config$geeProject, "'"),
+           ". ", sub("\\s*Run `reticulate.*$", "", sub("^[A-Za-z._]*EEException: ", "", (why %||% conditionMessage(e))[1])), call. = FALSE)
+    })
 
   return(invisible(TRUE))
 }

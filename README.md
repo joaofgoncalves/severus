@@ -4,7 +4,7 @@ Burn severity mapping with Google Earth Engine, in R.
 
 `severus` calculates burn severity rasters from satellite time series for any set of dated burned area polygons, anywhere in the world. Each fire is compared with the same period of a year before it, using cloud-masked median composites and the ignition date of that fire.
 
-> **Status: in development.** Catalogues can be made for any region. Import of fires from files, monitoring of single fires and an app come next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
+> **Status: in development.** Catalogues, monitoring of single fires and the app work for any region. More satellites and full guides come next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
 
 ## What it covers
 
@@ -102,6 +102,16 @@ m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, stats = TRUE,
                       control = sev_control_ring(gap = 100, width = 500))
 sev_plot_monitor(m)
 ```
+
+## Use the app
+
+```r
+sev_app()
+```
+
+It does the same without code: settings, fires, plan, jobs, quota and maps of the products. It uses the same project folder, so you can change between the app and R code. Jobs run in the background and go on when you close the browser.
+
+The app needs some more packages: `install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))`. Log in once before with `sev_connect()`.
 
 ## Origin
 

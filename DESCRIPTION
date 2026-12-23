@@ -1,7 +1,7 @@
 Package: severus
 Type: Package
 Title: Burn Severity Mapping with Google Earth Engine
-Version: 0.2.0
+Version: 0.3.0
 Authors@R: c(
     person("Joao", "Goncalves", role = c("aut", "cre"),
            email = "joao.goncalves@cibio.up.pt"),
@@ -34,9 +34,13 @@ Imports:
     withr,
     yaml
 Suggests:
+    bslib,
     callr,
+    DT,
     googledrive,
     httr2,
+    leaflet,
+    shiny,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)

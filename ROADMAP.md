@@ -115,7 +115,7 @@ The design and its reasons are in `dev/job-engine.md`. Two names changed: runnin
 - **Running:** several jobs run at once and are checked together. A failed batch is retried alone, without repeating the others. After a crash, submissions are matched to GEE by name, so nothing is paid for twice.
 - **Storage:** Google Drive or Google Cloud Storage. Large exports that GEE splits into several files are handled.
 - **EECU:** `sev_eecu_usage()` reuses `scripts/gee_eecu_monthly.R`; `sev_eecu_estimate()` predicts cost from sensor, number of fires, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.
-- **Release 0.1.0**: catalogues for any region. Released together with M5 as 0.2.0.
+- **Release 0.1.0**: catalogues for any region. Released together with M5 and M6 as 0.3.0.
 
 **Large test (23 December 2026).** GlobFire 2020 in western Iberia: 135 fires, 85,500 ha, three indicators, post-fire months 1 to 3, in 8 batches per satellite. Both jobs took 28 minutes together.
 
@@ -167,11 +167,13 @@ How the control works:
 Metrics are calculated locally from the downloaded rasters, so they add no GEE cost. A control does add cost, because it covers more area; the estimate shows it before running.
 
 - **Needs your OK:** default gap and width, and the list of metrics.
-- **Release 0.2.0.**
+- **Release 0.2.0.** Released together with M6 as 0.3.0.
 
-### M6. Shiny app
+### M6. Shiny app (done)
 
 `sev_app()`, a thin layer over the same functions: **Setup**, **Fires** (upload, world map, validation), **Plan** (options, monitoring extras and estimated cost), **Jobs** (status, errors, retry, resume, cancel), **Usage** (EECU spent, remaining, warnings) and **Products** (map, files, metadata). Jobs run in the background, so closing the browser does not stop them. **Release 0.3.0.**
+
+**Test with only the app (23 December 2026).** A file with three fires in Australia was uploaded, planned and run. A project that does not exist was used to force a failure: the reason was shown and nothing was lost. After correcting it, the same job finished and its raster was on the map. One fire was also followed for 9 months with metrics and control.
 
 ### M7. More satellites and indices
 

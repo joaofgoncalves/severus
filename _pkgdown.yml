@@ -11,6 +11,9 @@ reference:
   - sev_config_read
   - sev_setup
   - sev_connect
+- title: App
+  contents:
+  - sev_app
 - title: Jobs
   contents:
   - starts_with("sev_job_")

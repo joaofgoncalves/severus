@@ -52,10 +52,18 @@ sev_job_run <- function(jobID = NULL, maxActive = 5, maxShare = 1, removeRemote 
   lock <- sev_run_lock(config)
   on.exit(filelock::unlock(lock), add = TRUE)
 
+  # sev_job_stop() asks to stop with a file
+  unlink(sev_stop_path(config))
+  on.exit(unlink(sev_stop_path(config)), add = TRUE)
+
   repeat{
     left <- sev_run_pass(jobID, maxActive, maxShare, removeRemote, verbose, config)
     if(left$running == 0 && left$changed == 0) break
-    if(left$changed == 0) Sys.sleep(wait)
+    if(left$changed == 0) sev_wait(wait, config)
+    if(file.exists(sev_stop_path(config))){
+      if(verbose) cli::cli_alert_info("Stopped. Run again to continue.")
+      break
+    }
   }
 
   if(verbose && left$blocked > 0){
@@ -181,7 +189,8 @@ sev_job_cancel <- function(jobID, config = sev_config_get()){
 # Only one session runs the jobs of a folder. The system releases the lock after a crash.
 sev_run_lock <- function(config){
   dir.create(config$projectDir, showWarnings = FALSE, recursive = TRUE)
-  lock <- filelock::lock(paste0(sev_db_path(config), ".lock"), timeout = 0)
+  # sev_job_running() can hold it for an instant
+  lock <- filelock::lock(paste0(sev_db_path(config), ".lock"), timeout = 1000)
   if(is.null(lock)){
     stop("Another session is running the jobs of this project folder.", call. = FALSE)
   }

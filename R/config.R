@@ -441,3 +441,6 @@ sev_check_string <- function(x, what, nullOk = FALSE){
 
 
 sev_drop_null <- function(x) x[!vapply(x, is.null, logical(1))]
+
+
+`%||%` <- function(a, b) if(is.null(a) || length(a) == 0) b else a
