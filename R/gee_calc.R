@@ -474,7 +474,7 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 
 #' Export a severity image
 #'
-#' Starts the export of an image to Google Drive. This uses processing quota (EECU) of
+#' Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing quota (EECU) of
 #' the connected account.
 #'
 #' All exports with the same coordinate system and pixel size share one pixel grid, so
@@ -487,6 +487,7 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 #' @param resolution Pixel size, in the units of `crs`.
 #' @param config Settings created with [sev_config()].
 #' @param cog Make Cloud optimized GeoTIFF? (default: FALSE)
+#' @param requestID Number that Google uses to refuse the same request twice.
 #'
 #' @return The Google Earth Engine export task.
 #'
@@ -494,15 +495,18 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 #'
 
 sev_gee_export <- function(image, name, region, crs, resolution,
-                           config = sev_config_get(), cog = FALSE){
+                           config = sev_config_get(), cog = FALSE,
+                           requestID = NULL){
 
   crs = sev_crs_gee(crs)
 
-  geeProcTask = ee_image_to_drive(
+  # Earth Engine writes 0 in masked pixels, even with the noData option, which only sets
+  # the label in the file. So the value is written here.
+  image = image$unmask(SEV_NODATA, FALSE)$toInt32()
+
+  args = list(
     image          = image,
     description    = name,
-    folder         = config$driveFolder,
-    fileNamePrefix = name,
     timePrefix     = FALSE,
     region         = sev_gee_rectangle(region, crs),
     crs            = crs,
@@ -512,6 +516,18 @@ sev_gee_export <- function(image, name, region, crs, resolution,
     fileFormat     = "GeoTIFF",
     formatOptions  = list(cloudOptimized = cog, noData = SEV_NODATA)
   )
+
+  if(config$storage == "gcs"){
+    geeProcTask = do.call(ee_image_to_gcs, c(args, list(bucket         = config$bucket,
+                                                        fileNamePrefix = sev_gcs_prefix(name, config))))
+  }else{
+    geeProcTask = do.call(ee_image_to_drive, c(args, list(folder         = config$driveFolder,
+                                                          fileNamePrefix = name)))
+  }
+
+  if(!is.null(requestID)){
+    reticulate::py_set_attr(geeProcTask, "_request_id", requestID)
+  }
 
   geeProcTask$start()
 
@@ -524,8 +540,8 @@ sev_gee_export <- function(image, name, region, crs, resolution,
 #' Calculates one task in Google Earth Engine and starts its export to Google Drive, in
 #' a single file. This uses processing quota (EECU) of the connected account.
 #'
-#' It is meant for one fire or a few fires close together. Larger sets need to be
-#' processed in batches.
+#' It is meant for one fire or a few fires close together. For larger sets, and to
+#' download the results and write the metadata, use [sev_job_add()] and [sev_job_run()].
 #'
 #' @param task An object of class `task`, from [sev_task_get()].
 #' @param config Settings created with [sev_config()]. They provide the burned area
@@ -553,6 +569,14 @@ sev_gee_process_task <- function(task, config = sev_config_get(), cog = FALSE){
   fires     = sev_task_fires(task, config)
   crs       = sev_task_crs(task, config)
   fireTable = sev_fires_table(fires, crs)
+
+  usable    = sev_fires_usable(fireTable)
+
+  if(any(!usable)){
+    warning(sum(!usable), " fires skipped, because their polygon or date is not valid.")
+    fireTable = fireTable[usable, ]
+    fires     = sev_fires_subset(fires, fireTable$id)
+  }
 
   if(nrow(fireTable) == 0){
     stop("No fires were found for this task.")

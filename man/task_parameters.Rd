@@ -15,7 +15,6 @@
 \alias{sev_min_fire_size}
 \alias{sev_crs_code}
 \alias{sev_crs_name}
-\alias{sev_task_status}
 \title{Read the parameters of a task}
 \usage{
 sev_sat_code(x)
@@ -43,15 +42,9 @@ sev_min_fire_size(x)
 sev_crs_code(x)
 
 sev_crs_name(x)
-
-sev_task_status(x, taskStep, ...)
 }
 \arguments{
 \item{x}{An object of class \code{task}, from \code{\link[=sev_task_get]{sev_task_get()}}.}
-
-\item{taskStep}{Processing stage: \code{"main"}, \code{"gee"}, \code{"post"}, \code{"meta"} or \code{"close"}.}
-
-\item{...}{Not used.}
 }
 \value{
 The value of the parameter.

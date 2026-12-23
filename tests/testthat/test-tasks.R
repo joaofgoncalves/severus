@@ -32,31 +32,12 @@ test_that("new tasks are added after the existing ones, with new numbers", {
   expect_equal(more$taskID, c(2, 3, 4, 5))
 })
 
-test_that("a task is found by any identifier", {
+test_that("a task is found by its identifiers", {
   tasks <- test_tasks(postFireRef = c(3, 6, 9))
   expect_equal(sev_post_fire_ref(sev_task_get(tasks, taskID = 2)), 6)
   expect_equal(sev_task_get(tasks, taskUID = tasks$taskUID[3])$taskID, 3)
-  expect_equal(sev_task_get(tasks, geeTaskID = tasks$geeTaskID[1])$taskID, 1)
   expect_error(sev_task_get(tasks), "ID needed")
   expect_error(sev_task_get(tasks, taskID = 99), "found 0")
-})
-
-test_that("tasks are read from disk and each stage can be updated", {
-  path  <- withr::local_tempfile(fileext = ".csv")
-  tasks <- test_tasks(postFireRef = c(3, 6))
-  expect_true(sev_task_write_table(tasks, path))
-
-  task <- sev_task_get(taskID = 2, taskTablePath = path)
-  expect_true(sev_task_update_post(task, "POST COMPLETED", taskTablePath = path))
-  expect_true(sev_task_update_meta(task, "METADATA COMPLETED", taskTablePath = path))
-
-  after <- sev_task_get(taskID = 2, taskTablePath = path)
-  expect_equal(sev_task_status(after, "post"), "POST COMPLETED")
-  expect_equal(sev_task_status(after, "meta"), "METADATA COMPLETED")
-  expect_equal(sev_task_status(after, "gee"), "GEE NOT COMPLETED")
-
-  other <- sev_task_get(taskID = 1, taskTablePath = path)
-  expect_equal(sev_task_status(other, "post"), "POST NOT COMPLETED")
 })
 
 test_that("time windows and resolution follow the task", {

@@ -11,7 +11,8 @@ sev_gee_export(
   crs,
   resolution,
   config = sev_config_get(),
-  cog = FALSE
+  cog = FALSE,
+  requestID = NULL
 )
 }
 \arguments{
@@ -28,12 +29,14 @@ sev_gee_export(
 \item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}.}
 
 \item{cog}{Make Cloud optimized GeoTIFF? (default: FALSE)}
+
+\item{requestID}{Number that Google uses to refuse the same request twice.}
 }
 \value{
 The Google Earth Engine export task.
 }
 \description{
-Starts the export of an image to Google Drive. This uses processing quota (EECU) of
+Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing quota (EECU) of
 the connected account.
 }
 \details{

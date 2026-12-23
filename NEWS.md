@@ -1,4 +1,4 @@
-# severus 0.0.0.9000
+# severus 0.1.0
 
 First version as an R package, from the SeverusPT code.
 
@@ -34,3 +34,22 @@ First version as an R package, from the SeverusPT code.
   `sev_merge_batches()`.
 * Equal-area projections can be exported.
 * Dates can be text in any format or Earth Engine times. Year and area fields are optional.
+
+## Jobs
+
+* `sev_job_add()` and `sev_job_run()` make whole catalogues: they list the fires, export them
+  in batches, download and join the files, and write the metadata.
+* A run can be stopped at any time, also by a crash. The next run continues, and exports that
+  were already sent are found and not repeated.
+* `sev_job_plan()` shows the number of fires and the expected cost before running.
+* `sev_job_list()`, `sev_job_batches()`, `sev_job_fires()`, `sev_job_products()` and
+  `sev_job_log()` show the state. `sev_job_edit()`, `sev_job_retry()`, `sev_job_cancel()` and
+  `sev_job_remove()` change it. `sev_job_export()` and `sev_job_import()` use CSV files.
+* Jobs wait until the time windows of all fires have ended. Provisional products are possible
+  and are marked in the metadata.
+* `sev_eecu_usage()` gets the processing quota used this month and `sev_eecu_estimate()` the
+  expected cost. Runs warn at 50, 80 and 100% of the quota and stop at the limit you set.
+* Files can go through Google Drive or Google Cloud Storage. Large exports that Earth Engine
+  splits are joined.
+* Broken polygons are skipped and reported.
+* The CSV task table with states was replaced by a database in the project folder.

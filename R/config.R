@@ -101,10 +101,17 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' another, or `"map"`, side by side. Each fire is calculated in the same way, with its
 #' own ignition date, and the results are the same. `"map"` is faster and uses less
 #' quota for batches of more than about 50 fires.
+#' @param batchFires Most fires that are calculated and exported together.
+#' @param batchWidth Largest width and height of a group of fires, in metres.
+#' @param extraLayers Other rasters to save: `"DATE"` (ignition date, in days since
+#' 1970-01-01), `"NPRE"` and `"NPOST"` (clear observations before and after the fire).
 #' @param projectDir Folder for downloads, job records and logs.
 #' @param geeProject Google Cloud project used by Earth Engine.
 #' @param geeUser Name of the `rgee` user profile. Optional.
-#' @param driveFolder Google Drive folder that receives the exports.
+#' @param storage Where exports go before they are downloaded: `"drive"` (Google Drive) or
+#' `"gcs"` (Google Cloud Storage).
+#' @param driveFolder Folder that receives the exports.
+#' @param bucket Google Cloud Storage bucket, when `storage = "gcs"`.
 #' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
 #' stored for the usage warnings planned for the job engine.
 #' @param projectName,projectWebsite,contactEntity,contactAddress,contactEmail
@@ -139,10 +146,15 @@ sev_config <- function(projectCode        = "SEV",
                        maskDilated        = TRUE,
                        maskSnow           = FALSE,
                        fireLoop           = "iterate",
+                       batchFires         = 50,
+                       batchWidth         = 150000,
+                       extraLayers        = NULL,
                        projectDir         = ".",
                        geeProject         = NULL,
                        geeUser            = NULL,
+                       storage            = "drive",
                        driveFolder        = "severus",
+                       bucket             = NULL,
                        eecuQuota          = NULL,
                        projectName        = NULL,
                        projectWebsite     = NULL,
@@ -198,6 +210,18 @@ sev_config <- function(projectCode        = "SEV",
   if(!(s2CloudMask %in% c("csplus", "qa60"))){
     stop("s2CloudMask must be \"csplus\" or \"qa60\".")
   }
+  if(!is.numeric(batchFires) || !isTRUE(batchFires >= 1) || !is.numeric(batchWidth) || !isTRUE(batchWidth > 0)){
+    stop("batchFires and batchWidth must be positive.")
+  }
+  if(!all(extraLayers %in% c("DATE", "NPRE", "NPOST"))){
+    stop("extraLayers can have \"DATE\", \"NPRE\" and \"NPOST\".")
+  }
+  if(!(storage %in% c("drive", "gcs"))){
+    stop("storage must be \"drive\" or \"gcs\".")
+  }
+  if(storage == "gcs"){
+    sev_check_string(bucket, "bucket")
+  }
   if(!(fireLoop %in% c("iterate", "map"))){
     stop("fireLoop must be \"iterate\" or \"map\".")
   }
@@ -228,10 +252,15 @@ sev_config <- function(projectCode        = "SEV",
     maskDilated        = maskDilated,
     maskSnow           = maskSnow,
     fireLoop           = fireLoop,
+    batchFires         = batchFires,
+    batchWidth         = batchWidth,
+    extraLayers        = extraLayers,
     projectDir         = projectDir,
     geeProject         = geeProject,
     geeUser            = geeUser,
+    storage            = storage,
     driveFolder        = driveFolder,
+    bucket             = bucket,
     eecuQuota          = eecuQuota,
     projectName        = projectName,
     projectWebsite     = projectWebsite,

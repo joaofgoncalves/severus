@@ -10,15 +10,9 @@
 #' Finds one task in a task table by any of its identifiers. If several identifiers are
 #' given, the task must match all of them.
 #'
-#' @param taskTable A data frame with the task table. If not provided, it is read from
-#' taskTablePath.
+#' @param taskTable A data frame with the task table, from [sev_task_generate()].
 #' @param taskID The ID of the task (row number given when it was created).
 #' @param taskUID The unique ID of the task.
-#' @param geeTaskID The ID of the GEE stage.
-#' @param geeTaskCode The task code given by Google Earth Engine.
-#' @param postProcTaskID The ID of the post-processing stage.
-#' @param closingTaskID The ID of the closing stage.
-#' @param taskTablePath The path to the task table file.
 #'
 #' @return A data frame with one row and the additional class `task`.
 #'
@@ -34,30 +28,15 @@
 #' @export
 #'
 
-sev_task_get <- function(taskTable      = NULL,
-                         taskID         = NULL,
-                         taskUID        = NULL,
-                         geeTaskID      = NULL,
-                         geeTaskCode    = NULL,
-                         postProcTaskID = NULL,
-                         closingTaskID  = NULL,
-                         taskTablePath) {
+sev_task_get <- function(taskTable, taskID = NULL, taskUID = NULL) {
 
   ids <- sev_drop_null(list(
     taskID         = taskID,
-    taskUID        = taskUID,
-    geeTaskID      = geeTaskID,
-    geeTaskCode    = geeTaskCode,
-    postProcTaskID = postProcTaskID,
-    closingTaskID  = closingTaskID
+    taskUID        = taskUID
   ))
 
   if (length(ids) == 0) {
     stop("At least one UID or ID needed")
-  }
-
-  if (is.null(taskTable)) {
-    taskTable <- sev_task_read_table(taskTablePath)
   }
 
   idx <- rep(TRUE, nrow(taskTable))
@@ -82,8 +61,6 @@ sev_task_get <- function(taskTable      = NULL,
 #' Each function returns one parameter of a task.
 #'
 #' @param x An object of class `task`, from [sev_task_get()].
-#' @param taskStep Processing stage: `"main"`, `"gee"`, `"post"`, `"meta"` or `"close"`.
-#' @param ... Not used.
 #'
 #' @return The value of the parameter.
 #'
@@ -143,10 +120,6 @@ sev_crs_code <- function(x) UseMethod("sev_crs_code", x)
 #' @export
 sev_crs_name <- function(x) UseMethod("sev_crs_name", x)
 
-#' @rdname task_parameters
-#' @export
-sev_task_status <- function(x, taskStep, ...) UseMethod("sev_task_status", x)
-
 #' @rdname sev_post_window_days.task
 #' @export
 sev_post_window_days <- function(x, ...) UseMethod("sev_post_window_days", x)
@@ -197,21 +170,6 @@ sev_crs_code.task <- function(x) as.character(x$crsCode)
 
 #' @export
 sev_crs_name.task <- function(x) as.character(x$crsName)
-
-#' @export
-sev_task_status.task <- function(x, taskStep, ...) {
-
-  column <- switch(taskStep,
-                   main  = "mainStatus",
-                   gee   = "geeTaskStatus",
-                   post  = "postProcTaskStatus",
-                   meta  = "metadataTaskStatus",
-                   close = "closingTaskStatus",
-                   stop("Unknown stage in taskStep: ", taskStep))
-
-  return(as.character(x[[column]]))
-}
-
 
 ## ------------------------------------------------------------------------------------- ##
 ## OTHER PROPERTIES ----
@@ -353,349 +311,4 @@ sev_task_to_df <- function(task) {
     taskParam = colnames(task),
     taskValue = as.character(task[1, ])
   )
-}
-
-
-## ------------------------------------------------------------------------------------- ##
-## UPDATE SUB-TASKS STATUS ----
-## ------------------------------------------------------------------------------------- ##
-
-#' Update GEE Task
-#'
-#' This function updates the status and information of a Google Earth Engine (GEE) task in
-#' the task table.
-#'
-#' @param geeTask The GEE task object to update.
-#' @param task The task object containing information about the task.
-#' @param taskTable The task table to update (optional). If not provided, it will be
-#' read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
-#' geeTask <- sev_gee_process_task(task)
-#' sev_task_update_gee(geeTask, task, taskTablePath = "tasks.csv")
-#' }
-#'
-#' @export
-#'
-
-sev_task_update_gee <- function(geeTask, task, taskTable=NULL, taskTablePath){
-
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if(is.null(taskTable)){
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if(is.null(lck))
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-
-  taskStatusList <- try(sev_gee_task_status(geeTask))
-
-  if(inherits(taskStatusList,"try-error")){
-
-    return(FALSE)
-
-  }else{
-
-    if(taskStatusList$state %in% c("RUNNING","READY")){
-      geeTaskStatus <- "GEE PROCESSING"
-    }
-    else if(taskStatusList$state == "FAILED"){
-      geeTaskStatus <- "GEE PROCESSING ERROR"
-    }
-    else if(taskStatusList$state == "COMPLETED"){
-      geeTaskStatus <- "GEE COMPLETED"
-    }
-    else if(taskStatusList$state == "CANCELLED"){
-      geeTaskStatus <- "GEE CANCELLED"
-    }
-    else{
-      geeTaskStatus <- "GEE STATUS UNKNOWN"
-    }
-
-    idx <- taskTable$taskUID == task$taskUID
-    taskTable[idx, "geeTaskCode"]   <- taskStatusList$id
-    taskTable[idx, "geeTaskStatus"] <- geeTaskStatus
-    taskTable[idx, "fileName"]      <- taskStatusList$description
-
-  }
-
-  out <- try({
-    sev_task_write_table(taskTable, taskTablePath)
-    filelock::unlock(lck)
-  })
-
-  if(inherits(out,"try-error")){
-    return(FALSE)
-  }else{
-    return(TRUE)
-  }
-
-}
-
-
-#' Start GEE Task status
-#'
-#' This function updates the status of a task in the task table to indicate that the associated
-#' Google Earth Engine (GEE) task has started.
-#'
-#' @param task The task object containing information about the task.
-#' @param taskTable The task table to update (optional). If not provided, it will be read
-#' from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
-#' sev_task_start_gee(task, taskTablePath = "tasks.csv")
-#' }
-#'
-#' @export
-#'
-
-sev_task_start_gee <- function(task, taskTable=NULL, taskTablePath){
-
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if(is.null(taskTable)){
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if(is.null(lck))
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-
-  idx <- taskTable$taskUID == task$taskUID
-  taskTable[idx, "geeTaskStatus"] <- "GEE STARTED"
-
-  out <- try({
-    sev_task_write_table(taskTable, taskTablePath)
-    filelock::unlock(lck)
-  })
-
-  if(inherits(out,"try-error")){
-    return(FALSE)
-  }else{
-    return(TRUE)
-  }
-}
-
-
-#' Update Post-Processing Task status
-#'
-#' This function updates the status of a post-processing task in the task table.
-#'
-#' @param task The task object containing information about the task.
-#' @param state The new state of the post-processing task.
-#' @param taskTable The task table to update (optional). If not provided, it will
-#' be read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
-#' sev_task_update_post(task, state = "COMPLETED", taskTablePath = "tasks.csv")
-#' }
-#'
-#' @export
-#'
-
-sev_task_update_post <- function(task, state, taskTable=NULL, taskTablePath){
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if(is.null(taskTable)){
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if(is.null(lck))
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-
-
-  idx <- taskTable$taskUID == task$taskUID
-  taskTable[idx, "postProcTaskStatus"] <- state
-
-  out <- try({
-    #sev_task_write_table(taskTable)
-    sev_task_write_table(taskTable, taskTablePath)
-
-    filelock::unlock(lck)
-  })
-
-  if(inherits(out,"try-error")){
-    return(FALSE)
-  }else{
-    return(TRUE)
-  }
-
-}
-
-
-#' Update Metadata Task status
-#'
-#' This function updates the status of a metadata task in the task table.
-#'
-#' @param task The task object containing information about the task.
-#' @param state The new state of the metadata task.
-#' @param taskTable The task table to update (optional). If not provided,
-#' it will be read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
-#' sev_task_update_meta(task, state = "COMPLETED", taskTablePath = "tasks.csv")
-#' }
-#'
-#' @export
-#'
-
-sev_task_update_meta <- function(task, state, taskTable = NULL, taskTablePath) {
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if (is.null(taskTable)) {
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if (is.null(lck)) {
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-  }
-
-
-  idx <- taskTable$taskUID == task$taskUID
-  taskTable[idx, "metadataTaskStatus"] <- state
-
-  out <- try({
-    #sev_task_write_table(taskTable)
-    sev_task_write_table(taskTable, taskTablePath)
-
-    filelock::unlock(lck)
-  })
-
-  if (inherits(out, "try-error")) {
-    return(FALSE)
-  } else {
-    return(TRUE)
-  }
-}
-
-
-#' Update Closing Task status
-#'
-#' This function updates the status of a closing task in the task table.
-#'
-#' @param task The task object containing information about the task.
-#' @param state The new state of the closing task.
-#' @param taskTable The task table to update (optional). If not provided,
-#' it will be read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
-#' sev_task_update_closing(task, state = "COMPLETED", taskTablePath = "tasks.csv")
-#' }
-#'
-#' @export
-#'
-
-sev_task_update_closing <- function(task, state, taskTable = NULL, taskTablePath) {
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if (is.null(taskTable)) {
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if (is.null(lck)) {
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-  }
-
-  idx <- taskTable$taskUID == task$taskUID
-  taskTable[idx, "closingTaskStatus"] <- state
-
-  out <- try({
-    #sev_task_write_table(taskTable)
-    sev_task_write_table(taskTable, taskTablePath)
-
-    filelock::unlock(lck)
-  })
-
-  if (inherits(out, "try-error")) {
-    return(FALSE)
-  } else {
-    return(TRUE)
-  }
-}
-
-
-#' Update Main Task status
-#'
-#' This function updates the status of a main task in the task table.
-#'
-#' @param task The task object containing information about the task.
-#' @param state The new state of the main task.
-#' @param taskTable The task table to update (optional). If not provided,
-#' it will be read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
-#' sev_task_update_main(task, state = "COMPLETED", taskTablePath = "tasks.csv")
-#' }
-#'
-#' @export
-#'
-
-sev_task_update_main <- function(task, state, taskTable = NULL, taskTablePath) {
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if (is.null(taskTable)) {
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if (is.null(lck)) {
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-  }
-
-  idx <- taskTable$taskUID == task$taskUID
-  taskTable[idx, "mainStatus"] <- state
-
-  out <- try({
-    #sev_task_write_table(taskTable)
-    sev_task_write_table(taskTable, taskTablePath)
-
-    filelock::unlock(lck)
-  })
-
-  if (inherits(out, "try-error")) {
-    return(FALSE)
-  } else {
-    return(TRUE)
-  }
 }

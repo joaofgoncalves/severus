@@ -22,8 +22,8 @@ Calculates one task in Google Earth Engine and starts its export to Google Drive
 a single file. This uses processing quota (EECU) of the connected account.
 }
 \details{
-It is meant for one fire or a few fires close together. Larger sets need to be
-processed in batches.
+It is meant for one fire or a few fires close together. For larger sets, and to
+download the results and write the metadata, use \code{\link[=sev_job_add]{sev_job_add()}} and \code{\link[=sev_job_run]{sev_job_run()}}.
 }
 \examples{
 \dontrun{

@@ -33,6 +33,7 @@ test_that("a task is described with the settings of the project", {
   expect_equal(out$crs, "EPSG:32755")
   expect_equal(out$crsTransform, c(20, 0, 0, 0, -20, 0))
   expect_equal(out$formatOptions$noData, -2147483648)
+  expect_match(ee_graph(out$image), "Image.unmask.*-2147483648|-2147483648.*Image.unmask")
   expect_match(out$description, "^SEV_RBR_NBR_S2MSI_BT2024_R003P003_32755_[0-9]{8}_v03$")
 
   graph <- ee_graph(out$image)

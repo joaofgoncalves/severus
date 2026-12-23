@@ -10,6 +10,10 @@ reference:
   - sev_config_read
   - sev_setup
   - sev_connect
+- title: Jobs
+  contents:
+  - starts_with("sev_job_")
+  - starts_with("sev_eecu_")
 - title: Regions and dates
   contents:
   - sev_crs_choose

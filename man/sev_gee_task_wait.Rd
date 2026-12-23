@@ -2,43 +2,20 @@
 % Please edit documentation in R/gee_utils.R
 \name{sev_gee_task_wait}
 \alias{sev_gee_task_wait}
-\title{Check the status of a Google Earth Engine (GEE) task and wait until completion}
+\title{Wait for an export}
 \usage{
 sev_gee_task_wait(geeTask, sleep = 60, verbose = FALSE)
 }
 \arguments{
-\item{geeTask}{The GEE task object.}
+\item{geeTask}{The export task.}
 
-\item{sleep}{The number of seconds to sleep between status checks (default is 60 seconds).}
+\item{sleep}{Seconds between two checks.}
 
-\item{verbose}{If TRUE, verbose output will be printed during the status check (default
-is FALSE).}
+\item{verbose}{Show messages?}
 }
 \value{
-The final status of the GEE task as a list.
+The last state, as in \code{\link[=sev_gee_task_status]{sev_gee_task_status()}}.
 }
 \description{
-This function checks the status of a GEE task at regular intervals and waits until the
-task is completed, failed, or cancelled.
-}
-\details{
-The function initializes the \code{status} variable as "RUNNING" and starts a timer. It then
-enters a \code{repeat} loop
-where it calls the \code{sev_gee_task_status} function to retrieve the current status of the GEE
-task. The loop continues until the task status is one of "COMPLETED", "FAILED", "CANCELLED",
-or "CANCEL_REQUESTED". During each iteration, the function calculates the time difference and
-prints the GEE process ID, task status, and approximate run time if \code{verbose} is set to TRUE.
-
-Once the loop is exited, the function checks the final status and prints appropriate
-messages if \code{verbose} is TRUE. It then returns the final status of the GEE task as a list.
-}
-\examples{
-\dontrun{
-# Assuming 'geeTask' is a valid GEE task object
-sev_gee_task_wait(geeTask)
-}
-
-}
-\seealso{
-\code{\link{sev_gee_task_status}}
+Waits until one export ends, showing its state.
 }

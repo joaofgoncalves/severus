@@ -17,10 +17,15 @@ sev_config(
   maskDilated = TRUE,
   maskSnow = FALSE,
   fireLoop = "iterate",
+  batchFires = 50,
+  batchWidth = 150000,
+  extraLayers = NULL,
   projectDir = ".",
   geeProject = NULL,
   geeUser = NULL,
+  storage = "drive",
   driveFolder = "severus",
+  bucket = NULL,
   eecuQuota = NULL,
   projectName = NULL,
   projectWebsite = NULL,
@@ -65,13 +70,25 @@ another, or \code{"map"}, side by side. Each fire is calculated in the same way,
 own ignition date, and the results are the same. \code{"map"} is faster and uses less
 quota for batches of more than about 50 fires.}
 
+\item{batchFires}{Most fires that are calculated and exported together.}
+
+\item{batchWidth}{Largest width and height of a group of fires, in metres.}
+
+\item{extraLayers}{Other rasters to save: \code{"DATE"} (ignition date, in days since
+1970-01-01), \code{"NPRE"} and \code{"NPOST"} (clear observations before and after the fire).}
+
 \item{projectDir}{Folder for downloads, job records and logs.}
 
 \item{geeProject}{Google Cloud project used by Earth Engine.}
 
 \item{geeUser}{Name of the \code{rgee} user profile. Optional.}
 
-\item{driveFolder}{Google Drive folder that receives the exports.}
+\item{storage}{Where exports go before they are downloaded: \code{"drive"} (Google Drive) or
+\code{"gcs"} (Google Cloud Storage).}
+
+\item{driveFolder}{Folder that receives the exports.}
+
+\item{bucket}{Google Cloud Storage bucket, when \code{storage = "gcs"}.}
 
 \item{eecuQuota}{Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
 stored for the usage warnings planned for the job engine.}

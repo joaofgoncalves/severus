@@ -23,8 +23,8 @@ on its own. Only the location is used: the ignition date of each fire is kept an
 fires of any date can be in the same batch.
 }
 \details{
-The fires are split in two halves along the longest side of their area, as many
-times as needed.
+The area is split in two at the middle of its longest side, as many times as needed.
+Fires that are close together stay in the same batch.
 }
 \examples{
 fires <- data.frame(xmin = c(0, 100, 90000), ymin = 0, xmax = c(50, 150, 90050), ymax = 50)
