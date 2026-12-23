@@ -30,7 +30,8 @@ sev_job_log(jobID = NULL, n = 50, config = sev_config_get())
 }
 \value{
 A data frame. In \code{sev_job_list()}, \code{progress} is the share of batches that were
-downloaded and costs are in EECU-hours. Times are in UTC.
+downloaded and costs are in EECU-hours. In \code{sev_job_fires()}, \code{fireID} is the identifier in
+the dataset, and \code{id} the one that Earth Engine uses. Times are in UTC.
 }
 \description{
 Reads the project database. Nothing is changed and no connection is needed, so these

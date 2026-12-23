@@ -51,8 +51,15 @@ Stages of a running job: `prepare` (list fires, make batches), `export`, `downlo
 
 A batch gets its name and a request number in the database **before** it is sent. If R stops
 between sending and saving the answer, the next run looks for that name in Earth Engine and
-continues with it. If it is not there, it is sent again with the same request number, which
-Google uses to refuse duplicates.
+continues with it. If it is not there, it is sent again with the same name and request number.
+If the first one had arrived after all, Google refuses the second ("A different Operation was
+already started with the given request_id", tested on 23 December 2026), and the next pass finds
+the first by name.
+
+A batch that failed is a new export, with another name (`_T2`) and number. A job that starts
+again from the list of fires gets a new `jobUID`, so it can never find the exports of before.
+When a job is cancelled, the state of its exports is read, and those that had already ended are
+kept.
 
 ## One pass
 

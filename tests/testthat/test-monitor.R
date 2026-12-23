@@ -219,3 +219,17 @@ test_that("clear messages for wrong input", {
   expect_error(sev_monitor_fire(f, "L8OLI", classes = c(0.3, 0.1)), "increasing")
   expect_error(sev_control_ring(width = -1), "metres")
 })
+
+test_that("files of another product or level are not used", {
+  fake_images()
+  dir <- withr::local_tempdir()
+  run <- function(sat, ...) sev_monitor_fire(one_fire(), sat, months = 3, folder = dir, verbose = FALSE,
+                                             config = sev_config(projectDir = dir), ...)
+  run("MOD", modisProduct = "MOD09A1")
+  expect_error(run("MOD", modisProduct = "MOD13Q1"), "another product or level of MOD")
+  run("S2MSI")
+  expect_error(run("S2MSI", procLevel = "L1C"), "another product or level of S2MSI")
+  # Other satellites can share the folder
+  expect_s3_class(run("L8OLI"), "sev_monitor")
+  expect_s3_class(run("MOD", modisProduct = "MOD09A1"), "sev_monitor")
+})

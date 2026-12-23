@@ -74,6 +74,8 @@ sev_crs_choose <- function(x){
 # CRS used for the products of a project: short code for file names and full name
 sev_crs_resolve <- function(config = sev_config_get()){
 
+  if(!is.null(config$crsResolved)) return(config$crsResolved)   # settings of a job
+
   if(identical(config$crs, "auto")){
     region <- config$region
     if(is.null(region)) region <- sev_files_region(config)

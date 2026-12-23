@@ -20,7 +20,8 @@
 #' @param dateField Field with the ignition date.
 #' @param yearField Field with the year of each fire, if there is one. Otherwise the
 #' year is taken from the ignition date. If your fire year does not start in January,
-#' this field must hold the fire year: see [sev_fire_year()].
+#' this field must hold the fire year: see [sev_fire_year()]. Only for assets: with a file,
+#' the year always comes from the ignition date.
 #' @param areaField Field with the burned area in hectares, if there is one. Otherwise
 #' the area is calculated from the polygons.
 #' @param idField Field that identifies each fire, if there is one.
@@ -65,6 +66,9 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 
   if(!is.null(asset) && !is.null(file)){
     stop("Give an asset or a file, not both.")
+  }
+  if(!is.null(yearField) && !is.null(file)){
+    stop("yearField is only for assets. With a file, the year comes from the ignition date.", call. = FALSE)
   }
   if(!grepl("^[A-Za-z]+$", code)){
     stop("code must have letters only, because it is joined to the year in file names.")

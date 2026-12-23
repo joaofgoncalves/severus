@@ -165,6 +165,14 @@ sev_sensor_members <- function(satCode, from = NULL, to = NULL){
 sev_window_years <- function(task) max(ceiling(sev_post_window_days(task) / 365))
 
 
+# Days that each image joins. Composites have the date of their first day.
+sev_composite_days <- function(satCode, modisProduct){
+  if(modisProduct %in% c("MOD09A1", "MYD09A1")) return(8)
+  if(modisProduct %in% c("MOD13Q1", "MYD13Q1") || satCode %in% c("VIIRS", "VNP13A1", "VJ213A1")) return(16)
+  return(1)
+}
+
+
 # First and last day of the pre- and post-fire windows of one ignition date
 sev_window_dates <- function(task, fireDate){
 
@@ -182,6 +190,9 @@ sev_window_dates <- function(task, fireDate){
     leap    <- format(post, "%m-%d") == "02-29" & format(pre, "%m-%d") == "03-01"
     pre[leap] <- pre[leap] - 1
   }
+
+  # Composites must end before the fire
+  pre[2] <- min(pre[2], fireDate - (sev_composite_days(sev_sat_code(task), sev_modis_product(task)) - 1))
 
   return(list(pre = pre, post = post))
 }
@@ -233,6 +244,8 @@ sev_task_check <- function(task, config = sev_config_get(), fireDates = NULL,
                            today = Sys.Date()){
 
   problems <- warnings <- character()
+
+  if(sev_post_fire_ref(task) < sev_pre_fire_ref(task)) problems <- SEV_WINDOW_TEXT
 
   sat    <- sev_sat_code(task)
   sensor <- sev_sensor_get(sat, sev_modis_product(task), sev_proc_level(task))
@@ -296,6 +309,11 @@ sev_task_check <- function(task, config = sev_config_get(), fireDates = NULL,
   return(list(ok = length(problems) == 0, problems = problems, warnings = warnings,
               completeOn = completeOn))
 }
+
+
+SEV_WINDOW_TEXT <- paste("postFireRef cannot be smaller than preFireRef, because the post-fire window",
+                         "would start before the fire. preFireRef is the length of the windows, and",
+                         "postFireRef the month in which the post-fire window ends.")
 
 
 # Snow before and after a fire looks the same and hides it, so say when it is likely and is

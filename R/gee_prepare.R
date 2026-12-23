@@ -10,6 +10,7 @@
 #' creates a mask to remove those pixels from the image.
 #'
 #' @param img An Earth Engine image object representing Sentinel-2 imagery.
+#' @param snow Also mask snow? Needs the scene classification of level 2 images.
 #'
 #' @return An Earth Engine image object with clouds and cirrus masked.
 #'
@@ -27,7 +28,7 @@
 #'
 
 # Works with L1 and L2!!
-sev_mask_clouds_s2 <- function(img){
+sev_mask_clouds_s2 <- function(img, snow = FALSE){
 
   # Select quality layer
   qa <- img$select("QA60")
@@ -38,6 +39,10 @@ sev_mask_clouds_s2 <- function(img){
 
   # Both flags should be set to zero, indicating clear conditions.
   mask <- ((qa$bitwiseAnd(cloudBitMask))$eq(0))$And(qa$bitwiseAnd(cirrusBitMask)$eq(0))
+
+  if(snow){
+    mask <- mask$And(img$select("SCL")$neq(11)) # 11 = snow or ice
+  }
 
   return(ee$Image(img$updateMask(mask)))
 }

@@ -31,7 +31,8 @@ sev_dataset(
 
 \item{yearField}{Field with the year of each fire, if there is one. Otherwise the
 year is taken from the ignition date. If your fire year does not start in January,
-this field must hold the fire year: see \code{\link[=sev_fire_year]{sev_fire_year()}}.}
+this field must hold the fire year: see \code{\link[=sev_fire_year]{sev_fire_year()}}. Only for assets: with a file,
+the year always comes from the ignition date.}
 
 \item{areaField}{Field with the burned area in hectares, if there is one. Otherwise
 the area is calculated from the polygons.}

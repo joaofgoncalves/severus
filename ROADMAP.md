@@ -191,6 +191,10 @@ Metrics are calculated locally from the downloaded rasters, so they add no GEE c
 - Landsat 8 and Sentinel-2 differ where there are few images: the correlation is 0.67 with one clear Landsat image and 0.99 with five or more.
 - The code of the existing satellites was kept as it was. New ones are described only by data in `sev_sensor_data()`, so adding one means an entry there, a row in `sev_sensors()` and its cost.
 
+### Review before 1.0.0 (done)
+
+An independent review of the calculation and the job engine compared 6,588 cases of ignition date, window type and length in Earth Engine and in R, and found no difference: each fire keeps its own dates. It also found 15 problems around that rule, all reproduced and corrected in 0.5.0 (see `NEWS.md`), each with a test.
+
 ### M8. Documentation and 1.0.0 (done)
 
 Complete help pages, guides with examples from different continents, README, website and a final CRAN-style check. Help pages are kept correct along the way; this is the full pass.

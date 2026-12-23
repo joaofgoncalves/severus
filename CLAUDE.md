@@ -95,6 +95,9 @@ Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid valu
 - Exports write 0 in masked pixels even with the `noData` option, so `sev_gee_export()` unmasks with the no-data value first.
 - `clip()` gives pixels at the limit of a polygon a mask between 0 and 1, and `mosaic()` uses the mask as opacity, so fires that touch are mixed. Use `sev_gee_clip()`.
 - More than about 200 fires in one `iterate()` calculation can fail with "Computation is too complex".
+- MODIS and VIIRS composites have the date of their first day, so `sev_composite_days()` ends the pre-fire window earlier when it is close to the fire. `sev_window_dates()` and `sev_gee_severity()` must both do it.
+- Product names do not have all parameters (MODIS product, smallest fire, level): a job whose names are taken adds `_J<jobID>`, and `sev_monitor_same()` refuses to mix them in one folder.
+- An export sent again without an answer to the first keeps its name and `requestID`; a failed one gets new ones. This is what avoids paying twice.
 - Snow before and after a fire hides it (RBR 0.01 instead of 0.35 in a boreal fire), so `sev_snow_note()` warns above 45 degrees of latitude when `maskSnow = FALSE`.
 - Guides (`vignettes/`) must not connect to Google: chunks that need it have `eval = FALSE`. Their figures are made with `dev/guide-fires.R` (uses quota) and `dev/guide-figures.R`.
 - `test-live.R` is the only test that connects to Google. It runs only with `SEV_LIVE_PROJECT` set, and alone (`filter = "live"`), because the offline Earth Engine stays active in the session.

@@ -141,7 +141,8 @@ sev_task_table <- function(n){
 #' @param preFireRef The size of the time windows, in months.
 #' @param preFireType `"moving"` for the same period in a year before the fire
 #' (homologous year), or `"fixed"` for a window that ends at the fire.
-#' @param postFireRef The end of the post-fire window, in months after the fire.
+#' @param postFireRef The end of the post-fire window, in months after the fire. It cannot be
+#' smaller than `preFireRef`, or the window would start before the fire.
 #' @param minFireSize The minimum fire size, in hectares.
 #' @param config Settings created with [sev_config()].
 #'
@@ -193,6 +194,8 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
   if(any(satCode %in% c("MOD", "MYD")) && anyNA(modisProduct)){
     stop("MODIS tasks need a product in modisProduct, for example \"MOD09A1\".")
   }
+
+  if(min(postFireRef) < max(preFireRef)) stop(SEV_WINDOW_TEXT, call. = FALSE)
 
   crsInfo <- sev_crs_resolve(config)
 

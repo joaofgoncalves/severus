@@ -186,3 +186,26 @@ test_that("an index of the user is kept in the settings file and in the job", {
   job   <- sev_db(other, function(con) sev_db_get(con, "SELECT * FROM jobs"))
   expect_equal(sev_job_config(as.list(job), other)$indices$AAA$formula, "NIR / Red")
 })
+
+test_that("the post-fire window cannot start before the fire", {
+  expect_error(first(preFireRef = 3, postFireRef = 1), "would start before the fire")
+  expect_error(first(preFireRef = c(3, 6), postFireRef = c(3, 6)), "would start before the fire")
+  task <- first(preFireRef = 3, postFireRef = 3)
+  task$postFireRef <- 1
+  expect_match(sev_task_check(task, test_config())$problems, "would start before the fire")
+})
+
+test_that("composites of the pre-fire window end before the fire", {
+  days <- as.Date("2019-01-01") + 0:400
+  for(product in c("MOD09A1", "MOD13Q1")) for(type in c("moving", "fixed")) for(post in c(3, 12, 24)){
+    task <- first(satCode = "MOD", modisProduct = product, preFireType = type, postFireRef = post)
+    end  <- do.call(c, lapply(days, function(d) sev_window_dates(task, d)$pre[2]))
+    # The end is not included, and the last image can start on the day before
+    expect_true(all(end - 1 + sev_composite_days("MOD", product) - 1 < days))
+  }
+  # Daily images are not affected, and neither are windows that are far from the fire
+  a <- sev_window_dates(first(preFireType = "fixed"), "2019-08-20")
+  expect_equal(a$pre[2], as.Date("2019-08-20"))
+  b <- sev_window_dates(first(satCode = "MOD", modisProduct = "MOD13Q1", postFireRef = 3), "2019-08-20")
+  expect_equal(b$pre[2], sev_window_dates(first(postFireRef = 3), "2019-08-20")$pre[2])
+})

@@ -73,7 +73,7 @@ sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
   }
 
   # Remove fires without date, and dates that the dataset uses for unknown dates
-  noDates <- c(if(!timeNumber) "", gsub("{year}", referenceYear, excludeDates, fixed = TRUE))
+  noDates <- c(if(!timeNumber) "", sev_exclude_dates(excludeDates, referenceYear, fireYearStart))
   for(rmDate in noDates){
     baData <- baData %>%
       ee$FeatureCollection$filter(ee$Filter$neq(dateField, rmDate))
