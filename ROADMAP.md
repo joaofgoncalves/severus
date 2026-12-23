@@ -219,7 +219,26 @@ changed: running again always continues, so there is no
   [`sev_eecu_estimate()`](reference/sev_eecu_estimate.md) predicts cost
   from sensor, number of fires, burned area and past jobs. Warnings at
   50, 80 and 100% of whatever quota the user sets.
-- **Release 0.1.0**: catalogues for any region.
+- **Release 0.1.0**: catalogues for any region. Released together with
+  M5 as 0.2.0.
+
+**Large test (23 December 2026).** GlobFire 2020 in western Iberia: 135
+fires, 85,500 ha, three indicators, post-fire months 1 to 3, in 8
+batches per satellite. Both jobs took 28 minutes together.
+
+|                                                    | Landsat 8  | Sentinel-2 |
+|----------------------------------------------------|------------|------------|
+| Cost of the three indicators together (EECU-hours) | 0.74       | 1.62       |
+| Fires with data                                    | 135 of 135 | 135 of 135 |
+
+- Past SeverusPT products cost a median of 13.1 (Landsat 8) and 27.6
+  (Sentinel-2) for **one** indicator, but with other fires, so this is
+  not a strict comparison.
+- Five fires were calculated again alone. All pixels with their date
+  were the same, except on the line between two fires that touch each
+  other, where values and dates of both were mixed. This was an error of
+  the new joining step, not of the original code. It is corrected and
+  has its own test.
 
 ### M4. Burned area data (done)
 
@@ -249,11 +268,16 @@ Storage is not needed.
   (global, in GEE only to the start of 2021). Others can be added
   without touching the core.
 
-### M5. Single-fire monitoring
+### M5. Single-fire monitoring (done)
 
-**Core output: rasters.** `sev_monitor_fire()` takes dated polygons,
-sensor, index, indicators, time step and end date, and returns one
-severity raster per period.
+Images are downloaded directly for fires of any size, in tiles when they
+are large, so the job engine is not needed here. The default ring starts
+at 100 m and is 500 m wide.
+
+**Core output: rasters.**
+[`sev_monitor_fire()`](reference/sev_monitor_fire.md) takes dated
+polygons, sensor, index, indicators, time step and end date, and returns
+one severity raster per period.
 
 - It uses the M2 calculation in the fire’s own area and projection. The
   baseline stays the last pre-fire year.
@@ -268,7 +292,7 @@ rasters.
 | Metrics table | `stats = TRUE` | One row per fire, period and indicator: mean, median, spread, percentiles, valid area (%) and, if the user sets class breaks, area per severity class. Also pre- and post-fire index values |
 | Unburned control | `control = sev_control_ring(gap, width)` | The same rasters and metrics for a ring outside the perimeter |
 | Control-adjusted severity | `adjust = TRUE` (needs a control) | Severity minus the median change in the control, as extra columns and separate, clearly named rasters |
-| Plots | `sev_plot_monitor()` | Burned area and control over time |
+| Plots | [`sev_plot_monitor()`](reference/sev_plot_monitor.md) | Burned area and control over time |
 
 How the control works:
 

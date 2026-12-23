@@ -13,11 +13,11 @@
 ## Citation
 
 Goncalves J (2026). *severus: Burn Severity Mapping with Google Earth
-Engine*. R package version 0.1.0.
+Engine*. R package version 0.2.0.
 
     @Manual{,
       title = {severus: Burn Severity Mapping with Google Earth Engine},
       author = {Joao Goncalves},
       year = {2026},
-      note = {R package version 0.1.0},
+      note = {R package version 0.2.0},
     }

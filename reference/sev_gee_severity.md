@@ -11,7 +11,8 @@ sev_gee_severity(
   task,
   fires,
   config = sev_config_get(),
-  indicators = sev_severity_indicator(task)
+  indicators = sev_severity_indicator(task),
+  extra = NULL
 )
 ```
 
@@ -35,6 +36,11 @@ sev_gee_severity(
 
   Severity indicators to calculate from the same images. By default, the
   ones of the task.
+
+- extra:
+
+  Also return the spectral index before (`"PRE"`) and after (`"POST"`)
+  the fire?
 
 ## Value
 

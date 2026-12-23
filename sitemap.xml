@@ -44,6 +44,7 @@
 <url><loc>/reference/sev_config_get.html</loc></url>
 <url><loc>/reference/sev_config_read.html</loc></url>
 <url><loc>/reference/sev_connect.html</loc></url>
+<url><loc>/reference/sev_control_ring.html</loc></url>
 <url><loc>/reference/sev_crs_choose.html</loc></url>
 <url><loc>/reference/sev_current_date_time.html</loc></url>
 <url><loc>/reference/sev_dataset.html</loc></url>
@@ -95,7 +96,9 @@
 <url><loc>/reference/sev_meta_write.html</loc></url>
 <url><loc>/reference/sev_meta_write_json.html</loc></url>
 <url><loc>/reference/sev_meta_write_md.html</loc></url>
+<url><loc>/reference/sev_monitor_fire.html</loc></url>
 <url><loc>/reference/sev_pad_number.html</loc></url>
+<url><loc>/reference/sev_plot_monitor.html</loc></url>
 <url><loc>/reference/sev_post_window_days.task.html</loc></url>
 <url><loc>/reference/sev_proc_level_name.html</loc></url>
 <url><loc>/reference/sev_product_name.html</loc></url>

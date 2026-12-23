@@ -9,7 +9,7 @@ result can be exported with sev_gee_export()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,8 @@ result can be exported with <code><a href="sev_gee_export.html">sev_gee_export()
 <span>  <span class="va">task</span>,</span>
 <span>  <span class="va">fires</span>,</span>
 <span>  config <span class="op">=</span> <span class="fu"><a href="sev_config_get.html">sev_config_get</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  indicators <span class="op">=</span> <span class="fu"><a href="task_parameters.html">sev_severity_indicator</a></span><span class="op">(</span><span class="va">task</span><span class="op">)</span></span>
+<span>  indicators <span class="op">=</span> <span class="fu"><a href="task_parameters.html">sev_severity_indicator</a></span><span class="op">(</span><span class="va">task</span><span class="op">)</span>,</span>
+<span>  extra <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -69,6 +70,10 @@ field <code>fire_date</code> (year-month-day), for example from <code><a href="s
 <dt id="arg-indicators">indicators<a class="anchor" aria-label="anchor" href="#arg-indicators"></a></dt>
 <dd><p>Severity indicators to calculate from the same images. By default,
 the ones of the task.</p></dd>
+
+
+<dt id="arg-extra">extra<a class="anchor" aria-label="anchor" href="#arg-extra"></a></dt>
+<dd><p>Also return the spectral index before (<code>"PRE"</code>) and after (<code>"POST"</code>) the fire?</p></dd>
 
 </dl></div>
     <div class="section level2">

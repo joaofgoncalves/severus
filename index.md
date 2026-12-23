@@ -110,6 +110,25 @@ index, satellite, dataset and year, time windows, coordinate system,
 calculation date and version. A metadata file with the methods is saved
 next to each product.
 
+## Follow a fire
+
+``` r
+
+fires <- sev_fires_read("my_fire.gpkg", dateField = "date")
+m     <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, step = 3)
+m$rasters   # one severity raster every 3 months
+```
+
+Rasters are the main result. You can also ask for a table of metrics,
+and for an unburned area to compare with. The rasters stay the same.
+
+``` r
+
+m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, stats = TRUE,
+                      control = sev_control_ring(gap = 100, width = 500))
+sev_plot_monitor(m)
+```
+
 ## Origin
 
 `severus` starts from the code of the [SeverusPT](https://severus.pt)

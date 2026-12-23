@@ -1,5 +1,21 @@
 # Changelog
 
+## severus 0.2.0
+
+First release. It includes everything listed under 0.1.0, which was not
+released.
+
+- [`sev_monitor_fire()`](../reference/sev_monitor_fire.md) follows fires
+  over time, with a severity raster for each period after the ignition
+  date. Images come directly, without exports.
+- Optional extras, which do not change these rasters: a table of
+  metrics, an unburned control
+  ([`sev_control_ring()`](../reference/sev_control_ring.md) or your own
+  polygon), rasters with the change of the control subtracted, and a
+  plot ([`sev_plot_monitor()`](../reference/sev_plot_monitor.md)).
+- `sev_gee_severity(extra = c("PRE", "POST"))` also gives the index
+  before and after the fire.
+
 ## severus 0.1.0
 
 First version as an R package, from the SeverusPT code.
@@ -45,6 +61,8 @@ First version as an R package, from the SeverusPT code.
 - Landsat 9 can be used, and is part of `LTH`.
 - A fixed pre-fire window has its length in months. It was in days.
 - Where fires overlap, the most recent one is kept. They were added.
+  This includes the pixels on the line between two fires that touch each
+  other.
 - [`sev_task_check()`](../reference/sev_task_check.md) finds tasks
   without images or bands and time windows that are still open.
 - Fires can be split into batches by location with

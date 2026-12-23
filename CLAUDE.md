@@ -108,6 +108,14 @@ object the standard fields. A dataset with `file` skips the asset:
 sends them with the request. Both routes give the same table to the job
 engine.
 
+**Monitoring** (`monitor.R`):
+[`sev_monitor_fire()`](reference/sev_monitor_fire.md) runs
+[`sev_gee_severity()`](reference/sev_gee_severity.md) for one fire and
+gets the images directly with `computePixels` (`sev_get_image()`, in
+tiles). The control is another polygon with the same date. Metrics come
+from the local rasters. The main rasters must be the same with and
+without the extras.
+
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected
 cost from past jobs.
 
@@ -189,6 +197,9 @@ valid value. Months count as 30 days.
 - Exports write 0 in masked pixels even with the `noData` option, so
   [`sev_gee_export()`](reference/sev_gee_export.md) unmasks with the
   no-data value first.
+- [`clip()`](https://rdrr.io/r/graphics/clip.html) gives pixels at the
+  limit of a polygon a mask between 0 and 1, and `mosaic()` uses the
+  mask as opacity, so fires that touch are mixed. Use `sev_gee_clip()`.
 - More than about 200 fires in one `iterate()` calculation can fail with
   “Computation is too complex”.
 - `test-live.R` is the only test that connects to Google. It runs only

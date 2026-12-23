@@ -2,7 +2,8 @@
 
 Brings the polygons of one fire year to R, from any dataset in the
 settings: an Earth Engine asset or a file. Use it to look at the fires,
-to check them or to follow some of them over time.
+to check them or to follow some of them with
+[`sev_monitor_fire()`](sev_monitor_fire.md).
 
 ## Usage
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -200,7 +200,19 @@
 <li>
 <strong>EECU:</strong> <code><a href="reference/sev_eecu_usage.html">sev_eecu_usage()</a></code> reuses <code>scripts/gee_eecu_monthly.R</code>; <code><a href="reference/sev_eecu_estimate.html">sev_eecu_estimate()</a></code> predicts cost from sensor, number of fires, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.</li>
 <li>
-<strong>Release 0.1.0</strong>: catalogues for any region.</li>
+<strong>Release 0.1.0</strong>: catalogues for any region. Released together with M5 as 0.2.0.</li>
+</ul><p><strong>Large test (23 December 2026).</strong> GlobFire 2020 in western Iberia: 135 fires, 85,500 ha, three indicators, post-fire months 1 to 3, in 8 batches per satellite. Both jobs took 28 minutes together.</p>
+<table class="table"><thead><tr><th></th>
+<th>Landsat 8</th>
+<th>Sentinel-2</th>
+</tr></thead><tbody><tr><td>Cost of the three indicators together (EECU-hours)</td>
+<td>0.74</td>
+<td>1.62</td>
+</tr><tr><td>Fires with data</td>
+<td>135 of 135</td>
+<td>135 of 135</td>
+</tr></tbody></table><ul><li>Past SeverusPT products cost a median of 13.1 (Landsat 8) and 27.6 (Sentinel-2) for <strong>one</strong> indicator, but with other fires, so this is not a strict comparison.</li>
+<li>Five fires were calculated again alone. All pixels with their date were the same, except on the line between two fires that touch each other, where values and dates of both were mixed. This was an error of the new joining step, not of the original code. It is corrected and has its own test.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="m4-burned-area-data-done">M4. Burned area data (done)<a class="anchor" aria-label="anchor" href="#m4-burned-area-data-done"></a></h3>
@@ -218,8 +230,9 @@
 <strong>Optional source helpers</strong>, all giving the same standard fields: EFFIS (any covered country), MTBS (USA, in GEE to 2024) and GlobFire (global, in GEE only to the start of 2021). Others can be added without touching the core.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="m5-single-fire-monitoring">M5. Single-fire monitoring<a class="anchor" aria-label="anchor" href="#m5-single-fire-monitoring"></a></h3>
-<p><strong>Core output: rasters.</strong> <code>sev_monitor_fire()</code> takes dated polygons, sensor, index, indicators, time step and end date, and returns one severity raster per period.</p>
+<h3 id="m5-single-fire-monitoring-done">M5. Single-fire monitoring (done)<a class="anchor" aria-label="anchor" href="#m5-single-fire-monitoring-done"></a></h3>
+<p>Images are downloaded directly for fires of any size, in tiles when they are large, so the job engine is not needed here. The default ring starts at 100 m and is 500 m wide.</p>
+<p><strong>Core output: rasters.</strong> <code><a href="reference/sev_monitor_fire.html">sev_monitor_fire()</a></code> takes dated polygons, sensor, index, indicators, time step and end date, and returns one severity raster per period.</p>
 <ul><li>It uses the M2 calculation in the fire’s own area and projection. The baseline stays the last pre-fire year.</li>
 <li>Small fires download directly; large ones use the job engine. Rerunning adds only new periods.</li>
 </ul><p><strong>Optional extras, all off by default.</strong> They never change the main rasters.</p>
@@ -237,7 +250,7 @@
 <code>adjust = TRUE</code> (needs a control)</td>
 <td>Severity minus the median change in the control, as extra columns and separate, clearly named rasters</td>
 </tr><tr><td>Plots</td>
-<td><code>sev_plot_monitor()</code></td>
+<td><code><a href="reference/sev_plot_monitor.html">sev_plot_monitor()</a></code></td>
 <td>Burned area and control over time</td>
 </tr></tbody></table><p>How the control works:</p>
 <ul><li>

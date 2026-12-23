@@ -37,6 +37,15 @@
   cost
 - [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month
 
+## Follow a fire
+
+- [`sev_monitor_fire()`](sev_monitor_fire.md) : Follow burn severity
+  after a fire
+- [`sev_control_ring()`](sev_control_ring.md) : Unburned ring around a
+  fire
+- [`sev_plot_monitor()`](sev_plot_monitor.md) : Plot severity after a
+  fire
+
 ## Burned areas
 
 - [`sev_fires_read()`](sev_fires_read.md) : Read burned area polygons

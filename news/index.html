@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,15 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="severus-020">severus 0.2.0<a class="anchor" aria-label="anchor" href="#severus-020"></a></h2>
+<p>First release. It includes everything listed under 0.1.0, which was not released.</p>
+<ul><li>
+<code><a href="../reference/sev_monitor_fire.html">sev_monitor_fire()</a></code> follows fires over time, with a severity raster for each period after the ignition date. Images come directly, without exports.</li>
+<li>Optional extras, which do not change these rasters: a table of metrics, an unburned control (<code><a href="../reference/sev_control_ring.html">sev_control_ring()</a></code> or your own polygon), rasters with the change of the control subtracted, and a plot (<code><a href="../reference/sev_plot_monitor.html">sev_plot_monitor()</a></code>).</li>
+<li>
+<code>sev_gee_severity(extra = c("PRE", "POST"))</code> also gives the index before and after the fire.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="severus-010">severus 0.1.0<a class="anchor" aria-label="anchor" href="#severus-010"></a></h2>
 <p>First version as an R package, from the SeverusPT code.</p>
@@ -60,7 +69,7 @@
 <li>Only the gaps of Landsat 7 images are filled. Before, the whole image was smoothed.</li>
 <li>Landsat 9 can be used, and is part of <code>LTH</code>.</li>
 <li>A fixed pre-fire window has its length in months. It was in days.</li>
-<li>Where fires overlap, the most recent one is kept. They were added.</li>
+<li>Where fires overlap, the most recent one is kept. They were added. This includes the pixels on the line between two fires that touch each other.</li>
 <li>
 <code><a href="../reference/sev_task_check.html">sev_task_check()</a></code> finds tasks without images or bands and time windows that are still open.</li>
 <li>Fires can be split into batches by location with <code><a href="../reference/sev_fires_batch.html">sev_fires_batch()</a></code> and joined with <code><a href="../reference/sev_merge_batches.html">sev_merge_batches()</a></code>.</li>
