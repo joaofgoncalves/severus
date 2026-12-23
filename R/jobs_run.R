@@ -720,8 +720,10 @@ sev_run_finish <- function(con, jobID, removeRemote, config, verbose){
     fires       <- sev_db_get(con, "SELECT * FROM fires WHERE jobID = ?", jobID)
     provisional <- job$completeOn > substr(min(batches$submitted), 1, 10)   # when it was calculated
 
-    for(layer in setdiff(names(paths), c("DATE", "NPRE", "NPOST"))){
-      meta <- sev_meta_build(sev_job_task(job, layer), jobCfg)
+    for(layer in names(paths)){
+      severity <- !(layer %in% c("DATE", "NPRE", "NPOST"))
+      meta <- sev_meta_build(sev_job_task(job, if(severity) layer else names(paths)[1]), jobCfg)
+      meta <- sev_meta_layer(meta, layer, job$baseIndex)
       meta <- sev_meta_fill(meta, list(
         ProductStatus     = if(provisional) "Provisional: the time windows of the last fires have not ended" else "Complete",
         WindowsCompleteOn = job$completeOn,
@@ -735,7 +737,7 @@ sev_run_finish <- function(con, jobID, removeRemote, config, verbose){
     # Files that an earlier run left half written, on another day
     left <- sev_db_get(con, "SELECT path FROM products WHERE jobID = ? AND created IS NULL", jobID)$path
     left <- setdiff(left, paths)
-    unlink(c(left, paste0(left, ".meta.csv")[seq_along(left)]))
+    unlink(c(left, outer(left, c(".meta.txt", ".meta.csv", ".meta.json"), paste0)))
 
     DBI::dbWithTransaction(con, {
       DBI::dbExecute(con, "DELETE FROM products WHERE jobID = ?", params = list(jobID))

@@ -73,6 +73,8 @@ SEV_APP_HELP <- c(
   monControl    = "Calculates the same for a ring outside the fire. It shows changes that were not caused by the fire, such as a dry year. It costs more, because the area is larger.",
   monGap        = "Leaves out the edge of the fire, where the limits are not certain.",
   monWidth      = "A wide ring has more pixels, but can include different vegetation.",
+  monExclude    = "Other fires near this one, from two years before it, are not unburned areas. Show the fires of the same region and years on the map first.",
+  monWater      = "Lakes, rivers and sea change with the season and not with the fire. Uses the map of permanent water of the Joint Research Centre.",
   monAdjust     = "Extra files with the median change of the ring subtracted. The main rasters do not change.",
 
   # Jobs

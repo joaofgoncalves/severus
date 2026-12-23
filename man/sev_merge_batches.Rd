@@ -21,3 +21,18 @@ indicators, \code{DATE}, \code{NPRE} or \code{NPOST}.}
 Joins the files of all batches and saves each layer in its own file. Where fires of
 two batches overlap, the most recent one is kept, as inside each batch.
 }
+\examples{
+# Two small batches side by side: ignition date and RBR
+files <- c(tempfile(fileext = ".tif"), tempfile(fileext = ".tif"))
+for(i in 1:2){
+  r <- terra::rast(xmin = 300 * i, xmax = 300 * i + 300, ymin = 0, ymax = 300,
+                   resolution = 30, nlyrs = 2, crs = "EPSG:32755",
+                   vals = rep(c(18000 + i, 1000 * i), each = 100))
+  names(r) <- c("DATE", "RBR")
+  terra::writeRaster(r, files[i], datatype = "INT4S")
+}
+out <- c(RBR = tempfile(fileext = ".tif"))
+sev_merge_batches(files, out)
+terra::rast(out)
+
+}

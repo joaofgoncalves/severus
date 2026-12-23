@@ -58,7 +58,9 @@ sev_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
 #' input is a product file, the EPSG code in its name is replaced by the new one.
 #'
 #' @param x A raster object or the path to a raster file.
-#' @param crs EPSG code of the new coordinate reference system.
+#' @param crs EPSG code of the new coordinate reference system, or any other that
+#' [sf::st_crs()] reads, such as WKT or PROJ text. Without an EPSG code, `outPath` is needed
+#' to write a file.
 #' @param writeData Write the projected raster to a new file? Default is TRUE.
 #' @param outPath Path of the new file. If `NULL` and `x` is a product file, the name
 #' is made from it. Ignored if writeData is FALSE.
@@ -78,14 +80,18 @@ sev_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
 
 sev_project <- function(x, crs, writeData=TRUE, outPath=NULL, COG=FALSE, ...) {
 
-  crsCode <- sev_check_crs(crs)
-  target  <- paste0("EPSG:", crsCode)
+  isCode  <- length(crs) == 1 && grepl("^(EPSG:)?[0-9]+$", crs, ignore.case = TRUE)
+  crsCode <- if(isCode) sev_check_crs(crs)
+  target  <- if(isCode) paste0("EPSG:", crsCode) else sf::st_crs(crs)$wkt
+  if(is.na(target)) stop("The coordinate reference system could not be read.", call. = FALSE)
 
   if(is.character(x)){
     filePath <- x
     x <- terra::rast(x)
 
     if(writeData && is.null(outPath)){
+
+      if(!isCode) stop("Set outPath: this coordinate reference system has no EPSG code for the file name.", call. = FALSE)
 
       # Replace the CRS code in the file name by the new one
       outPath <- sev_replace_crs_code(filePath,

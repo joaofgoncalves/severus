@@ -82,13 +82,16 @@ settings have changed, it stops, so different results are not mixed in the same 
 
 \strong{Metrics.} One row per fire, period, area and layer: \code{mean}, \code{median}, \code{sd}, percentiles
 (\code{p10}, \code{p25}, \code{p75}, \code{p90}), number of pixels with data (\code{n}) and their share of the area
-(\code{valid}). Layers \code{PRE} and \code{POST} have the spectral index. With a control, \code{controlMedian}
-and \code{adjMedian} (median minus the median of the control) are added. All are calculated on
-this computer, at no cost.
+(\code{valid}, from 0 to 1). Layers \code{PRE} and \code{POST} have the spectral index. With a control,
+\code{controlMedian}, \code{adjMedian} and \code{adjMean} (median and mean minus the median of the control) are
+added. All are calculated on this computer, at no cost.
+
+\strong{Cost.} \code{\link[=sev_monitor_plan]{sev_monitor_plan()}} shows the periods and the expected processing first.
 
 \strong{Control.} It can show changes that are not caused by the fire, such as a dry year. It
 is only as good as its similarity with the burned area: check that vegetation and terrain
-are alike before using adjusted values.
+are alike before using adjusted values. There is a warning when it has fewer than 100 pixels
+with data.
 }
 \examples{
 \dontrun{

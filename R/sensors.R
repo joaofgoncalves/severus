@@ -84,6 +84,25 @@ sev_sensor_get <- function(satCode, modisProduct = NA, procLevel = "L2A"){
 }
 
 
+# Earth Engine collections that a task uses, for the metadata
+sev_task_collections <- function(task, config = sev_config_get()){
+  years   <- sev_year_dates(task, config)
+  members <- sev_sensor_members(sev_sat_code(task), from = years[1] - 365*sev_window_years(task),
+                                to = years[2] + sev_post_window_days(task)[2])
+  vapply(members, sev_collection_id, "", sev_proc_level(task), sev_modis_product(task), USE.NAMES = FALSE)
+}
+
+
+sev_collection_id <- function(satCode, procLevel, modisProduct){
+  data <- sev_sensor_data(satCode)
+  if(!is.null(data)) return(data$collection)
+  if(satCode %in% c("MOD", "MYD")) return(paste0("MODIS/061/", modisProduct))
+  surface <- procLevel %in% c("L2", "L2A")
+  if(satCode == "S2MSI") return(if(surface) "COPERNICUS/S2_SR_HARMONIZED" else "COPERNICUS/S2_HARMONIZED")
+  paste0("LANDSAT/", c(L5TM = "LT05", L7ETM = "LE07", L8OLI = "LC08", L9OLI = "LC09")[[satCode]], "/C02/T1_", if(surface) "L2" else "TOA")
+}
+
+
 # Satellites that are described only by data: the collection, its bands with the common
 # names, and the functions that mask clouds and scale the values. To add one, write it here,
 # in sev_sensors(), and its cost in SEV_EECU_RATE.

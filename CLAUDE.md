@@ -4,17 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project context and aims
 
-The severus R package calculates spectral fire/burn severity data products from satellite time series using Google Earth Engine (GEE) and the rgee package. It also uses Google Drive (and, later, Google Cloud Storage) to move data.
+The severus R package calculates spectral fire/burn severity data products from satellite time series using Google Earth Engine (GEE) and the rgee package. It also uses Google Drive or Google Cloud Storage to move data (the second was tested only with stand-ins).
 
 It is meant for **any geography, any burned area dataset and any scale**: from one fire supplied by the user to large annual catalogues. Portability, scalability and generality come first in the design. It started from the code of the Portuguese SeverusPT project but breaks from it: never fix a region, CRS, dataset, account or path in `R/`; these are settings of the user.
 
 João Gonçalves is the only author, and also wrote all the code of SeverusPT. Do not add other authors or contributors to `DESCRIPTION`, the README, comments or other files without asking.
 
-Any catalogue of timestamped burned areas can be used. Products are multi-sensor, multi-index and multi-indicator, on annual basis and for time windows ending 3, 6, 9 and 12 months after fire (longer windows are possible). Average/median composites of cloud-masked images are used to get, as far as possible, cloud-free mosaics.
+Any catalogue of timestamped burned areas can be used. Products are multi-sensor, multi-index and multi-indicator, on annual basis and for time windows ending 3, 6, 9 and 12 months after fire (longer windows are possible). Median composites of cloud-masked images are used to get, as far as possible, cloud-free mosaics.
 
 The delta follows the homologous year approach: the pre-fire period is the same period of the year as the post-fire one, in a year before the fire, to avoid phenological/seasonal deviations. The baseline always stays before the fire.
 
-`ROADMAP.md` has the approved plan and milestones. M0 and M1 are done; **M2 (corrected calculation) is next, and M3 (job engine) needs a design note agreed with the user before coding**.
+Version 1.0.0 is complete. `ROADMAP.md` has its state, known limits and possible next steps, and `dev/roadmap-1.0.md` the finished plan with its decisions. **No next step is approved yet: agree on it with the user first, and on a design note before any change of the core calculation or of the job engine.**
 
 ## Working rules
 
@@ -39,7 +39,7 @@ rcmdcheck::rcmdcheck(args = c("--as-cran", "--no-manual"))
 
 Set `RETICULATE_PYTHON` to a Python with `earthengine-api`. Git Bash does not read the R environment file in Documents, and without it reticulate tries to download its own Python. Set `NOT_CRAN=true` too, or the Earth Engine tests are skipped.
 
-No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine with the offline function list of its Python library, so calculations can be built and inspected (`ee_graph()`, `capture_export()`) but not run. Use this to show that a refactor leaves the calculation unchanged, at no cost.
+No test connects to Google, except `test-live.R` when it is asked for (see below). `tests/testthat/helper-ee.R` starts Earth Engine with the offline function list of its Python library, so calculations can be built and inspected (`ee_graph()`, `capture_export()`) but not run. Use this to show that a refactor leaves the calculation unchanged, at no cost.
 
 ## Architecture
 
@@ -49,9 +49,11 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 **Jobs** (`jobs.R`, `jobs_run.R`, `jobs_db.R`; design in `dev/job-engine.md`): tasks that differ only in the indicator form one job. Jobs, batches, fires, products and log are in `severus.sqlite` in the project folder. `sev_run_pass()` moves every job as far as it can go: prepare, submit, status, download, merge, metadata. Batches are saved as `submitting` with their name **before** they are sent, so a crash never repeats an export. Each job keeps its own copy of the settings that change results. All contact with Earth Engine is in the `sev_ee_*()` functions at the end of `jobs_run.R` and in `storage.R`; `helper-jobs.R` replaces them in the tests and can fail or crash on purpose.
 
-**Burned areas** (`fires.R`): `sev_fires_read()` gives any file or `sf` object the standard fields. A dataset with `file` skips the asset: `sev_task_fires_file()` selects the fires in R and `sev_batch_fires()` sends them with the request. Both routes give the same table to the job engine.
+**Burned areas** (`fires.R`): `sev_fires_read()` gives any file or `sf` object the standard fields. A dataset with `file` skips the asset: `sev_task_fires_file()` selects the fires in R and `sev_batch_fires()` sends them with the request. Both routes give the same table to the job engine. Dates to leave out go through `sev_exclude_days()`, whatever the format of the dataset is. What was repaired in a shape is in `shape_quality`.
 
-**Monitoring** (`monitor.R`): `sev_monitor_fire()` runs `sev_gee_severity()` for one fire and gets the images directly with `computePixels` (`sev_get_image()`, in tiles). The control is another polygon with the same date. Metrics come from the local rasters. The main rasters must be the same with and without the extras.
+**Monitoring** (`monitor.R`): `sev_monitor_fire()` runs `sev_gee_severity()` for one fire and gets the images directly with `computePixels` (`sev_get_image()`, in tiles). The control is another polygon with the same date. Metrics come from the local rasters. The main rasters must be the same with and without the extras. `sev_monitor_plan()` gives periods and cost without connecting.
+
+**Metadata** (`metadata.R`, fields in `inst/extdata/meta_template.csv`): a setting that changes the values must be written there. `sev_meta_layer()` adapts it to the extra layers.
 
 **App** (`app.R`; window for folders and files in `app_browse.R`, help and next step in `app_help.R`, lists of assets, fields and years in `app_assets.R`, region map and time windows in `app_visual.R`, state of the work after **Run** in `app_progress.R`, file metadata in `app_metadata.R`, where a new metadata field needs a group and a text): `sev_app()` is a thin layer that calls the same functions and keeps nothing of its own. Every field needs a text in `SEV_APP_HELP`. An error in an `observe()` or in the reactive of an `observeEvent()` closes the page, so use `attempt()`. Connect with `online()`, which refuses logins that are not saved: `rgee` would wait for a new one in the console. Jobs run through `sev_job_run_background()` (`background.R`), a separate R process that holds the lock file of the project; `sev_job_stop()` leaves a file that asks it to stop. That process writes `Started:` and its errors, as `FAILED:`, in `work/background.log`; the bar at the top reads them with the database, so it is also right after the page is loaded again. Buttons that remove are red and ask first; the job numbers of the question are kept in `pending()`, because the table can change before the answer. In tests with `shiny::testServer()`, read each output, or errors in tables stay hidden.
 

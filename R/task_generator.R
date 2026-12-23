@@ -90,9 +90,14 @@ sev_check_values <- function(value, what, verbose=TRUE, config=sev_config_get())
 #' Create Tasks Table
 #'
 #' This function creates an empty tasks table with predefined columns to store task-related information.
+#' [sev_task_generate()] makes one that is filled.
 #'
 #' @param n The number of rows to create in the tasks table.
 #' @return A data frame representing the tasks table with empty columns.
+#'
+#' @examples
+#' names(sev_task_table(1))
+#'
 #' @export
 #'
 

@@ -36,10 +36,22 @@ sev_gee_export(
 The Google Earth Engine export task.
 }
 \description{
-Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing quota (EECU) of
-the connected account.
+Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing
+quota (EECU) of the connected account.
 }
 \details{
 All exports with the same coordinate system and pixel size share one pixel grid, so
 they can be joined without changing any value.
+}
+\examples{
+\dontrun{
+# Needs a connection, and uses quota. `task` is from sev_task_get()
+fires  <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+image  <- sev_gee_severity(task, fires)
+export <- sev_gee_export(image, name = "my_severity", crs = 32755, resolution = 20,
+                         region = c(600000, 6000000, 620000, 6020000))
+sev_gee_task_wait(export)
+sev_gee_download(export, outFolder = "products")
+}
+
 }

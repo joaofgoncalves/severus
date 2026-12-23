@@ -31,6 +31,16 @@ Each period is compared with the same time of the year before the fire. The calc
 
 Run it again later to add the new periods. Those that are complete are not calculated again. Periods that have not ended are left out, unless you use `provisional = TRUE`.
 
+## What it will cost
+
+`sev_monitor_plan()` shows the periods and the expected processing, before anything is calculated. It does not connect to Google. The app shows the same while you choose.
+
+```{r}
+sev_monitor_plan(fires, satCode = "HLS", months = 24, control = sev_control_ring())
+```
+
+An unburned area is also calculated, so it adds to the cost. The values are general and can be wrong by several times.
+
 ## Optional: metrics and an unburned area
 
 Two extras help to read the change. They do not alter the rasters, and are off unless you ask for them.
@@ -45,7 +55,7 @@ sev_plot_monitor(m)
 
 `stats = TRUE` gives a table with one row for each period: mean, median, percentiles and the share of pixels with data. With `classes`, it also gives the area of each severity class.
 
-`control` is an area outside the fire, measured in the same way. `sev_control_ring()` makes a ring: `gap` keeps it away from the limit of the fire, where pixels are mixed. Use `exclude` to take out other fires, and `water = TRUE` to take out water. You can also give your own polygon.
+`control` is an area outside the fire, measured in the same way. `sev_control_ring()` makes a ring: `gap` keeps it away from the limit of the fire, where pixels are mixed. Use `exclude` to take out other fires, and `water = TRUE` to take out water. The app has a checkbox for each one. In R, you can also give your own polygon as `control`.
 
 ## Four fires in four climates
 
@@ -67,7 +77,7 @@ The control shows what would have happened without the fire only if it is like t
 - **Vegetation.** Fires often stop where the vegetation changes, such as at fields and roads, so a ring can have less forest than the fire. Use `mask` to keep only the same type.
 - **Other fires.** Give them in `exclude`. In Canada, leaving out the fires next to this one lowered the ring from 0.14 to 0.09 in the first period.
 - **Limits.** If the polygons are not precise, part of the ring may have burned. Use a larger `gap`.
-- **Size.** The package warns when the ring has few pixels with data.
+- **Size.** The package warns when the ring has fewer than 100 pixels with data.
 - **Its values before the fire.** In `m$stats`, compare the layer `PRE` of `"burned"` and `"control"`. If they differ much, the areas are not alike.
 
 If the control is good, `adjust = TRUE` also saves rasters with the change of the control subtracted, in separate files.

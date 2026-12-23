@@ -12,6 +12,7 @@ severus.yml
 /temp/
 *.sqlite
 *.sqlite-*
+*.sqlite.lock
 # Build products
 /docs/
 /*.Rcheck/

@@ -15,7 +15,8 @@ sev_fires_filter(
   dateFormat = NULL,
   excludeDates = NULL,
   fireYearStart = 1,
-  region = NULL
+  region = NULL,
+  dateQuality = NULL
 )
 }
 \arguments{
@@ -39,19 +40,32 @@ calculated from the polygon.}
 day, as in \code{2024-08-15}. \code{"time"}: Earth Engine time numbers. Otherwise a pattern,
 for example \code{"dd/MM/yyyy"}.}
 
-\item{excludeDates}{Dates that mean "unknown" in the dataset, as they are written
-there. \code{{year}} is replaced by the year, for example \code{"{year}-01-01"}.}
+\item{excludeDates}{Dates that mean "unknown" in the dataset: see \code{\link[=sev_dataset]{sev_dataset()}}.
+\code{{year}} is replaced by the year, for example \code{"{year}-01-01"}.}
 
 \item{fireYearStart}{First month of the fire year, when \code{yearField} is \code{NULL}.}
 
 \item{region}{Keep only fires that touch this area: \code{c(xmin, ymin, xmax, ymax)} in
 degrees. If \code{NULL}, all fires are used.}
+
+\item{dateQuality}{Field with the quality of the dates, or one value for all fires. If
+\code{NULL}, it is not in the result.}
 }
 \value{
 An \code{ee.FeatureCollection} with the fields \code{fire_id}, \code{fire_date}
-(year-month-day, as text) and \code{area_ha}.
+(year-month-day, as text) and \code{area_ha}, and \code{date_quality} when \code{dateQuality} is given.
 }
 \description{
 Selects burned areas in a Google Earth Engine dataset by year, size and date, and
 gives them the same field names, whatever the dataset uses.
+}
+\examples{
+\dontrun{
+# Needs a connection: sev_connect()
+fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023,
+                          minFireSizeHa = 10, dateField = "ignition",
+                          dateFormat = "dd/MM/yyyy", excludeDates = "{year}-01-01")
+fires$size()$getInfo()
+}
+
 }

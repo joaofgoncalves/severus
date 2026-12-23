@@ -545,8 +545,8 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 
 #' Export a severity image
 #'
-#' Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing quota (EECU) of
-#' the connected account.
+#' Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing
+#' quota (EECU) of the connected account.
 #'
 #' All exports with the same coordinate system and pixel size share one pixel grid, so
 #' they can be joined without changing any value.
@@ -561,6 +561,17 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 #' @param requestID Number that Google uses to refuse the same request twice.
 #'
 #' @return The Google Earth Engine export task.
+#'
+#' @examples
+#' \dontrun{
+#' # Needs a connection, and uses quota. `task` is from sev_task_get()
+#' fires  <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+#' image  <- sev_gee_severity(task, fires)
+#' export <- sev_gee_export(image, name = "my_severity", crs = 32755, resolution = 20,
+#'                          region = c(600000, 6000000, 620000, 6020000))
+#' sev_gee_task_wait(export)
+#' sev_gee_download(export, outFolder = "products")
+#' }
 #'
 #' @export
 #'
@@ -636,6 +647,7 @@ sev_gee_process_task <- function(task, config = sev_config_get(), cog = FALSE){
   if(!check$ok){
     stop(paste(check$problems, collapse = " "))
   }
+  for(w in check$warnings) warning(w, call. = FALSE)
 
   crs       = sev_task_crs(task, config)
   fireTable = sev_ee_fires(task, config)
@@ -678,7 +690,7 @@ SEV_NODATA <- -2147483648
 
 
 # Fires of a task, as an Earth Engine collection
-sev_task_fires <- function(task, config = sev_config_get()){
+sev_task_fires <- function(task, config = sev_config_get(), dateQuality = NULL){
 
   dataset <- sev_dataset_get(sev_ba_dataset(task), config)
 
@@ -698,7 +710,8 @@ sev_task_fires <- function(task, config = sev_config_get()){
     dateFormat    = dataset$dateFormat,
     excludeDates  = dataset$excludeDates,
     fireYearStart = config$fireYearStart,
-    region        = config$region)
+    region        = config$region,
+    dateQuality   = dateQuality)
 
   return(fires)
 }

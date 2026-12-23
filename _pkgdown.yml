@@ -35,6 +35,7 @@ reference:
 - title: Follow a fire
   contents:
   - sev_monitor_fire
+  - sev_monitor_plan
   - sev_control_ring
   - sev_plot_monitor
 - title: Burned areas

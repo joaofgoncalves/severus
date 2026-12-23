@@ -29,11 +29,11 @@
 #' @param fireYearStart First month of the fire year. See [sev_fire_year()].
 #'
 #' @return An `sf` object in WGS 84 with the fields `fire_id`, `fire_date`, `fire_year`,
-#' `area_ha` and `date_quality`.
+#' `area_ha`, `date_quality` and `shape_quality` (`"valid"`, or what was changed).
 #'
 #' @details
 #' Shapes that are not valid are repaired. Lines and points are removed. Shapes that
-#' cross the 180 degree meridian are split there. Fires without date are kept with an
+#' cross the 180 degree meridian are split there. [sev_fires_check()] says which ones. Fires without date are kept with an
 #' empty date, so [sev_fires_check()] can report them, but they are never processed.
 #'
 #' @examples
@@ -94,12 +94,14 @@ sev_fires_read <- function(x, dateField = "fire_date", idField = NULL, areaField
          "\". Set dateFormat, for example \"dd/MM/yyyy\".", call. = FALSE)
   }
 
-  out <- sf::st_sf(fire_id      = make.unique(id, sep = "_"),
-                   fire_date    = date,
-                   fire_year    = sev_fire_year(date, fireYearStart),
-                   date_quality = quality,
+  shapes <- sev_clean_shapes(sf::st_geometry(x), report = TRUE)
+  out <- sf::st_sf(fire_id       = make.unique(id, sep = "_"),
+                   fire_date     = date,
+                   fire_year     = sev_fire_year(date, fireYearStart),
+                   date_quality  = quality,
+                   shape_quality = shapes$quality,
                    sf::st_drop_geometry(x)[keep],
-                   geometry     = sev_clean_shapes(sf::st_geometry(x)))
+                   geometry      = shapes$geometry)
 
   out$area_ha <- if(is.null(areaField)){
     sev_area_ha(out)
@@ -107,7 +109,7 @@ sev_fires_read <- function(x, dateField = "fire_date", idField = NULL, areaField
     suppressWarnings(as.numeric(x[[areaField]]))
   }
 
-  return(out[c("fire_id", "fire_date", "fire_year", "area_ha", "date_quality", keep)])
+  return(out[c("fire_id", "fire_date", "fire_year", "area_ha", "date_quality", "shape_quality", keep)])
 }
 
 
@@ -152,7 +154,8 @@ sev_fires_get <- function(dataset, referenceYear, fireID = NULL, minFireSize = 0
   }else{
 
     sev_ensure_connected(config, drive = FALSE)
-    fires <- sev_task_fires(task, config)
+    quality <- sev_dataset_get(dataset, config)$dateQuality
+    fires   <- sev_task_fires(task, config, dateQuality = quality)
     if(!is.null(fireID)){
       # Identifiers can be numbers or text
       ids    <- as.list(as.character(fireID))
@@ -170,10 +173,12 @@ sev_fires_get <- function(dataset, referenceYear, fireID = NULL, minFireSize = 0
     json  <- reticulate::import("json")
     parts <- lapply(seq(0, n - 1, by = 200), function(from){
       part <- ee$FeatureCollection(fires$toList(200L, as.integer(from)))
-      sf::st_read(json$dumps(part$getInfo()), quiet = TRUE)[c("fire_id", "fire_date", "area_ha")]
+      part <- sf::st_read(json$dumps(part$getInfo()), quiet = TRUE)
+      if(!("date_quality" %in% names(part))) part$date_quality <- NA_character_   # not written if all are empty
+      part[c("fire_id", "fire_date", "area_ha", "date_quality")]
     })
     out <- sev_fires_read(do.call(rbind, parts), idField = "fire_id", areaField = "area_ha",
-                          fireYearStart = config$fireYearStart)
+                          dateQuality = if(!is.null(quality)) "date_quality", fireYearStart = config$fireYearStart)
     broken <- sev_fires_broken(out)
     if(any(broken)){
       cli::cli_alert_warning("{sum(broken)} fire{?s} with a broken polygon left out: {utils::head(out$fire_id[broken], 10)}")
@@ -196,7 +201,7 @@ sev_fires_broken <- function(fires){
 
 sev_no_fires <- function(){
   sf::st_sf(fire_id = character(), fire_date = as.Date(character()), fire_year = integer(), area_ha = numeric(),
-            date_quality = character(), geometry = sf::st_sfc(crs = 4326))
+            date_quality = character(), shape_quality = character(), geometry = sf::st_sfc(crs = 4326))
 }
 
 
@@ -300,10 +305,12 @@ sev_read_shapes <- function(path, layer = NULL){
 }
 
 
-# Valid polygons in WGS 84, without height, split at the 180 degree meridian
-sev_clean_shapes <- function(geom){
+# Valid polygons in WGS 84, without height, split at the 180 degree meridian. With `report`,
+# also what was changed in each one.
+sev_clean_shapes <- function(geom, report = FALSE){
 
-  geom <- sf::st_transform(sf::st_zm(geom), 4326)
+  geom  <- sf::st_transform(sf::st_zm(geom), 4326)
+  fixed <- rep(FALSE, length(geom))
 
   # Repaired first in the plane and then on the sphere: each finds problems that the
   # other does not repair
@@ -314,6 +321,7 @@ sev_clean_shapes <- function(geom){
     suppressMessages(sf::sf_use_s2(sphere))
     bad <- !(sf::st_is_valid(geom) %in% TRUE)
     if(any(bad)) geom[bad] <- suppressMessages(sf::st_make_valid(geom[bad]))
+    fixed <- fixed | bad
   }
 
   type <- as.character(sf::st_geometry_type(geom))
@@ -332,7 +340,13 @@ sev_clean_shapes <- function(geom){
   }, logical(1))
   if(any(wide)) geom[wide] <- sf::st_wrap_dateline(geom[wide], options = "WRAPDATELINE=YES")
 
-  return(sf::st_cast(geom, "MULTIPOLYGON"))
+  geom <- sf::st_cast(geom, "MULTIPOLYGON")
+  if(!report) return(geom)
+
+  # With parts on both sides of the meridian
+  split <- wide
+  split[wide] <- vapply(geom[wide], function(g) diff(range(sf::st_coordinates(g)[, 1])) > 180, TRUE)
+  return(list(geometry = geom, quality = ifelse(fixed, ifelse(split, "repaired and split", "repaired"), ifelse(split, "split", "valid"))))
 }
 
 
@@ -383,34 +397,35 @@ sev_fires_check <- function(fires, minArea = 0.5, today = Sys.Date()){
   n    <- nrow(fires)
   date <- fires$fire_date
   day  <- format(date, "%m-%d")
-  out  <- list()
 
-  add <- function(check, type, which){
+  problem <- function(check, type, which){
     which <- which %in% TRUE
-    if(any(which)){
-      out[[length(out) + 1]] <<- data.frame(
-        check = check, type = type, n = sum(which), share = round(sum(which) / n, 3),
-        fires = paste(c(utils::head(fires$fire_id[which], 5), if(sum(which) > 5) "..."), collapse = ", "))
-    }
+    if(any(which)) data.frame(
+      check = check, type = type, n = sum(which), share = round(sum(which) / n, 3),
+      fires = paste(c(utils::head(fires$fire_id[which], 5), if(sum(which) > 5) "..."), collapse = ", "))
   }
 
   empty <- sf::st_is_empty(fires)
-  add("No ignition date", "error", is.na(date))
-  add("Empty or not a polygon", "error", empty)
-  add("Date in the future", "error", date > today)
-  add("Before the first satellite images (1985)", "error", date < as.Date("1985-03-16"))
-  add("Approximate date", "warning", fires$date_quality != "exact" & !is.na(date))
-  add("Very small", "warning", fires$area_ha < minArea & !empty)
-
-  # More fires on one day than expected: is it used for unknown dates?
   first <- day %in% "01-01"
-  if(sum(first) > max(3, 0.02 * n)) add("1 January: is it used for unknown dates?", "warning", first)
   start <- substr(day, 4, 5) %in% "01"
-  if(sum(start) > max(5, 0.15 * n)) add("First day of the month: is it used for unknown dates?", "warning", start & !first)
+  key   <- paste(date, sf::st_as_text(sf::st_geometry(fires), digits = 6))
+  same  <- duplicated(key) & !empty
 
-  key  <- paste(date, sf::st_as_text(sf::st_geometry(fires), digits = 6))
-  same <- duplicated(key) & !empty
-  add("Repeated: same shape and date", "warning", same)
+  out <- list(
+    problem("No ignition date", "error", is.na(date)),
+    problem("Empty or not a polygon", "error", empty),
+    problem("Date in the future", "error", date > today),
+    problem("Before the first satellite images (1985)", "error", date < as.Date("1985-03-16")),
+    problem("Approximate date", "warning", fires$date_quality != "exact" & !is.na(date)),
+    problem("Shape was not valid: repaired, look at it on a map", "warning", grepl("repaired", fires$shape_quality) & !empty),
+    problem("Crosses the 180 degree meridian: split there", "warning", grepl("split", fires$shape_quality)),
+    problem("Very small", "warning", fires$area_ha < minArea & !empty),
+
+    # More fires on one day than expected: is it used for unknown dates?
+    if(sum(first) > max(3, 0.02 * n)) problem("1 January: is it used for unknown dates?", "warning", first),
+    if(sum(start) > max(5, 0.15 * n)) problem("First day of the month: is it used for unknown dates?", "warning", start & !first),
+
+    problem("Repeated: same shape and date", "warning", same))
 
   # Overlaps in the same fire year: the most recent fire is kept
   ok <- which(!empty & !is.na(date) & !same)
@@ -422,13 +437,14 @@ sev_fires_check <- function(fires, minArea = 0.5, today = Sys.Date()){
     over   <- vapply(seq_along(ok), function(i) any(year[setdiff(hits[[i]], i)] == year[i]), logical(1))
     which  <- rep(FALSE, n)
     which[ok[over]] <- TRUE
-    add("Overlap with a fire of the same year: the most recent is kept", "warning", which)
+    out <- c(out, list(problem("Overlap with a fire of the same year: the most recent is kept", "warning", which)))
   }
 
-  if(length(out) == 0){
+  out <- do.call(rbind, out)
+  if(is.null(out)){
     return(data.frame(check = character(), type = character(), n = integer(), share = numeric(), fires = character()))
   }
-  return(do.call(rbind, out))
+  return(out)
 }
 
 
@@ -533,6 +549,17 @@ sev_exclude_dates <- function(excludeDates, year, fireYearStart){
 }
 
 
+# The same as days. They can be written in the format of the dataset, or as year-month-day.
+sev_exclude_days <- function(dates, dateFormat = NULL){
+  days <- sev_parse_date(as.character(dates))
+  if(!is.null(dateFormat) && dateFormat != "time"){
+    own  <- sev_parse_date(as.character(dates), dateFormat)
+    days[!is.na(own)] <- own[!is.na(own)]
+  }
+  return(days)
+}
+
+
 # Fires of a task, when the dataset is a file
 sev_task_fires_file <- function(task, config){
 
@@ -540,7 +567,7 @@ sev_task_fires_file <- function(task, config){
   fires   <- sev_file_fires(dataset, config)
   year    <- sev_reference_year(task)
 
-  noDates <- as.Date(substr(sev_exclude_dates(dataset$excludeDates, year, config$fireYearStart), 1, 10))
+  noDates <- sev_exclude_days(sev_exclude_dates(dataset$excludeDates, year, config$fireYearStart), dataset$dateFormat)
   fires   <- fires[fires$fire_year %in% year & fires$area_ha >= sev_min_fire_size(task) &
                      !(fires$fire_date %in% noDates) & !sf::st_is_empty(fires), ]
 

@@ -59,9 +59,15 @@ sev_setup_table <- function(config, py){
            if(!sev_login_ok(config$geeUser, py$logins)) sev_login_text(config$geeUser, py$logins) else
              paste0("Saved login found", if(!is.null(config$geeUser)) paste0(": ", config$geeUser), " (not tested)")),
 
-    list("Google Drive support", sev_has_package("googledrive"),
-         if(sev_has_package("googledrive")) "Package googledrive is installed" else
-           "Run install.packages(\"googledrive\")."),
+    if(identical(config$storage, "gcs")){
+      list("Google Cloud Storage", sev_has_package("httr2") && !is.null(config$bucket),
+           if(!sev_has_package("httr2")) "Run install.packages(\"httr2\")." else
+             if(is.null(config$bucket)) "Set bucket in sev_config()." else paste("Exports go to the bucket", config$bucket, "(not tested)"))
+    }else{
+      list("Google Drive support", sev_has_package("googledrive"),
+           if(sev_has_package("googledrive")) "Package googledrive is installed" else
+             "Run install.packages(\"googledrive\").")
+    },
 
     list("Google Cloud project", !is.null(config$geeProject),
          if(!is.null(config$geeProject)) config$geeProject else

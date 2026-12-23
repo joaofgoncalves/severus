@@ -1,8 +1,18 @@
 # severus 1.0.0
 
+First stable version. It includes everything listed under 0.5.0 and 0.4.0, which were not
+released.
+
+Guides and help:
+
 * Seven guides: set up Earth Engine, `rgee` and Google Drive, get started, how severity is
   calculated, choose the satellite and the index, large catalogues and the quota, follow a
   fire over time, and work on servers and in scripts.
+* Examples in the help pages of the main functions. Those of jobs run without a Google account.
+* All formats of ignition dates are listed in `vignette("severus")` and `?sev_dataset`.
+
+Login:
+
 * The login of `sev_connect()` no longer expires after 7 days, and there is no code to copy. On
   servers, where that login cannot work, it still uses the one with a code. `auth_mode` chooses
   another one.
@@ -10,70 +20,68 @@
   stop and say so. The app could freeze, waiting for a code in the console.
 * `sev_connect(credentials = )` works for service accounts without the login of a person, and
   Google Drive is only asked for when it is used.
-* Examples in the help pages of the main functions. Those of jobs run without a Google account.
-* `sev_app()` shows what happens after **Run**: a window when the work starts, a bar on every
-  page with the step and how much is ready, and a window when it ends. It says what can be
-  closed. The same bar follows one fire, also after the page is loaded again.
-* `sev_app("my-folder")` opens a project, to see its jobs again after closing the app. The app says
-  so when the work starts, and has a link to the exports in Earth Engine.
-* The page **Products** of `sev_app()` shows the file metadata below the map, in groups, instead of
-  one long column.
-* The app uses the names of the shapes of a KML file to identify the fires, also where GDAL adds
-  its own numbers.
-* The only author of the package is João Gonçalves, who also wrote all the code of SeverusPT, the
-  earlier version.
-* The project and contact details of the metadata (`ProjectName`, `ProjectWebsite`, `ContactEntity`,
-  `ContactAddress` and `ContactEmail`) can be written in `sev_app()`. `sev_meta_update()`, or a button
-  in the app, writes them in products that exist. `vignette("severus")` shows all ways to set them.
-* The version of the products can be chosen in `sev_app()`. `sev_config()` now only accepts `v01` to
-  `v99` in `productVersion`, and major.minor.patch in `productVersionFull`, with the same first
-  number. `sev_version_check()` compares the version with the products that the project has.
-* Corrected: `sev_app()` could save two datasets with the same code, and the project did not open
-  again. It asks for another code now, and corrects projects that were saved like this.
-* The Jobs page of `sev_app()` works with hundreds of jobs: the table has pages, with 10, 20, 50,
-  100 or all rows, a search, and buttons to select all jobs or none. **Remove all finished** takes
-  the jobs that are done out of the list, after a question. The buttons that remove are red.
-* Products of jobs that were removed from the list stay in the Products page of `sev_app()`.
-* The Fires page of `sev_app()` separates choosing the fires from looking at them on the map.
-  **Plan these fires** takes the dataset, the year and the smallest size to the plan.
-* The number of batches can be chosen, with `sev_config(batches = )` or in the Plan page of
-  `sev_app()`: automatic, one, or any number. The products are the same. In a test, one batch
-  used 3 to 14 times as much quota as several, and was not clearly faster or slower: see
-  `vignette("catalogues")`.
-* Time windows up to 10 years after the fire in `sev_app()`, with their real dates. The plan
-  says how many jobs must wait for their windows to end.
-* All formats of ignition dates are listed in `vignette("severus")` and `?sev_dataset`.
-* When a dataset has the start and the end of each fire, `sev_app()` suggests the start, and says
-  which other fields have dates.
-* `sev_fires_get()`, the map and the count of fires leave out broken polygons that cover the
-  whole world, as jobs already did. Three in GlobFire 2020 hid the map and gave an infinite area.
-* `sev_app()` warns when many fires are on 1 January, which can mean that the day is not known,
-  and can leave them out.
-* Corrected: dates such as `2024/08/31`, and dates with a time in other formats, were shown as
-  correct in `sev_app()` but failed in Earth Engine assets.
-* Corrected: in the Products page of `sev_app()`, the raster disappeared when the background
-  changed to **Images**. The background is also kept when another fire or product is chosen.
-* `sev_app()` is easier to use:
-    * A line at the top says what the next step is, and all fields have help.
-    * The region can be drawn on a map, and the page says which coordinate system it gets.
-    * Earth Engine assets are chosen from a list. The fields with the date, the name and the area
-      of each fire are found, and the page shows how the dates are read.
-    * Files without dates can be used: the ignition date of each fire is chosen in a calendar.
-    * Only years with fires are listed, with the number of fires.
-    * The plan is updated while you choose, and the time windows of an example fire are drawn.
-    * A click on a fire in the map is enough to follow it.
-    * KML files can be used.
-    * Datasets are saved with the project when they are added, and there is a warning about
-      changes that are not saved.
-* `sev_app()` has a window to choose the project folder and the file with the fires. Shapefiles
-  do not need to be zipped, and a folder that already has a project is opened with its settings.
-* Saving in `sev_app()` never replaces the settings of another project.
-* `sev_app()` lists the Google logins saved on this computer, with their e-mail. A name that is
-  not saved is reported, and no longer starts a new login.
+* `sev_connect()` has its own message. The one of `rgee` showed an asset as if it were the account.
+* `sev_setup()` finds the Python installed by `rgee::ee_install()`. It said that it was missing.
+
+Products and jobs:
+
+* The version of the products follows the rules of SeverusPT. `sev_config()` now only accepts
+  `v01` to `v99` in `productVersion`, and major.minor.patch in `productVersionFull`, with the same
+  first number. `sev_version_check()` compares it with the products that the project has.
+* `sev_meta_update()` writes the project and contact details of the settings in the metadata of
+  products that exist.
+* The metadata has more of what was used: the collections of images, the region, the months of the fire
+  year, how ignition dates were read, the rule for fires that overlap, whether snow was removed, and
+  the unburned area of a followed fire. The files with dates and numbers of images also have it.
+* `excludeDates` works with any date format, written as `"{year}-01-01"`. In files with other formats,
+  and in assets with Earth Engine times, nothing was left out.
+* `sev_fires_check()` reports shapes that were repaired and shapes that cross the 180 degree meridian.
+  The quality of the dates is also read from Earth Engine assets.
+* `sev_monitor_plan()` shows the periods and the expected cost of following a fire. A small unburned
+  area is now reported also without `stats = TRUE`.
+* `sev_project()` accepts coordinate systems without an EPSG code, and `sev_gee_process_task()` shows
+  the warnings of `sev_task_check()`.
+* `sev_setup()` checks the bucket and not Google Drive when `storage = "gcs"`.
+* The number of batches can be chosen with `sev_config(batches = )`: automatic, one, or any number.
+  The products are the same. In a test, one batch used 3 to 14 times as much quota as several, and
+  was not clearly faster or slower: see `vignette("catalogues")`.
 * `sev_job_plan(count = TRUE)` gives no number of fires and no cost to jobs that cannot be
   calculated. They had the values of the first job, and the total cost was too high.
-* `sev_setup()` finds the Python installed by `rgee::ee_install()`. It said that it was missing.
-* `sev_connect()` has its own message. The one of `rgee` showed an asset as if it were the account.
+* `sev_fires_get()`, the map and the count of fires leave out broken polygons that cover the
+  whole world, as jobs already did. Three in GlobFire 2020 hid the map and gave an infinite area.
+
+App, `sev_app()`:
+
+* A line at the top says what the next step is, and all fields have help.
+* **Setup:** a window chooses the project folder. `sev_app("my-folder")` opens a project, to see its
+  jobs again after closing the app. The region can be drawn on a map, and the page says which
+  coordinate system it gets. The Google logins saved on this computer are in a list. The version of
+  the products, and the project and contact details for the metadata, can be written here.
+* **Fires:** the burned areas come from a file, a list of your Earth Engine assets or a public
+  dataset. The fields with the date, the name and the area of each fire are found, and the page
+  shows how the dates are read. Files without dates can be used, with a calendar to choose the day
+  of each fire. KML files, and shapefiles without a zip, can be used. **Plan these fires** takes the
+  dataset, the year and the smallest size to the plan.
+* The app warns when many fires are on 1 January, which can mean that the day is not known, and can
+  leave them out. If a dataset has the start and the end of each fire, it suggests the start.
+* **Plan:** only years with fires are listed, with the number of fires. The plan is updated while you
+  choose. Time windows go up to 10 years after the fire, with their real dates, and the plan says how
+  many jobs must wait for their windows to end.
+* **Jobs:** a window says that the work started, a bar on every page shows the step and how much is
+  ready, and a window says when it ended and what can be closed. The table has pages, a search, and
+  buttons to select all jobs or none. **Remove all finished** takes the jobs that are done out of the
+  list, after a question.
+* **Follow a fire** shows the expected cost, and can leave other fires and water out of the unburned ring.
+* **Products:** the file metadata is below the map, in groups. Products of jobs that were removed from
+  the list stay here. A click on a fire in the map is enough to follow it.
+* Saving never replaces the settings of another project, and there is a warning about changes that are
+  not saved.
+* Corrected: dates such as `2024/08/31`, and dates with a time in other formats, were shown as correct
+  but failed in Earth Engine assets.
+* Corrected: the raster disappeared when the background of the map changed to **Images**.
+
+João Gonçalves is the only author of the package, and also wrote all the code of SeverusPT, the
+earlier version.
 
 # severus 0.5.0
 

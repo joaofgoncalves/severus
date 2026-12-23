@@ -102,7 +102,7 @@ For your own fire, read it from a file, and use the same `sev_monitor_fire()`:
 fire <- sev_fires_read("my_fire.gpkg", dateField = "day", dateFormat = "dd/MM/yyyy")
 ```
 
-Run it again after some months to add the new periods. A table of metrics and an unburned area for comparison are optional: see the guide [Follow a fire over time](vignettes/follow.Rmd).
+To see the periods and the expected cost first, use `sev_monitor_plan()`. Run it again after some months to add the new periods. A table of metrics and an unburned area for comparison are optional: see the guide [Follow a fire over time](vignettes/follow.Rmd).
 
 ## Example 2: a catalogue of many years
 
@@ -165,7 +165,7 @@ Rasters have values multiplied by 10000, and no data outside the fires. Higher v
 | `32755` | Coordinate system (EPSG) |
 | `20261223`, `v03` | Day of the calculation and version of the method |
 
-A metadata file with the complete method is next to each product. To add your project, website and contact, use the Setup page of the app or `sev_config()`: see [how](vignettes/severus.Rmd#project-and-contact-details). The version is chosen in the [same way](vignettes/severus.Rmd#version-of-the-products).
+Next to each product there is a metadata file that says how it was made: images, masks, time windows, region, rules for dates and version. To add your project, website and contact, use the Setup page of the app or `sev_config()`: see [how](vignettes/severus.Rmd#project-and-contact-details). The version is chosen in the [same way](vignettes/severus.Rmd#version-of-the-products).
 
 ## What you can choose
 

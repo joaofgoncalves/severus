@@ -367,13 +367,20 @@ sev_meta_build <- function(task, config = sev_config_get()){
 
     BurntAreaDataset     = task$burntAreaDataset,
     BurntAreaDatasetURL  = if(is.null(dataset$url)) "N/A" else dataset$url,
+    IgnitionDates        = sev_dates_text(dataset),
+    Region               = if(is.null(config$region)) "Not limited" else
+                             paste0(c("West ", "south ", "east ", "north "), round(unlist(config$region), 4), collapse = ", "),
+    FireYear             = if(config$fireYearStart == 1) "January to December" else
+                             paste(month.name[config$fireYearStart], "to", month.name[config$fireYearStart - 1], "of the next year"),
     ReferenceYear        = task$referenceYear,
     MinFireSize          = paste(task$minFireSize, "hectares"),
+    OverlappingFires     = "Pixels that burned more than once have the values of the most recent fire",
 
     SatCollectionData    = paste0(task$satCode, " / ", sev_sat_name(task$satCode),
                                   ifelse(task$satCode %in% c("MOD", "MYD", "MCD"),
                                          paste(" / Product:", task$modisProduct), "")),
     SatProcLevel         = sev_proc_level_name(task$procLevel),
+    SatColVersion        = paste(sev_task_collections(task, config), collapse = "; "),
     CloudMaskUsed        = "Yes",
     CloudMaskMethod      = sev_mask_text(task, config),
     OtherCorrections     = sev_corrections_text(task),
@@ -407,6 +414,41 @@ sev_meta_build <- function(task, config = sev_config_get()){
 }
 
 
+# The files with the date and the number of images, and the index before and after the fire,
+# have the metadata of the same calculation, except for what they are
+sev_meta_layer <- function(meta, layer, baseIndex){
+
+  name <- c(DATE  = "Ignition date of the fire in each pixel, in days since 1970-01-01",
+            NPRE  = "Number of clear images before the fire",
+            NPOST = "Number of clear images after the fire",
+            PRE   = paste(baseIndex, "before the fire"),
+            POST  = paste(baseIndex, "after the fire"))
+  if(!(layer %in% names(name))) return(meta)
+
+  sev_meta_fill(meta, c(
+    list(ProductType = "Extra layer", ProductName = name[[layer]], SeverityIndicator = "N/A", SeverityIndicatorForm = "N/A"),
+    if(!(layer %in% c("PRE", "POST"))) list(ScaleFactor = "None: values are whole numbers")))
+}
+
+
+# Old metadata with the fields of this version
+sev_meta_current <- function(meta, config = sev_config_get()){
+  out   <- sev_meta_template(config)
+  found <- match(out$Parameter, meta$Parameter)
+  out$Value[!is.na(found)] <- meta$Value[found[!is.na(found)]]
+  rbind(out, meta[!(meta$Parameter %in% out$Parameter), c("Parameter", "Value")])
+}
+
+
+# How the dates of a dataset are read, in words
+sev_dates_text <- function(dataset){
+  format <- if(is.null(dataset$dateFormat)) "year-month-day" else if(dataset$dateFormat == "time") "Earth Engine time" else dataset$dateFormat
+  paste0("Field ", dataset$dateField, ", read as ", format,
+         if(length(dataset$excludeDates) > 0) paste0("; left out because the day is not known: ", paste(dataset$excludeDates, collapse = ", ")),
+         if(!is.null(dataset$dateQuality)) paste0("; quality: ", dataset$dateQuality))
+}
+
+
 # Cloud mask of a task, in words
 sev_mask_text <- function(task, config = sev_config_get()){
 
@@ -419,7 +461,8 @@ sev_mask_text <- function(task, config = sev_config_get()){
       "QA60 band: clouds and cirrus removed"
     }
   }else if(sat %in% c("HLS", "HLSL30", "HLSS30")){
-    paste0("Fmask band: clouds, cloud shadows", if(config$maskDilated) " and pixels next to them", " removed")
+    paste0("Fmask band: clouds, cloud shadows", if(config$maskDilated) " and pixels next to them", " removed",
+           if(!config$maskDilated) "; pixels next to them kept")
   }else if(sat %in% c("VIIRS", "VNP13A1", "VJ213A1")){
     "pixel_reliability band: only pixels rated 0 (excellent) to 3 (marginal) are kept; clouds, shadows and snow removed"
   }else if(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")){
@@ -428,12 +471,11 @@ sev_mask_text <- function(task, config = sev_config_get()){
     "StateQA band: clouds, cloud shadows and cirrus removed"
   }else{
     paste0("QA_PIXEL band: clouds, cloud shadows", if(config$maskDilated) ", pixels next to clouds",
-           " and cirrus (Landsat 8 and 9) removed")
+           " and cirrus (Landsat 8 and 9) removed", if(!config$maskDilated) "; pixels next to clouds kept")
   }
 
-  if(config$maskSnow && !(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")) &&
-     !(sat %in% c("VIIRS", "VNP13A1", "VJ213A1"))){
-    out <- paste0(out, "; snow removed")
+  if(!(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")) && !(sat %in% c("VIIRS", "VNP13A1", "VJ213A1"))){
+    out <- paste0(out, if(config$maskSnow) "; snow removed" else "; snow not removed")
   }
   return(out)
 }

@@ -59,9 +59,7 @@ For code written with the SeverusPT functions. `spt_` became `sev_`, and names a
 | `spt_scale_mod()` | `sev_scale_mod()` | `gee_prepare.R` |
 | `spt_gee_task_status()` | `sev_gee_task_status()` | `gee_utils.R` |
 | `spt_check_gee_task()` | `sev_gee_task_wait()` | `gee_utils.R` |
-| `spt_download_gdrive()` | `sev_gee_download_drive()` | `gee_utils.R` |
-| `spt_save_gee_status_list()` | `sev_gee_save_status()` | `gee_utils.R` |
-| `spt_read_gee_status_list()` | `sev_gee_read_status()` | `gee_utils.R` |
+| `spt_download_gdrive()` | `sev_gee_download()` | `gee_utils.R` |
 | `spt_export_meta_to_json()` | `sev_meta_write_json()` | `metadata.R` |
 | `spt_fill_meta_template()` | `sev_meta_fill()` | `metadata.R` |
 | `spt_spec_index_fullname()` | `sev_index_name()` | `metadata.R` |
@@ -78,12 +76,9 @@ For code written with the SeverusPT functions. `spt_` became `sev_`, and names a
 | `spt_df_to_md()` | `sev_meta_to_md()` | `r_utils.R` |
 | `spt_export_to_md()` | `sev_meta_write_md()` | `r_utils.R` |
 | `spt_replace_crs_code()` | `sev_replace_crs_code()` | `r_utils.R` |
-| `spt_status_list()` | `sev_task_statuses()` | `task_generator.R` |
 | `spt_check_values()` | `sev_check_values()` | `task_generator.R` |
 | `spt_make_tasks_table()` | `sev_task_table()` | `task_generator.R` |
 | `spt_generate_tasks()` | `sev_task_generate()` | `task_generator.R` |
-| `spt_read_tasks_table()` | `sev_task_read_table()` | `task_generator.R` |
-| `spt_write_tasks_table()` | `sev_task_write_table()` | `task_generator.R` |
 | `spt_get_task()` | `sev_task_get()` | `task_management.R` |
 | `spt_sat_code()` | `sev_sat_code()` | `task_management.R` |
 | `spt_base_index()` | `sev_base_index()` | `task_management.R` |
@@ -93,7 +88,6 @@ For code written with the SeverusPT functions. `spt_` became `sev_`, and names a
 | `spt_pre_fire_ref()` | `sev_pre_fire_ref()` | `task_management.R` |
 | `spt_pre_fire_type()` | `sev_pre_fire_type()` | `task_management.R` |
 | `spt_post_fire_ref()` | `sev_post_fire_ref()` | `task_management.R` |
-| `spt_get_taskStatus()` | `sev_task_status()` | `task_management.R` |
 | `spt_post_window_days()` | `sev_post_window_days()` | `task_management.R` |
 | `spt_min_fire_size()` | `sev_min_fire_size()` | `task_management.R` |
 | `spt_proc_level()` | `sev_proc_level()` | `task_management.R` |
@@ -101,12 +95,6 @@ For code written with the SeverusPT functions. `spt_` became `sev_`, and names a
 | `spt_spatial_resolution()` | `sev_spatial_resolution()` | `task_management.R` |
 | `spt_task_filename()` | `sev_task_filename()` | `task_management.R` |
 | `spt_task_to_dataframe()` | `sev_task_to_df()` | `task_management.R` |
-| `spt_update_gee_task()` | `sev_task_update_gee()` | `task_management.R` |
-| `spt_start_gee_task()` | `sev_task_start_gee()` | `task_management.R` |
-| `spt_update_post_task()` | `sev_task_update_post()` | `task_management.R` |
-| `spt_update_meta_task()` | `sev_task_update_meta()` | `task_management.R` |
-| `spt_update_closing_task()` | `sev_task_update_closing()` | `task_management.R` |
-| `spt_update_main_task()` | `sev_task_update_main()` | `task_management.R` |
 
 ## Not carried over
 
@@ -122,16 +110,28 @@ For code written with the SeverusPT functions. `spt_` became `sev_`, and names a
 | `spt_backup_file()` | Unused |
 | `spt_file_dates()` | Unused |
 | `spt_create_file()` | Unused |
-| `spt_download_unzip()` | Unused; returns with the EFFIS helper (M4) |
-| `spt_check_file_age()` | Unused; returns with the EFFIS helper (M4) |
+| `spt_download_unzip()` | Unused |
+| `spt_check_file_age()` | Unused |
 | `spt_file_name()` | Unused |
+| `spt_save_gee_status_list()` | The state of each export is in the job database |
+| `spt_read_gee_status_list()` | The state of each export is in the job database |
+| `spt_status_list()` | `sev_job_list()` shows the state of the jobs |
+| `spt_read_tasks_table()` | Jobs are in a database: `sev_job_import()` |
+| `spt_write_tasks_table()` | Jobs are in a database: `sev_job_export()` |
+| `spt_get_taskStatus()` | `sev_job_list()` shows the state of the jobs |
+| `spt_update_gee_task()` | The job engine saves each step |
+| `spt_start_gee_task()` | The job engine saves each step |
+| `spt_update_post_task()` | The job engine saves each step |
+| `spt_update_meta_task()` | The job engine saves each step |
+| `spt_update_closing_task()` | The job engine saves each step |
+| `spt_update_main_task()` | The job engine saves each step |
 | `spt_primary_crs_code()` | One coordinate system per task: `sev_crs_code()` |
 | `spt_secondary_crs_code()` | One coordinate system per task: `sev_crs_code()` |
 | `spt_primary_crs()` | One coordinate system per task: `sev_crs_name()` |
 | `spt_secondary_crs()` | One coordinate system per task: `sev_crs_name()` |
-| `spt_rm_completed_tasks()` | Not carried over; job database (M3) |
-| `spt_rm_not_completed_tasks()` | Not carried over; job database (M3) |
-| `spt_rm_all_tasks()` | Not carried over; job database (M3) |
+| `spt_rm_completed_tasks()` | `sev_job_remove()` removes jobs from the database |
+| `spt_rm_not_completed_tasks()` | `sev_job_remove()` removes jobs from the database |
+| `spt_rm_all_tasks()` | `sev_job_remove()` removes jobs from the database |
 
 ## Changed arguments
 

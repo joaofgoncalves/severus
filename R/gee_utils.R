@@ -77,6 +77,12 @@ sev_gee_task_wait <- function(geeTask, sleep = 60, verbose = FALSE){
 #'
 #' @return The paths of the files.
 #'
+#' @examples
+#' \dontrun{
+#' # Needs a connection: sev_connect()
+#' sev_gee_download("my_severity", outFolder = "products")
+#' }
+#'
 #' @export
 #'
 

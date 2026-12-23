@@ -16,6 +16,14 @@
 #' `fireDate`, `areaHa`, `xmin`, `ymin`, `xmax`, `ymax`, and `fireID`, the identifier in the
 #' dataset.
 #'
+#' @examples
+#' \dontrun{
+#' # Needs a connection: sev_connect()
+#' fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+#' table <- sev_fires_table(fires, crs = 32755)
+#' table$batch <- sev_fires_batch(table)
+#' }
+#'
 #' @export
 #'
 
@@ -216,6 +224,20 @@ sev_fires_subset <- function(fires, ids){
 #' @param COG Add tiles and overviews for faster display? (default: FALSE)
 #'
 #' @return `outPaths`, invisibly.
+#'
+#' @examples
+#' # Two small batches side by side: ignition date and RBR
+#' files <- c(tempfile(fileext = ".tif"), tempfile(fileext = ".tif"))
+#' for(i in 1:2){
+#'   r <- terra::rast(xmin = 300 * i, xmax = 300 * i + 300, ymin = 0, ymax = 300,
+#'                    resolution = 30, nlyrs = 2, crs = "EPSG:32755",
+#'                    vals = rep(c(18000 + i, 1000 * i), each = 100))
+#'   names(r) <- c("DATE", "RBR")
+#'   terra::writeRaster(r, files[i], datatype = "INT4S")
+#' }
+#' out <- c(RBR = tempfile(fileext = ".tif"))
+#' sev_merge_batches(files, out)
+#' terra::rast(out)
 #'
 #' @export
 #'

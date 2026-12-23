@@ -400,6 +400,8 @@ sev_page_plan <- function(config){
               col_widths = 6,
               shiny::numericInput("monGap", label("Distance from the fire, in metres", "monGap"), 100, min = 0),
               shiny::numericInput("monWidth", label("Width of the ring, in metres", "monWidth"), 500, min = 10)),
+            shiny::checkboxInput("monExclude", label("Leave the other fires on the map out of the ring", "monExclude"), FALSE),
+            shiny::checkboxInput("monWater", label("Leave permanent water out of the ring", "monWater"), FALSE),
             shiny::checkboxInput("monAdjust", label("Also save rasters minus the change of the ring", "monAdjust"), FALSE)))),
       shiny::uiOutput("monSummary"),
       shiny::div(class = "actions", shiny::actionButton("startMonitor", "Start", class = "btn-primary")),
@@ -1129,8 +1131,17 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       f <- now$fires[now$fires$fire_id %in% input$monFires, ]
       if(is.null(now$fires) || nrow(f) == 0) return(shiny::p(class = "note warn mt-3", "Choose at least one fire."))
       shiny::req(input$monMonths >= input$monStep, input$monStep >= 1)
-      shiny::p(class = "mt-3", sev_app_periods(f$fire_date, input$monMonths, input$monStep, length(input$monIndicators)))
+      cost <- tryCatch(sev_monitor_plan(f, input$monSat, input$monIndex, input$monMonths, input$monStep, control = ring(),
+                                        modisProduct = modis(), config = now$config), error = function(e) conditionMessage(e))
+      shiny::tagList(
+        shiny::p(class = "mt-3 mb-1", sev_app_periods(f$fire_date, input$monMonths, input$monStep, length(input$monIndicators))),
+        if(is.character(cost)) note(list(ok = NA, text = cost)) else shiny::p(class = "help", sev_app_monitor_cost(cost)))
     })
+    modis <- function() if(input$monSat %in% c("MOD", "MYD")) sev_app_modis(input$monSat, input$monIndex) else NA
+    ring  <- function(){
+      if(!isTRUE(input$monControl)) return(NULL)
+      sev_control_ring(input$monGap, input$monWidth, exclude = if(isTRUE(input$monExclude)) now$fires, water = isTRUE(input$monWater))
+    }
 
     shiny::observeEvent(input$startMonitor, attempt({
       if(length(input$monFires) == 0) stop("Choose at least one fire.")
@@ -1139,10 +1150,9 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       fires  <- now$fires[now$fires$fire_id %in% input$monFires, ]
       folder <- file.path(now$config$projectDir, "monitor")
       log    <- sev_background_log(now$config, "monitor")
-      modis  <- if(input$monSat %in% c("MOD", "MYD")) sev_app_modis(input$monSat, input$monIndex) else NA
-      args   <- list(fires = fires, satCode = input$monSat, modisProduct = modis, baseIndex = input$monIndex, indicators = input$monIndicators,
+      args   <- list(fires = fires, satCode = input$monSat, modisProduct = modis(), baseIndex = input$monIndex, indicators = input$monIndicators,
                      months = input$monMonths, step = input$monStep, stats = input$monStats || input$monControl,
-                     control = if(input$monControl) sev_control_ring(input$monGap, input$monWidth),
+                     control = ring(),
                      adjust = input$monControl && input$monAdjust, folder = folder, config = now$config)
       p <- sev_background(function(args){
         out <- do.call(severus::sev_monitor_fire, args)
@@ -1597,11 +1607,15 @@ sev_app_upload <- function(path, name, config){
   x <- sf::st_drop_geometry(x)
   if(startsWith(same(path), same(paste0(config$projectDir, "/")))) path <- substring(path, nchar(config$projectDir) + 2)
   fields <- sev_app_fields(as.list(x))
-  # Some versions of GDAL add an "id" to KML files, made from the name of the file (earth.1).
-  # The names of the shapes say more, if each one has its own
-  if(grepl("[.]kml$", path, ignore.case = TRUE) && !is.null(x$Name) &&
-     all(nzchar(x$Name) & !is.na(x$Name)) && !anyDuplicated(x$Name)) fields$id <- "Name"
+  if(grepl("[.]kml$", path, ignore.case = TRUE)) fields$id <- sev_app_kml_id(x$Name, fields$id)
   return(c(list(path = path), fields))
+}
+
+
+# Some versions of GDAL add an "id" to KML files, made from the name of the file (earth.1).
+# The names of the shapes say more, if each one has its own.
+sev_app_kml_id <- function(names, id){
+  if(length(names) > 0 && all(nzchar(names) & !is.na(names)) && !anyDuplicated(names)) "Name" else id
 }
 
 
@@ -1711,6 +1725,15 @@ sev_app_dated <- function(fires, dates, upload, input, config){
 
   sev_dataset(name = trimws(input$fireName %||% "Fires"), code = trimws(input$fireCode %||% "F"), file = path,
               dateField = "fire_date", idField = "fire_id", areaField = "area_ha")
+}
+
+
+# Expected cost of following fires
+sev_app_monitor_cost <- function(plan){
+  if(sum(plan$periods) == 0) return("There is nothing to calculate yet.")
+  paste0("Up to about ", signif(sum(plan$eecu), 2), " EECU-hours",
+         if(!all(is.na(plan$control_ha))) paste0(", with ", format(round(sum(plan$control_ha)), big.mark = ","), " ha of unburned ring"),
+         ". Periods that you already have are not calculated again.")
 }
 
 

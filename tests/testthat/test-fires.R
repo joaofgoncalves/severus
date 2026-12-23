@@ -76,6 +76,18 @@ test_that("shapes are repaired, and those that cross 180 degrees are split", {
   expect_equal(sev_crs_choose(f[2, ])$code, "32701")
   table <- sev_fires_table_file(f[2, ], "EPSG:32701")
   expect_lt(table$xmax - table$xmin, 25000)
+
+  # What was changed is kept, and reported
+  expect_equal(f$shape_quality[1:2], c("repaired", "split"))
+  out <- sev_fires_check(f)
+  expect_equal(out$fires[grepl("not valid", out$check)], f$fire_id[1])
+  expect_equal(out$fires[grepl("180 degree", out$check)], f$fire_id[2])
+  expect_equal(unique(out$type[grepl("not valid|180 degree", out$check)]), "warning")
+  expect_equal(unique(sev_fires_read(shapes(fire_date = "2020-05-05"))$shape_quality), "valid")
+
+  # Longitudes from 0 to 360 pass the meridian without being split
+  east <- sf::st_sf(fire_date = "2020-05-05", geometry = sf::st_sfc(square(200, -17), crs = 4326))
+  expect_equal(sev_fires_read(east)$shape_quality, "valid")
 })
 
 test_that("problems are reported before anything is run", {
@@ -235,6 +247,28 @@ test_that("unknown dates are left out in both calendar years of a fire year", {
   task <- sev_task_get(sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "F",
                                          referenceYear = 2019, postFireRef = 3, config = config), taskID = 1)
   expect_setequal(sev_task_fires_file(task, config)$fire_id, c("a", "c"))
+})
+
+test_that("unknown dates can be written in any format", {
+  day <- as.Date("2019-01-01")
+  expect_equal(sev_exclude_days(c("2019-01-01", "2019-01-01 00:00:00", "01/01/2019"), "dd/MM/yyyy"), rep(day, 3))
+  expect_equal(sev_exclude_days(c("20190101", "2019-01-01"), "yyyyMMdd"), rep(day, 2))
+  expect_equal(sev_exclude_days("2019-01-01", "time"), day)
+  # Day and month are not changed: 2 January is not 1 February
+  expect_equal(sev_exclude_days("02/01/2019", "dd/MM/yyyy"), as.Date("2019-01-02"))
+  expect_length(sev_exclude_days(character(), "dd/MM/yyyy"), 0)
+
+  dir <- withr::local_tempdir()
+  sf::st_write(shapes(code = c("a", "b", "c"), day = c("20/08/2019", "01/01/2019", "02/01/2019")), file.path(dir, "f.gpkg"), quiet = TRUE)
+  for(text in c("{year}-01-01", "01/01/{year}")){
+    config <- sev_config(projectDir = dir, crs = 32755, datasets = sev_dataset(
+      "F", code = "F", file = "f.gpkg", dateField = "day", idField = "code", dateFormat = "dd/MM/yyyy", excludeDates = text))
+    task <- sev_task_get(sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "F",
+                                           referenceYear = 2019, postFireRef = 3, config = config), taskID = 1)
+    expect_setequal(sev_task_fires_file(task, config)$fire_id, c("a", "c"))
+  }
+  expect_error(sev_dataset("F", "F", file = "f.gpkg", excludeDates = "{year}"), "cannot be read as dates")
+  expect_error(sev_dataset("F", "F", asset = "a/b", excludeDates = as.Date("2019-01-01")), "must be text")
 })
 
 test_that("times in files do not change the day, in any time zone", {

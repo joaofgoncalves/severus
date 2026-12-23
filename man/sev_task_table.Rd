@@ -14,4 +14,9 @@ A data frame representing the tasks table with empty columns.
 }
 \description{
 This function creates an empty tasks table with predefined columns to store task-related information.
+\code{\link[=sev_task_generate]{sev_task_generate()}} makes one that is filled.
+}
+\examples{
+names(sev_task_table(1))
+
 }

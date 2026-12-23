@@ -26,11 +26,15 @@ SEV_APP_METADATA <- list(
   "Burned areas" = c(
     BurntAreaDataset      = "Dataset",
     BurntAreaDatasetURL   = "Source",
+    IgnitionDates         = "Ignition dates",
+    Region                = "Region",
     ReferenceYear         = "Year",
+    FireYear              = "Months of the year",
     NumberOfFires         = "Number of fires",
     FirstFireDate         = "First fire",
     LastFireDate          = "Last fire",
-    MinFireSize           = "Smallest fire"),
+    MinFireSize           = "Smallest fire",
+    OverlappingFires      = "Fires that overlap"),
   "Satellite images" = c(
     SatCollectionData     = "Satellite",
     SatProcLevel          = "Level",
@@ -50,6 +54,7 @@ SEV_APP_METADATA <- list(
     PreFireRefPeriod      = "Length before",
     PostFireType          = "After the fire",
     PostFireRefPeriod     = "Period after",
+    ControlArea           = "Unburned area",
     WindowsCompleteOn     = "Complete on"),
   "Calculation" = c(
     CalculationDate       = "Date",

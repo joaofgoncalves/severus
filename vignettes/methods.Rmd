@@ -61,6 +61,12 @@ For each fire:
 
 `RBR` is the Relativized Burn Ratio of [Parks et al. (2014)](https://doi.org/10.3390/rs6031827).
 
+The median cannot be changed. Masks, windows, index and indicators can, and the metadata of each product says what was used.
+
+## Joining Landsat satellites
+
+Landsat 5 and 7 (TM and ETM+) see slightly different colours than Landsat 8 and 9 (OLI). When you join them with `satCode = "LTH"`, the reflectance of the first two is adjusted to OLI with the equations of [Roy et al. (2016)](https://doi.org/10.1016/j.rse.2015.12.024), one for each band. They were made with images of the United States, and were not tested in every region and vegetation type. If you compare years with different satellites and look for small changes, check them in your area first. With only one satellite, such as `"L8OLI"`, nothing is adjusted.
+
 ## Clouds
 
 | Satellite | Mask |

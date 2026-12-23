@@ -186,10 +186,12 @@ sev_crs_name.task <- function(x) as.character(x$crsName)
 #' @return The spatial resolution in meters.
 #'
 #' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+#' tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR", severityIndicator = "RBR",
+#'                             burntAreaDataset = "MyFires", referenceYear = 2023,
+#'                             postFireRef = 6, config = config)
+#' task   <- sev_task_get(tasks, taskID = 1)
 #' sev_spatial_resolution(task)
-#' }
 #'
 #' @export
 #'
@@ -212,10 +214,12 @@ sev_spatial_resolution.task <- function(x) {
 #' reference.
 #'
 #' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+#' tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR", severityIndicator = "RBR",
+#'                             burntAreaDataset = "MyFires", referenceYear = 2023,
+#'                             postFireRef = 6, config = config)
+#' task   <- sev_task_get(tasks, taskID = 1)
 #' sev_post_window_days(task)
-#' }
 #'
 #' @export
 #'
@@ -239,10 +243,12 @@ sev_post_window_days.task <- function(x, ...) {
 #' @return A character string representing the generated filename for the task.
 #'
 #' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
-#' sev_task_filename(task)
-#' }
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+#' tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR", severityIndicator = "RBR",
+#'                             burntAreaDataset = "MyFires", referenceYear = 2023,
+#'                             postFireRef = 6, config = config)
+#' task   <- sev_task_get(tasks, taskID = 1)
+#' sev_task_filename(task, config)
 #'
 #' @export
 #'
@@ -298,10 +304,12 @@ sev_task_filename <- function(task, config = sev_config_get()){
 #' and "taskValue" representing the corresponding task values.
 #'
 #' @examples
-#' \dontrun{
-#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+#' tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR", severityIndicator = "RBR",
+#'                             burntAreaDataset = "MyFires", referenceYear = 2023,
+#'                             postFireRef = 6, config = config)
+#' task   <- sev_task_get(tasks, taskID = 1)
 #' sev_task_to_df(task)
-#' }
 #'
 #' @export
 #'

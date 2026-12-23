@@ -15,8 +15,8 @@
 #' @param file File with the polygons, instead of an asset: any format that GDAL reads. The
 #' path can be relative to the project folder.
 #' @param layer Layer of the file, if it has several.
-#' @param dateQuality For files, field with the quality of the dates, or one value for all
-#' fires, such as `"approximate"`.
+#' @param dateQuality Field with the quality of the dates, or one value for all fires, such as
+#' `"approximate"`. [sev_fires_check()] reports the dates that are not `"exact"`.
 #' @param dateField Field with the ignition date.
 #' @param yearField Field with the year of each fire, if there is one. Otherwise the
 #' year is taken from the ignition date. If your fire year does not start in January,
@@ -28,9 +28,11 @@
 #' @param dateFormat How dates are written. `NULL`: text that starts with `YYYY-MM-DD`.
 #' `"time"`: Earth Engine time numbers. Otherwise a pattern, for example
 #' `"dd/MM/yyyy"`. See *Ignition dates* below.
-#' @param excludeDates Dates to leave out because the dataset uses them as
-#' placeholders for unknown dates. Must match the field text exactly; `{year}` is
-#' replaced by the reference year. For example `"{year}-01-01 00:00:00"`.
+#' @param excludeDates Dates to leave out, because the dataset uses them when the day is not
+#' known. Write them as year-month-day, whatever the format of the dataset is, or as they are
+#' in the field. `{year}` is replaced by the reference year. For example `"{year}-01-01"`. In
+#' an asset, a date with a time, such as `"{year}-01-01 00:00:00"`, only leaves out the fires with
+#' exactly that text, so fires with a real time on that day are kept.
 #' @param url Web page of the dataset, written to the product metadata.
 #'
 #' @return A list of class `sev_dataset`.
@@ -83,6 +85,12 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
   }
   if(!is.null(yearField) && !is.null(file)){
     stop("yearField is only for assets. With a file, the year comes from the ignition date.", call. = FALSE)
+  }
+  if(!is.null(excludeDates) && !is.character(excludeDates)){
+    stop("excludeDates must be text, for example \"{year}-01-01\".", call. = FALSE)
+  }
+  if(!is.null(file) && anyNA(sev_exclude_days(gsub("{year}", "2000", excludeDates, fixed = TRUE), dateFormat))){
+    stop("excludeDates cannot be read as dates. Write them as year-month-day, for example \"{year}-01-01\".", call. = FALSE)
   }
   if(!grepl("^[A-Za-z]+$", code)){
     stop("code must have letters only, because it is joined to the year in file names.")

@@ -30,7 +30,7 @@ fires <- sev_fires_read("fires.gpkg", dateField = "day", idField = "code",
 sev_fires_check(fires)
 ```
 
-`sev_fires_check()` lists missing, future or suspicious dates, broken shapes, repeated fires and overlaps.
+`sev_fires_check()` lists missing, future or suspicious dates, shapes that were not valid and had to be repaired, shapes that cross the 180 degree meridian, repeated fires and overlaps.
 
 ### Ignition dates
 
@@ -49,7 +49,7 @@ These formats are accepted, in files and in Earth Engine assets:
 - A time after the date is ignored: only the day is used.
 - **Not accepted:** years with two digits (`31/08/24`), names of months (`31 Aug 2024`), or only the year or the month. Correct these in your file first.
 - Day and month are easy to confuse. `10/01/2020` is 10 January with `"dd/MM/yyyy"`, and 1 October with `"MM/dd/yyyy"`.
-- Many fires on 1 January often mean that the day is not known. Those fires would be measured in the wrong months. Leave them out with `excludeDates` in `sev_dataset()`, or with the checkbox in the app.
+- Many fires on 1 January often mean that the day is not known. Those fires would be measured in the wrong months. Leave them out with `excludeDates = "{year}-01-01"` in `sev_dataset()`, whatever the format of the dates is, or with the checkbox in the app.
 
 ## 2. Describe the project
 
@@ -114,7 +114,7 @@ rbr  <- terra::rast(path) / 10000
 terra::plot(rbr)
 ```
 
-Values are stored multiplied by 10000. Areas outside the fires, and pixels without clear images, have no data. A metadata file with the methods is next to each raster.
+Values are stored multiplied by 10000. Areas outside the fires, and pixels without clear images, have no data. A metadata file is next to each raster. It has the satellite images, masks, time windows, region, rules for dates and version that were used.
 
 ## The same without code
 

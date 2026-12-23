@@ -71,6 +71,16 @@ test_that("the setup check reports what is missing", {
   expect_message(sev_setup(sev_config()), "Python")
 })
 
+test_that("the setup check looks at the storage in use", {
+  local_mocked_bindings(sev_python_status = function() list(python = TRUE, python_path = "python", ee = TRUE, ee_version = "1", login = TRUE),
+                        sev_has_package = function(x) x != "googledrive")
+  drive <- sev_setup(sev_config(), quiet = TRUE)
+  expect_false(drive$ok[drive$check == "Google Drive support"])
+  cloud <- sev_setup(sev_config(storage = "gcs", bucket = "my-bucket"), quiet = TRUE)
+  expect_true(cloud$ok[cloud$check == "Google Cloud Storage"])
+  expect_false("Google Drive support" %in% cloud$check)
+})
+
 test_that("logins saved by rgee are listed, and an unknown name is reported", {
   dir <- withr::local_tempdir()
   for(nm in c("work", "home", "empty")) dir.create(file.path(dir, nm))

@@ -20,3 +20,12 @@ dataset.
 Gets the identifier, ignition date, area and limits of each fire from Google Earth
 Engine. The limits are in the coordinate system of the product.
 }
+\examples{
+\dontrun{
+# Needs a connection: sev_connect()
+fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+table <- sev_fires_table(fires, crs = 32755)
+table$batch <- sev_fires_batch(table)
+}
+
+}

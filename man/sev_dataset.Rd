@@ -43,9 +43,11 @@ the area is calculated from the polygons.}
 \code{"time"}: Earth Engine time numbers. Otherwise a pattern, for example
 \code{"dd/MM/yyyy"}. See \emph{Ignition dates} below.}
 
-\item{excludeDates}{Dates to leave out because the dataset uses them as
-placeholders for unknown dates. Must match the field text exactly; \code{{year}} is
-replaced by the reference year. For example \code{"{year}-01-01 00:00:00"}.}
+\item{excludeDates}{Dates to leave out, because the dataset uses them when the day is not
+known. Write them as year-month-day, whatever the format of the dataset is, or as they are
+in the field. \code{{year}} is replaced by the reference year. For example \code{"{year}-01-01"}. In
+an asset, a date with a time, such as \code{"{year}-01-01 00:00:00"}, only leaves out the fires with
+exactly that text, so fires with a real time on that day are kept.}
 
 \item{url}{Web page of the dataset, written to the product metadata.}
 
@@ -54,8 +56,8 @@ path can be relative to the project folder.}
 
 \item{layer}{Layer of the file, if it has several.}
 
-\item{dateQuality}{For files, field with the quality of the dates, or one value for all
-fires, such as \code{"approximate"}.}
+\item{dateQuality}{Field with the quality of the dates, or one value for all fires, such as
+\code{"approximate"}. \code{\link[=sev_fires_check]{sev_fires_check()}} reports the dates that are not \code{"exact"}.}
 }
 \value{
 A list of class \code{sev_dataset}.

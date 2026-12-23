@@ -579,18 +579,10 @@ test_that("a file without dates gets one for each fire, from the calendar", {
 })
 
 test_that("the names in a KML file are used, and not the numbers that GDAL can add", {
-  config <- sev_config(projectDir = normalizePath(withr::local_tempdir(), winslash = "/"))
-  kml    <- file.path(withr::local_tempdir(), "earth.kml")
-  # GDAL looks at the content, so this gives the fields of its other KML reader (LIBKML)
-  id     <- function(...){
-    unlink(kml)
-    sf::st_write(shapes(id = paste0("earth.", 1:3), ...), kml, driver = "GeoJSON", quiet = TRUE)
-    sev_app_upload(kml, "earth.kml", config)$id
-  }
-  expect_equal(id(Name = c("a", "b", "c")), "Name")
-  expect_equal(id(Name = c("a", "a", "c")), "id")
-  expect_equal(id(Name = c("a", NA, "c")), "id")
-  expect_equal(id(), "id")
+  expect_equal(sev_app_kml_id(c("a", "b", "c"), "id"), "Name")
+  expect_equal(sev_app_kml_id(c("a", "a", "c"), "id"), "id")
+  expect_equal(sev_app_kml_id(c("a", NA, ""), "id"), "id")
+  expect_equal(sev_app_kml_id(NULL, ""), "")
 })
 
 test_that("shapes without any field, and KML files, can be used", {
@@ -761,6 +753,14 @@ test_that("a fire is chosen on the map to be followed", {
     expect_false(grepl("Follow this fire", output$firePicked$html))
     session$setInputs(monFires = "b", monMonths = 12, monStep = 3, monIndicators = c("RBR", "RDT"))
     expect_match(output$monSummary$html, "8 rasters: 4 periods")
+
+    # The expected cost has the ring, when there is one
+    session$setInputs(monSat = "L8OLI", monIndex = "NBR", monControl = FALSE)
+    expect_match(output$monSummary$html, "Up to about [0-9.]+ EECU-hours[.]")
+    session$setInputs(monControl = TRUE, monGap = 100, monWidth = 500, monExclude = TRUE, monWater = TRUE)
+    expect_match(output$monSummary$html, "EECU-hours, with [0-9,]+ ha of unburned ring")
+    session$setInputs(monWidth = -5)
+    expect_match(output$monSummary$html, "distances in metres")
   })
 })
 

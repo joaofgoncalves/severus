@@ -42,7 +42,7 @@ example \code{"approximate"}. If \code{NULL}, \code{"exact"}.}
 }
 \value{
 An \code{sf} object in WGS 84 with the fields \code{fire_id}, \code{fire_date}, \code{fire_year},
-\code{area_ha} and \code{date_quality}.
+\code{area_ha}, \code{date_quality} and \code{shape_quality} (\code{"valid"}, or what was changed).
 }
 \description{
 Reads polygons from a file or an \code{sf} object and gives them the standard fields of the
@@ -54,7 +54,7 @@ To use a file in jobs there is no need to call this function: give the path to
 \code{\link[=sev_dataset]{sev_dataset()}}. It is useful to look at the fires first, with \code{\link[=sev_fires_check]{sev_fires_check()}}.
 
 Shapes that are not valid are repaired. Lines and points are removed. Shapes that
-cross the 180 degree meridian are split there. Fires without date are kept with an
+cross the 180 degree meridian are split there. \code{\link[=sev_fires_check]{sev_fires_check()}} says which ones. Fires without date are kept with an
 empty date, so \code{\link[=sev_fires_check]{sev_fires_check()}} can report them, but they are never processed.
 }
 \examples{
