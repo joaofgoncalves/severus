@@ -82,6 +82,4 @@ test_that("the Python installed by rgee::ee_install() is found", {
   withr::local_envvar(RETICULATE_PYTHON = NA, EARTHENGINE_PYTHON = "/from/rgee/python")
   expect_false(sev_python_status()$python)
   expect_equal(seen, "/from/rgee/python")
-  # Only for this check
-  expect_equal(Sys.getenv("RETICULATE_PYTHON"), "")
 })

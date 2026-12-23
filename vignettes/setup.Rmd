@@ -104,7 +104,7 @@ More: the [rgee page](https://github.com/r-spatial/rgee) and [Python versions in
 library(severus)
 
 config <- sev_config(geeProject = "my-project")
-sev_connect(config, auth_mode = "localhost")
+sev_connect(config)
 ```
 
 The browser opens **twice**: once for Google Drive and once for Earth Engine. Each time:
@@ -115,27 +115,13 @@ The browser opens **twice**: once for Google Drive and once for Earth Engine. Ea
 
 You write your password only on Google's pages, never in R or in `severus`. The logins are saved on your computer, so the next time `sev_connect(config)` is enough.
 
-### Which login to use
+The login lasts until you remove it, or do not use it for six months. Organisations can set shorter times.
 
-| | `auth_mode = "localhost"` | `auth_mode = "notebook"` |
-|---|---|---|
-| Use it | On your own computer | When the browser is on another computer, for example with RStudio Server |
-| How | The browser sends the answer to R | You copy a code from the browser to R |
-| Lasts | Until you remove it, or do not use it for six months | **7 days** |
-
-`rgee` uses `"notebook"` if you do not choose. In that mode, a page called *Notebook Authenticator* asks for a project: choose yours. You must be an owner or editor of it. Google then says that it has not verified the app. This is expected, because the "app" belongs to your own project. Continue only if you started the login yourself.
+**R on a server, or scripts that run without you?** The browser and R are then on different computers, and you need another login: see `vignette("servers")`.
 
 ### Log in again
 
-When a login has expired:
-
-```{r}
-rgee::ee_Authenticate(auth_mode = "localhost")
-```
-
-Add `user = "work"` if you gave the login a name (see below).
-
-The app cannot open a login. If yours has expired, close the app, log in again in R, and open the app.
+When the login has expired, use `sev_connect(config)` in R. It sees the problem and opens the browser. The app cannot do it: it tells you to close it, log in in R, and open it again.
 
 ### More than one Google account
 
@@ -143,7 +129,7 @@ Give each login a name. The name is only a label on your computer:
 
 ```{r}
 config <- sev_config(geeProject = "my-project", geeUser = "work")
-sev_connect(config, auth_mode = "localhost")
+sev_connect(config)
 ```
 
 More: [Earth Engine authentication](https://developers.google.com/earth-engine/guides/auth) and [googledrive](https://googledrive.tidyverse.org).
@@ -227,7 +213,7 @@ severus.yml
 work/
 ```
 
-- **Avoid service account keys.** They are files that work without a password and do not expire by themselves. Google [recommends other ways](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys). If a server without a person needs one, keep it outside the project folder, give it only the roles that it needs, and delete it in Google Cloud if it was ever shared. See [service accounts in Earth Engine](https://developers.google.com/earth-engine/guides/service_account).
+- **Avoid service account keys.** They are files that work without a password and do not expire by themselves. Google [recommends other ways](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys). If you need one, see `vignette("servers")`, and delete it in Google Cloud if it was ever shared.
 - **Do not open the app to other computers.** Who opens it can use your account.
 
 To remove the logins from a computer:
@@ -249,9 +235,9 @@ Start with `sev_setup(config)`. Then look for the message here:
 | The project is not registered | Do step 2 again, with the same account and project |
 | The API has not been used in this project, or it is disabled | Enable it (step 2), and wait a few minutes |
 | You do not have permission to use the project | Check the project ID. If the project is not yours, ask for the roles above |
-| The token has expired or was revoked | [Log in again](#log-in-again) |
+| The login has expired | [Log in again](#log-in-again) |
 | Google Drive has no permission to see or change files | Run `rgee::ee_clean_user_credentials()`, connect again, and tick all the boxes |
-| The browser cannot open a page of `localhost` | R is on another computer: use `auth_mode = "notebook"` |
+| The browser cannot open a page of `localhost`, or R waits and nothing happens | R is probably on another computer. Restart R and use `sev_connect(config, auth_mode = "notebook")` |
 | Google blocks the login of a work account | Your organisation does not allow it: ask your IT support, or use a personal account |
 | An export fails because there is no space | Empty the bin of Google Drive, or use another account or a bucket |
 

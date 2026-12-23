@@ -101,7 +101,8 @@ Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid valu
 - An export sent again without an answer to the first keeps its name and `requestID`; a failed one gets new ones. A cancelled batch is only sent again when Earth Engine says that its export ended. This is what avoids paying twice.
 - Snow before and after a fire hides it (RBR 0.01 instead of 0.35 in a boreal fire), so `sev_snow_note()` warns above 45 degrees of latitude when `maskSnow = FALSE`.
 - Guides (`vignettes/`) must not connect to Google: chunks that need it have `eval = FALSE`. Their figures are made with `dev/guide-fires.R` (uses quota) and `dev/guide-figures.R`.
-- `rgee` logs in with `auth_mode = "notebook"`, which expires after 7 days; the guides use `"localhost"`. `rgee::ee_install()` deletes an environment called `rgee` and makes it again: never run it on a computer that is already set up. It saves Python as `EARTHENGINE_PYTHON`, which reticulate does not read.
+- `rgee` logs in with `auth_mode = "notebook"`, which expires after 7 days, and does it again by itself when a login expires, also when there is nobody to answer. So `sev_connect()` first checks the saved login (`sev_login_check()`) and chooses the login of the computer (`sev_login_mode()`): `"localhost"`, or `"notebook"` on servers. Connect only through it.
+- `rgee::ee_install()` deletes an environment called `rgee` and makes it again: never run it on a computer that is already set up. It saves Python as `EARTHENGINE_PYTHON`, which reticulate does not read (`sev_use_python()`).
 - `test-live.R` is the only test that connects to Google. It runs only with `SEV_LIVE_PROJECT` set, and alone (`filter = "live"`), because the offline Earth Engine stays active in the session.
 
 ## Code style

@@ -14,3 +14,7 @@
 #'   ee_drive_to_local
 #' @importFrom utils read.csv write.csv
 "_PACKAGE"
+
+
+# Python must be known before it is used for the first time, also by rgee::ee
+.onLoad <- function(libname, pkgname) sev_use_python()

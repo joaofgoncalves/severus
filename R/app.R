@@ -467,8 +467,7 @@ sev_app_server <- function(start, keep = function(config) NULL){
     shiny::observeEvent(input$goTo, bslib::nav_select("page", input$goTo))
 
 
-    # Connect if needed, but never with a login that is not saved: rgee would start a new one
-    # and wait for it in the console
+    # Connect if needed, but only with the name of a saved login. sev_connect() stops if it has expired.
     check_login <- function(config){
       py <- sev_python_status()
       if(!py$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again. Guides, at the top of the page, explains how.")

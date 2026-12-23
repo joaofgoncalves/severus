@@ -86,41 +86,72 @@ sev_setup_table <- function(config, py){
 
 #' Connect to Google Earth Engine
 #'
-#' Starts an Earth Engine session, with access to Google Drive, using the project in
-#' the settings.
+#' Starts an Earth Engine session, with access to Google Drive if it is needed, using the
+#' project in the settings. The first time, the browser opens to log in.
 #'
 #' @param config Settings created with [sev_config()].
-#' @param drive Also connect to Google Drive, where products are exported?
+#' @param drive Also connect to Google Drive? By default, when results are exported to it.
 #' @param quiet Do not print a message when the connection is ready?
-#' @param ... Other arguments for [rgee::ee_Initialize()], such as `auth_mode`, or
-#' `credentials` for a service account.
+#' @param ... Other arguments for [rgee::ee_Initialize()]:
+#' * `auth_mode`: how to log in to Earth Engine. See Details.
+#' * `credentials`: a service account, to work without the login of a person.
 #'
 #' @return `TRUE`, invisibly.
 #'
 #' @details
-#' The first time, the browser opens to log in, and the logins are saved on this computer.
-#' On your own computer, use `auth_mode = "localhost"`: there is no code to copy. The default
-#' of `rgee` is `"notebook"`, which works when the browser is on another computer, but expires
-#' after 7 days. See `vignette("setup")`.
+#' Logins are saved on this computer. A new one is only needed if there is none, or if it has
+#' expired. Without a person to log in (in a script, in the background or in the app), the
+#' function stops and says so.
+#'
+#' There are three ways to log in:
+#' * `"localhost"`: the browser sends the answer to R. It needs both on the same computer. It is
+#'   the default there, because there is nothing to copy and it does not expire after some days.
+#' * `"notebook"`: a code is copied from the browser to R. It works when R is on another
+#'   computer, and is the default in RStudio Server, Positron Server, Colab, SSH sessions and
+#'   Linux without a screen. **It expires after 7 days.**
+#' * `"gcloud"`: uses the Google Cloud command line, if you have it.
+#'
+#' The guide `vignette("servers")` explains when to choose another one, and how to work on
+#' servers, in scheduled scripts and with service accounts.
 #'
 #' @examples
 #' \dontrun{
-#' sev_connect(sev_config(geeProject = "my-project"), auth_mode = "localhost")
+#' sev_connect(sev_config(geeProject = "my-project"))
+#'
+#' # Copy a code from the browser of another computer
+#' sev_connect(sev_config(geeProject = "my-project"), auth_mode = "notebook")
 #' }
 #'
 #' @export
 #'
 
-sev_connect <- function(config = sev_config_get(), drive = TRUE, quiet = FALSE, ...){
+sev_connect <- function(config = sev_config_get(), drive = config$storage == "drive", quiet = FALSE, ...){
+
+  args    <- list(...)
+  account <- !is.null(args$credentials) && !is.character(args$credentials)
+
+  if(account && drive){
+    stop("Google Drive needs the login of a person. With credentials, use storage = \"gcs\" in sev_config(), ",
+         "or drive = FALSE.", call. = FALSE)
+  }
+  if(!account){
+    if(is.null(args$auth_mode)) args$auth_mode <- sev_login_mode()
+    sev_login_check(config$geeUser, args$auth_mode)
+  }
 
   tryCatch(
-    rgee::ee_Initialize(user    = config$geeUser,
-                        project = config$geeProject,
-                        drive   = drive,
-                        quiet   = TRUE, ...),   # its text shows an asset as if it were the account
+    if(account){
+      # rgee would also ask for the login of a person
+      ee$Initialize(credentials = args$credentials, project = config$geeProject)
+    }else{
+      do.call(rgee::ee_Initialize, c(list(user    = config$geeUser,
+                                          project = config$geeProject,
+                                          drive   = drive,
+                                          quiet   = TRUE), args))   # its text shows an asset as if it were the account
+    },
     error = function(e){
       # rgee hides the reason when Earth Engine refuses the connection
-      why <- tryCatch({ ee$Initialize(project = config$geeProject); NULL }, error = function(e2) conditionMessage(e2))
+      why <- if(!account) tryCatch({ ee$Initialize(project = config$geeProject); NULL }, error = function(e2) conditionMessage(e2))
       stop("Could not connect to Google", if(!is.null(config$geeProject)) paste0(" with project '", config$geeProject, "'"),
            ". ", sub("\\s*Run `reticulate.*$", "", sub("^[A-Za-z._]*EEException: ", "", (why %||% conditionMessage(e))[1])), call. = FALSE)
     })
@@ -128,7 +159,8 @@ sev_connect <- function(config = sev_config_get(), drive = TRUE, quiet = FALSE, 
   if(!quiet){
     txt <- paste0("Connected to Google Earth Engine",
                   if(!is.null(config$geeProject)) paste0(", project ", config$geeProject),
-                  if(!is.null(config$geeUser)) paste0(", with the saved login ", config$geeUser))
+                  if(account) ", with a service account" else
+                    if(!is.null(config$geeUser)) paste0(", with the saved login ", config$geeUser))
     cli::cli_alert_success("{txt}")
   }
   return(invisible(TRUE))
@@ -143,14 +175,110 @@ sev_connect <- function(config = sev_config_get(), drive = TRUE, quiet = FALSE, 
 sev_has_package <- function(x) requireNamespace(x, quietly = TRUE)
 
 
+# rgee::ee_install() saves Python with a name that reticulate does not read. rgee changes it
+# too, but only when it connects.
+sev_use_python <- function(){
+  saved <- Sys.getenv("EARTHENGINE_PYTHON")
+  if(nzchar(saved)) Sys.setenv(RETICULATE_PYTHON = saved)
+}
+
+
+# How to log in to Earth Engine. "localhost" needs R and the browser on the same computer: on
+# another one, it would wait for ever.
+sev_login_mode <- function(){
+
+  is_set <- function(...) any(nzchar(Sys.getenv(c(...))))
+
+  remote <- Sys.getenv("RSTUDIO_PROGRAM_MODE") == "server" ||
+    Sys.getenv("POSITRON_MODE") == "server" ||
+    is_set("RS_SERVER_URL", "SSH_CONNECTION", "SSH_TTY", "COLAB_RELEASE_TAG", "CODESPACES") ||
+    (sev_is_linux() && !is_set("DISPLAY", "WAYLAND_DISPLAY"))
+
+  if(remote) "notebook" else "localhost"
+}
+
+sev_is_linux <- function() Sys.info()[["sysname"]] == "Linux"
+
+
+# Is there a person who can log in now? Not in scripts and other processes. In the app, a login
+# would wait in the console and stop the page.
+sev_can_login <- function() interactive() && !sev_in_app()
+sev_in_app    <- function() isNamespaceLoaded("shiny") && shiny::isRunning()
+
+
+# Stop, or prepare a new login, if the saved one does not work. rgee does it by itself, but
+# always with the login of 7 days, and also when there is nobody to answer.
+sev_login_check <- function(user, mode){
+
+  state <- sev_login_state(user)
+  if(state %in% c("ok", "unknown")) return(invisible(state))
+
+  what <- if(state == "expired") "The Earth Engine login has expired." else "There is no saved Earth Engine login."
+  if(!sev_can_login()){
+    stop(what, if(sev_in_app()) " Close the app, use sev_connect() in R, and open the app again." else
+      " Use sev_connect() in an R session where you can open the browser, and try again.", call. = FALSE)
+  }
+
+  if(state == "expired") unlink(sev_login_path(user))
+  txt <- paste(what, if(mode == "notebook") "Log in, and copy the code to R. This login lasts 7 days." else "Log in with the browser.")
+  cli::cli_alert_info("{txt}")
+  return(invisible(state))
+}
+
+
+sev_login_path <- function(user = NULL){
+  main <- reticulate::py_to_r(reticulate::import("ee", convert = FALSE)$oauth$get_credentials_path())
+  if(is.null(user)) main else file.path(dirname(main), user, "credentials")
+}
+
+
+# Does the saved login still work? "ok", "missing", "expired", or "unknown" if it could not be
+# tested, for example without internet. The login never leaves Python.
+sev_login_state <- function(user = NULL){
+  sev_use_python()
+  tryCatch({
+    py <- reticulate::py_run_string(SEV_LOGIN_CODE, local = TRUE, convert = FALSE)
+    reticulate::py_to_r(py[["login_state"]](sev_login_path(user), is.null(user)))
+  }, error = function(e) "unknown")
+}
+
+SEV_LOGIN_CODE <- "
+def login_state(path, any_login):
+    import json, os, ee
+    from google.auth import exceptions
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    saved = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            saved = json.load(f)
+    try:
+        if saved.get('refresh_token'):
+            Credentials(None, refresh_token=saved['refresh_token'], token_uri=ee.oauth.TOKEN_URI,
+                        client_id=saved.get('client_id', ee.oauth.CLIENT_ID),
+                        client_secret=saved.get('client_secret', ee.oauth.CLIENT_SECRET),
+                        scopes=saved.get('scopes', ee.oauth.SCOPES)).refresh(Request())
+        elif any_login:
+            # Google Cloud computers and gcloud have their own login
+            ee.data.get_persistent_credentials()
+        else:
+            return 'missing'
+    except ee.EEException:
+        return 'missing'
+    except exceptions.RefreshError as e:
+        return 'unknown' if getattr(e, 'retryable', False) else 'expired'
+    except exceptions.GoogleAuthError:
+        return 'unknown'
+    return 'ok'
+"
+
+
 # What is installed on the Python side
 sev_python_status <- function(){
 
   out <- list(python = FALSE, python_path = NA, ee = FALSE, ee_version = NA, login = FALSE, logins = NULL)
 
-  # rgee::ee_install() saves Python with this name, which rgee only reads when it connects
-  saved <- Sys.getenv("EARTHENGINE_PYTHON")
-  if(nzchar(saved)) withr::local_envvar(RETICULATE_PYTHON = saved)
+  sev_use_python()
 
   # Only look for Python that is already installed. Otherwise reticulate may
   # download one.

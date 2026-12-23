@@ -1,8 +1,15 @@
 # severus 1.0.0
 
-* Six guides: set up Earth Engine, `rgee` and Google Drive, get started, how severity is
-  calculated, choose the satellite and the index, large catalogues and the quota, and follow a
-  fire over time.
+* Seven guides: set up Earth Engine, `rgee` and Google Drive, get started, how severity is
+  calculated, choose the satellite and the index, large catalogues and the quota, follow a
+  fire over time, and work on servers and in scripts.
+* The login of `sev_connect()` no longer expires after 7 days, and there is no code to copy. On
+  servers, where that login cannot work, it still uses the one with a code. `auth_mode` chooses
+  another one.
+* An expired login is replaced by `sev_connect()`. Scripts, jobs in the background and the app
+  stop and say so. The app could freeze, waiting for a code in the console.
+* `sev_connect(credentials = )` works for service accounts without the login of a person, and
+  Google Drive is only asked for when it is used.
 * Examples in the help pages of the main functions. Those of jobs run without a Google account.
 * `sev_app()` is easier to use:
     * A line at the top says what the next step is, and all fields have help.

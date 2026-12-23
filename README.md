@@ -44,8 +44,10 @@ If you already have a Python environment called `rgee`, `ee_install()` replaces 
 ```r
 library(severus)
 config <- sev_config(geeProject = "my-project")   # your project ID
-sev_connect(config, auth_mode = "localhost")
+sev_connect(config)
 ```
+
+The login is saved. If R is on a server, or your scripts run without you, see [Servers, scripts and other ways to log in](vignettes/servers.Rmd).
 
 **5. Check.** This says what is ready and how to fix the rest:
 
@@ -183,6 +185,7 @@ A metadata file with the complete method is next to each product.
 - [Choose the satellite and the index](vignettes/satellites.Rmd)
 - [Large catalogues and the quota](vignettes/catalogues.Rmd)
 - [Follow a fire over time](vignettes/follow.Rmd)
+- [Servers, scripts and other ways to log in](vignettes/servers.Rmd), for advanced use
 
 What changed in each version is in [NEWS](NEWS.md). Problems and ideas are welcome in the [issues](https://github.com/joaofgoncalves/severus/issues).
 

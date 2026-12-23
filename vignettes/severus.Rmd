@@ -125,3 +125,4 @@ sev_job_list(config = config)
 - `vignette("satellites")`: which satellite and index to use.
 - `vignette("catalogues")`: many fires, many years, and the quota.
 - `vignette("follow")`: follow one fire for months or years.
+- `vignette("servers")`: work on a server, or with scripts that run without you.
