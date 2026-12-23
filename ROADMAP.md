@@ -98,7 +98,9 @@ Main files: `R/gee_calc.R`, `gee_data.R`, `gee_prepare.R`, `post_proc.R`.
 - **CRS:** `sev_project()` replaces `spt_project_to_pttm06()`, for any CRS. To confirm: GEE accepts custom equal-area projections.
 - **Needs your OK:** before/after comparisons, and the rule for overlapping fires (now summed; I propose the most recent).
 
-### M3. Job engine and EECU tracking
+### M3. Job engine and EECU tracking (done)
+
+The design and its reasons are in `dev/job-engine.md`. Two names changed: running again always continues, so there is no `sev_job_resume()`, and the CSV functions are `sev_job_export()` and `sev_job_import()`.
 
 - **Co-design first:** a short design note on tables, states and functions, agreed with you before coding.
 - **Stages:** submit, GEE export, download, post-process, merge batches, metadata. Each stores status, attempts, times and last error; the GEE operation ID is saved, so any later session can continue.

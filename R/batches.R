@@ -61,6 +61,14 @@ sev_fires_frame <- function(x){
 }
 
 
+# Fires with a usable polygon and date. Some datasets have broken polygons, which have no
+# limits and would be part of every region.
+sev_fires_usable <- function(fireTable){
+  box <- as.matrix(fireTable[c("xmin", "ymin", "xmax", "ymax", "areaHa")])
+  rowSums(!is.finite(box)) == 0 & !is.na(fireTable$fireDate) & fireTable$areaHa > 0
+}
+
+
 # Area to export for a set of fires, in whole pixels and with one more on each side
 sev_fires_extent <- function(fireTable, resolution){
   c(xmin = floor(min(fireTable$xmin) / resolution) * resolution - resolution,
@@ -84,8 +92,8 @@ sev_fires_extent <- function(fireTable, resolution){
 #' @return Whole numbers: the batch of each fire.
 #'
 #' @details
-#' The fires are split in two halves along the longest side of their area, as many
-#' times as needed.
+#' The area is split in two at the middle of its longest side, as many times as needed.
+#' Fires that are close together stay in the same batch.
 #'
 #' @examples
 #' fires <- data.frame(xmin = c(0, 100, 90000), ymin = 0, xmax = c(50, 150, 90050), ymax = 50)
@@ -122,10 +130,14 @@ sev_fires_batch <- function(fireTable, maxFires = 50, maxWidth = 150000){
       next
     }
 
-    # Split along the longest side
-    ord   <- if(width >= height) order(x[idx], y[idx]) else order(y[idx], x[idx])
-    half  <- seq_along(idx) <= length(idx) %/% 2
-    queue <- c(list(idx[ord][half], idx[ord][!half]), queue)
+    # Split at the middle of the longest side, so fires that are close stay together
+    pos  <- if(width >= height) x[idx] else y[idx]
+    half <- pos <= mean(range(pos))
+
+    # All in the same place: split by number
+    if(all(half)) half <- seq_along(idx) <= length(idx) %/% 2
+
+    queue <- c(list(idx[half], idx[!half]), queue)
   }
 
   return(batch)

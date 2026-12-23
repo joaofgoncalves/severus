@@ -4,34 +4,14 @@
 \alias{sev_task_get}
 \title{Get a single task by its identifiers}
 \usage{
-sev_task_get(
-  taskTable = NULL,
-  taskID = NULL,
-  taskUID = NULL,
-  geeTaskID = NULL,
-  geeTaskCode = NULL,
-  postProcTaskID = NULL,
-  closingTaskID = NULL,
-  taskTablePath
-)
+sev_task_get(taskTable, taskID = NULL, taskUID = NULL)
 }
 \arguments{
-\item{taskTable}{A data frame with the task table. If not provided, it is read from
-taskTablePath.}
+\item{taskTable}{A data frame with the task table, from \code{\link[=sev_task_generate]{sev_task_generate()}}.}
 
 \item{taskID}{The ID of the task (row number given when it was created).}
 
 \item{taskUID}{The unique ID of the task.}
-
-\item{geeTaskID}{The ID of the GEE stage.}
-
-\item{geeTaskCode}{The task code given by Google Earth Engine.}
-
-\item{postProcTaskID}{The ID of the post-processing stage.}
-
-\item{closingTaskID}{The ID of the closing stage.}
-
-\item{taskTablePath}{The path to the task table file.}
 }
 \value{
 A data frame with one row and the additional class \code{task}.

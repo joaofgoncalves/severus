@@ -1,7 +1,7 @@
 Package: severus
 Type: Package
 Title: Burn Severity Mapping with Google Earth Engine
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("Joao", "Goncalves", role = c("aut", "cre"),
            email = "joao.goncalves@cibio.up.pt"),
@@ -20,18 +20,22 @@ Depends:
     R (>= 4.1)
 Imports:
     cli,
+    DBI,
     filelock,
     jsonlite,
     knitr,
     magrittr,
     reticulate,
     rgee,
+    RSQLite,
     sf,
     terra,
     uuid,
     yaml
 Suggests:
+    callr,
     googledrive,
+    httr2,
     testthat (>= 3.0.0),
     withr
 Config/testthat/edition: 3

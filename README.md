@@ -4,13 +4,13 @@ Burn severity mapping with Google Earth Engine, in R.
 
 `severus` calculates burn severity rasters from satellite time series for any set of dated burned area polygons, anywhere in the world. Each fire is compared with the same period of a year before it, using cloud-masked median composites and the ignition date of that fire.
 
-> **Status: in development.** The calculation was corrected and checked on fires in five regions (see [NEWS](NEWS.md)). The job engine that runs whole catalogues comes next. See the [roadmap](ROADMAP.md).
+> **Status: in development.** Catalogues can be made for any region. Import of fires from files, monitoring of single fires and an app come next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
 
 ## What it covers
 
 | | Options |
 |---|---|
-| Satellites | Sentinel-2, Landsat 5, 7 and 8 (alone or merged), MODIS |
+| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or merged), MODIS |
 | Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others |
 | Severity indicators | Delta, relativised delta (RdNBR-type) and Relativized Burn Ratio (RBR) |
 | Time windows | Composites ending 3, 6, 9 or 12 months after the fire, or any other number of months |
@@ -19,7 +19,7 @@ Burn severity mapping with Google Earth Engine, in R.
 
 ```r
 # install.packages("pak")
-pak::pak("local::path/to/severus")
+pak::pak("joaofgoncalves/severus")
 ```
 
 You also need a Google Earth Engine account and its Python library, which `rgee::ee_install()` can set up.
@@ -45,22 +45,32 @@ sev_setup()                                # checks what is missing on this comp
 sev_config_write(config, "severus.yml")    # keep this file private
 ```
 
-## Calculate one product
+## Make a catalogue
 
 This uses Earth Engine processing quota (EECU) from your account.
 
 ```r
 tasks <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
-                           severityIndicator = "RBR", burntAreaDataset = "MyFires",
-                           referenceYear = 2024, postFireRef = 6)
+                           severityIndicator = c("DELTA", "RDT", "RBR"),
+                           burntAreaDataset = "MyFires",
+                           referenceYear = 2021:2024, postFireRef = c(3, 6, 9, 12))
 
 sev_connect()
-export <- sev_gee_process_task(sev_task_get(tasks, taskID = 1))
-sev_gee_task_wait(export, verbose = TRUE)
-sev_gee_download_drive(export, outFolder = "products")
+sev_job_plan(tasks, count = TRUE)   # number of fires and expected cost; nothing is run
+sev_job_add(tasks)
+sev_job_run()                       # can be stopped, and continues when you run it again
 ```
 
-The file name says how the product was made, for example `SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`: indicator, index, satellite, dataset and year, time windows, coordinate system, calculation date and version.
+Every fire is calculated from its own ignition date, so all fires get the same post-fire period. Fires are grouped by location and exported in batches, then joined into one raster for each year, time window and indicator.
+
+| To | Use |
+|---|---|
+| See the jobs, files and messages | `sev_job_list()`, `sev_job_products()`, `sev_job_log()` |
+| Try a failed job again | `sev_job_retry()`, then `sev_job_run()` |
+| Stop a job | `sev_job_cancel()` |
+| See the quota used this month | `sev_eecu_usage()` |
+
+The file name says how the product was made, for example `SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`: indicator, index, satellite, dataset and year, time windows, coordinate system, calculation date and version. A metadata file with the methods is saved next to each product.
 
 ## Origin
 

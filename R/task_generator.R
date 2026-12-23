@@ -1,49 +1,4 @@
 
-#' Get List of Status Values
-#'
-#' This function returns a character vector containing a list of status values
-#' for a specific process.
-#'
-#' @return A character vector containing the list of status values.
-#' @export
-#'
-
-sev_task_statuses <- function(){
-
-  return(c(
-    "NOT COMPLETED",
-    "COMPLETED",
-
-    "GEE NOT COMPLETED",
-    "GEE TASKED",
-    "GEE STARTED",
-    "GEE PROCESSING",
-    "GEE PROCESSING ERROR",
-    "GEE COMPLETED",
-    "GEE CANCELLED",
-    "GEE STATUS UNKNOWN",
-
-    "POST NOT COMPLETED",
-    "POST TASKED",
-    "POST PROCESSING",
-    "POST PROCESSING ERROR",
-    "POST COMPLETED",
-
-    "METADATA NOT COMPLETED",
-    "METADATA TASKED",
-    "METADATA PROCESSING",
-    "METADATA PROCESSING ERROR",
-    "METADATA COMPLETED",
-
-    "CLOSING NOT COMPLETED",
-    "CLOSING TASKED",
-    "CLOSING PROCESSING",
-    "CLOSING PROCESSING ERROR",
-    "CLOSING COMPLETED"
-   )
-  )
-}
-
 
 #' Valid values of the task parameters
 #'
@@ -143,11 +98,9 @@ sev_task_table <- function(n){
 
   taskTable <- data.frame(
 
-    # Task identifiers & status
+    # Task identifiers
     taskID          = integer(n),
     taskUID         = character(n),
-    mainStatus      = character(n),
-    fileName        = character(n),
 
     # Analysis parameters
     satCode           = character(n),
@@ -161,23 +114,6 @@ sev_task_table <- function(n){
     preFireType       = character(n), # either single/static or moving/relative to the homologous year -1
     postFireRef       = integer(n), # in months
     minFireSize       = double(n),
-
-    # GEE task code & status
-    geeTaskID       = character(n),
-    geeTaskCode     = character(n), # The Task ID from GEE platform
-    geeTaskStatus   = character(n),
-
-    # Post-processing task code & status
-    postProcTaskID      = character(n),
-    postProcTaskStatus  = character(n),
-
-    # Metadata task code & status
-    metadataTaskID      = character(n),
-    metadataTaskStatus  = character(n),
-
-    # Closing task code & status
-    closingTaskID       = character(n),
-    closingTaskStatus   = character(n),
 
     # CRS information
     crsCode             = character(n),
@@ -305,24 +241,6 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
   # Main task identifiers
   newTaskTable$taskID          <- taskID_start:taskID_end
   newTaskTable$taskUID         <- uuid::UUIDgenerate(n = nr)
-  newTaskTable$mainStatus      <- "NOT COMPLETED"
-
-  # GEE task codes & status
-  newTaskTable$geeTaskID       <- uuid::UUIDgenerate(n = nr)
-  newTaskTable$geeTaskCode     <- NA # The Task ID from GEE platform
-  newTaskTable$geeTaskStatus   <- "GEE NOT COMPLETED"
-
-  # Post-processing tasks code & status
-  newTaskTable$postProcTaskID      <- uuid::UUIDgenerate(n = nr)
-  newTaskTable$postProcTaskStatus  <- "POST NOT COMPLETED"
-
-  # Metadata tasks code & status
-  newTaskTable$metadataTaskID      <- uuid::UUIDgenerate(n = nr)
-  newTaskTable$metadataTaskStatus  <- "METADATA NOT COMPLETED"
-
-  # Closing tasks code & status
-  newTaskTable$closingTaskID       <- uuid::UUIDgenerate(n = nr)
-  newTaskTable$closingTaskStatus   <- "CLOSING NOT COMPLETED"
 
   # CRS information
   newTaskTable$crsCode <- crsInfo$code
@@ -335,64 +253,4 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
     return(rbind(taskTable, newTaskTable))
   }
 
-}
-
-
-#' Read Tasks Table
-#'
-#' This function reads a task table from a specified file path and returns the table as a data frame.
-#' Uses a file lock.
-#'
-#' @param taskTablePath The file path of the task table.
-#' @return A data frame representing the read task table.
-#' @export
-#'
-
-sev_task_read_table <- function(taskTablePath){
-
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if(is.null(lck))
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-
-  tb <- read.csv(taskTablePath)
-
-  filelock::unlock(lck)
-
-  return(tb)
-
-}
-
-
-#' Write Tasks Table
-#'
-#' This function writes a task table to a specified file path.
-#' Uses a file lock over the to ensure concurrence management.
-#'
-#' @param taskTable The task table to be written (data frame).
-#' @param taskTablePath The file path where the task table should be written.
-#' @return TRUE if the writing is successful, FALSE otherwise.
-#' @export
-#'
-
-sev_task_write_table <- function(taskTable, taskTablePath){
-
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if(is.null(lck))
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-
-  # After getting the lock write the file
-  write.csv(taskTable,
-            file      = taskTablePath,
-            row.names = FALSE)
-
-  # Unlock to the file to make it available
-  # to other processes if needed
-  filelock::unlock(lck)
-  return(TRUE)
 }

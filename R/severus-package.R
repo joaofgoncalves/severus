@@ -10,7 +10,7 @@
 #'
 #' @keywords internal
 #' @importFrom magrittr %>%
-#' @importFrom rgee ee ee_image_to_drive ee_utils_pyfunc ee_utils_py_to_r
+#' @importFrom rgee ee ee_image_to_drive ee_image_to_gcs ee_utils_pyfunc
 #'   ee_drive_to_local
 #' @importFrom utils read.csv write.csv
 "_PACKAGE"
