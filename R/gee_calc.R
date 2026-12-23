@@ -394,7 +394,7 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
 
     fireImg = ee$Image$cat(unname(bands)) %>%
       ee$Image$updateMask(delta$mask()) %>%
-      ee$Image$clip(selFeat$geometry())
+      sev_gee_clip(selFeat$geometry())
 
     return(fireImg)
   }
@@ -440,6 +440,20 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
   accumRaster = baList$iterate(ee_utils_pyfunc(accumulate), imgFirst)
 
   return(ee$Image(accumRaster))
+}
+
+
+# Clip to a polygon, with all covered pixels opaque. clip() alone makes the pixels at the
+# limit partly transparent, and mosaic() then mixes the values and dates of two fires
+# that touch each other. The outline is the same as with clip().
+sev_gee_clip <- function(image, geometry){
+
+  covered <- ee$Image$constant(1)$clip(geometry)$mask()$gt(0)
+
+  # The wider rectangle only avoids calculations far from the fire
+  around  <- geometry$bounds(1)$buffer(2000, 1)$bounds(1)
+
+  return(image$updateMask(covered)$clip(around))
 }
 
 

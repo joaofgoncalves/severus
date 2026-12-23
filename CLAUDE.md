@@ -89,6 +89,7 @@ Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid valu
 - QA60 marks most clouds as clear from 2022-01-26 to 2024-02-27, so Cloud Score+ is the default for Sentinel-2.
 - Earth Engine reads coordinate systems as EPSG codes or WKT 1, not WKT 2 or PROJ text: use `sev_crs_gee()`.
 - Exports write 0 in masked pixels even with the `noData` option, so `sev_gee_export()` unmasks with the no-data value first.
+- `clip()` gives pixels at the limit of a polygon a mask between 0 and 1, and `mosaic()` uses the mask as opacity, so fires that touch are mixed. Use `sev_gee_clip()`.
 - More than about 200 fires in one `iterate()` calculation can fail with "Computation is too complex".
 - `test-live.R` is the only test that connects to Google. It runs only with `SEV_LIVE_PROJECT` set, and alone (`filter = "live"`), because the offline Earth Engine stays active in the session.
 

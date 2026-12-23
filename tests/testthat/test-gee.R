@@ -122,3 +122,11 @@ test_that("metadata records the Earth Engine version in use", {
   expect_match(meta$Value[meta$Parameter == "CalculationPlatforms"],
                "Earth Engine API [0-9]+[.][0-9]+")
 })
+
+test_that("pixels at the limit of a fire are opaque before fires are joined", {
+  local_offline_ee()
+  graph <- ee_graph(sev_gee_clip(ee$Image(5), ee$Geometry$Rectangle(list(0, 0, 1, 1))))
+  # The mask comes from the covered pixels, as 0 or 1
+  expect_match(graph, "Image.gt", fixed = TRUE)
+  expect_match(graph, "Image.updateMask", fixed = TRUE)
+})

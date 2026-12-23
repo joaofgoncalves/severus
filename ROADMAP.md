@@ -115,7 +115,17 @@ The design and its reasons are in `dev/job-engine.md`. Two names changed: runnin
 - **Running:** several jobs run at once and are checked together. A failed batch is retried alone, without repeating the others. After a crash, submissions are matched to GEE by name, so nothing is paid for twice.
 - **Storage:** Google Drive or Google Cloud Storage. Large exports that GEE splits into several files are handled.
 - **EECU:** `sev_eecu_usage()` reuses `scripts/gee_eecu_monthly.R`; `sev_eecu_estimate()` predicts cost from sensor, number of fires, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.
-- **Release 0.1.0**: catalogues for any region.
+- **Release 0.1.0**: catalogues for any region. Released together with M5 as 0.2.0.
+
+**Large test (23 December 2026).** GlobFire 2020 in western Iberia: 135 fires, 85,500 ha, three indicators, post-fire months 1 to 3, in 8 batches per satellite. Both jobs took 28 minutes together.
+
+| | Landsat 8 | Sentinel-2 |
+|---|---|---|
+| Cost of the three indicators together (EECU-hours) | 0.74 | 1.62 |
+| Fires with data | 135 of 135 | 135 of 135 |
+
+- Past SeverusPT products cost a median of 13.1 (Landsat 8) and 27.6 (Sentinel-2) for **one** indicator, but with other fires, so this is not a strict comparison.
+- Five fires were calculated again alone. All pixels with their date were the same, except on the line between two fires that touch each other, where values and dates of both were mixed. This was an error of the new joining step, not of the original code. It is corrected and has its own test.
 
 ### M4. Burned area data (done)
 
