@@ -125,6 +125,7 @@ sev_fires_read <- function(x, dateField = "fire_date", idField = NULL, areaField
 #' @param config Settings created with [sev_config()].
 #'
 #' @return Same as [sev_fires_read()], sorted by date. `region` in the settings is used.
+#' Broken polygons of an asset, which cover the whole world, are left out with a warning.
 #'
 #' @examples
 #' \dontrun{
@@ -144,6 +145,7 @@ sev_fires_get <- function(dataset, referenceYear, fireID = NULL, minFireSize = 0
     burntAreaDataset = dataset, referenceYear = referenceYear, postFireRef = 3, minFireSize = minFireSize,
     config = sev_with(config, crs = if(identical(config$crs, "auto")) 4326 else config$crs)), taskID = 1)
 
+  broken <- FALSE
   if(sev_from_file(task, config)){
     out <- sev_task_fires_file(task, config)
     if(!is.null(fireID)) out <- out[out$fire_id %in% as.character(fireID), ]
@@ -172,8 +174,23 @@ sev_fires_get <- function(dataset, referenceYear, fireID = NULL, minFireSize = 0
     })
     out <- sev_fires_read(do.call(rbind, parts), idField = "fire_id", areaField = "area_ha",
                           fireYearStart = config$fireYearStart)
+    broken <- sev_fires_broken(out)
+    if(any(broken)){
+      cli::cli_alert_warning("{sum(broken)} fire{?s} with a broken polygon left out: {utils::head(out$fire_id[broken], 10)}")
+      out <- out[!broken, ]
+    }
   }
-  return(out[order(out$fire_date), ])
+  out <- out[order(out$fire_date), ]
+  if(any(broken)) attr(out, "broken") <- sum(broken)
+  return(out)
+}
+
+
+# Polygons without limits, which Earth Engine sends as the whole world. Jobs also leave
+# them out: see sev_fires_usable()
+sev_fires_broken <- function(fires){
+  width <- vapply(sf::st_geometry(fires), function(g){ b <- sf::st_bbox(g); as.numeric(b[["xmax"]] - b[["xmin"]]) }, 0)
+  is.infinite(fires$area_ha) | (sf::st_is_longlat(fires) & !is.na(width) & width > 359)
 }
 
 

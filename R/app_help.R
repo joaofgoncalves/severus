@@ -27,7 +27,7 @@ SEV_APP_HELP <- c(
   fireFile      = "R is running on another computer, so the file has to be sent there.",
   fireAsset     = "A table with one polygon for each fire. Get the list of your project, or write the path of any other asset that you can read.",
   firePublic    = "Ready to use, but check if their dates and limits are good enough for your region.",
-  dateField     = "The day when each fire started. All time windows are counted from this day, separately for each fire.",
+  dateField     = "The day when each fire started, not when it ended. All time windows are counted from this day, separately for each fire.",
   fireDates     = "The time windows are counted from this day. An approximate date is better than none.",
   dateFormat    = "Accepted: 2024-08-31, 2024/08/31, 31/08/2024, 08/31/2024, 31-08-2024, 31.08.2024, 20240831 (a time after them is ignored) and Earth Engine time numbers. Not accepted: years with 2 digits, names of months. See below if day and month are right.",
   noJanuary     = "Some catalogues write 1 January when the real day is not known, and severity would use the wrong dates. Do not use this if fires in January are normal in your region.",

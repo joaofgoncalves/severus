@@ -131,12 +131,17 @@ sev_app_fields <- function(x){
   none   <- list(fields = character(), date = "", format = "", id = "", area = "", sample = list())
   if(length(fields) == 0) return(none)
 
-  # The date field has a good name, or more dates than the others
+  # The date field has a good name, or more dates than the others. Many datasets also have
+  # the end of the fire: the start is known by its name, or because its dates come first
   guess  <- lapply(x, sev_guess_dates)
   share  <- vapply(guess, function(g) g$share, 0)
+  dates  <- share >= 0.5
   likely <- grepl("date|data|fecha|datum|ignition|start", fields, ignore.case = TRUE)
-  best   <- order(!(likely & share >= 0.5), -share)[1]
-  found  <- share[best] >= 0.5
+  start  <- grepl("start|ignition|^ig_|initial|begin|inici", fields, ignore.case = TRUE)
+  end    <- grepl("^end|end$|_end|final|last|contain|control|exting|_fin$|_fim$|updat|modif|creat", fields, ignore.case = TRUE)
+  when   <- vapply(seq_along(x), function(i) if(dates[i]) sev_app_middle_date(x[[i]], guess[[i]]$format) else NA_real_, 0)
+  best   <- order(!(likely & dates), !(start & dates), end, -round(share, 1), when)[1]
+  found  <- dates[best]
 
   # Areas are only used if the name says that they are in hectares
   id   <- c(grep("^(fire_?)?id$|fire_?id$|event_?id$|^cod|_id$", fields, ignore.case = TRUE, value = TRUE),
@@ -145,8 +150,22 @@ sev_app_fields <- function(x){
   area <- area[vapply(area, function(f) !anyNA(suppressWarnings(as.numeric(stats::na.omit(as.character(x[[f]]))))), logical(1))]
 
   return(list(fields = fields, date = if(found) fields[best] else "", format = if(found) guess[[best]]$format else "",
-              id = c(id, "")[1], area = c(area, "")[1],
+              id = c(id, "")[1], area = c(area, "")[1], dates = fields[dates],
               sample = lapply(x, function(v) utils::head(v[!is.na(v)], 1000))))
+}
+
+
+sev_app_middle_date <- function(values, format){
+  date <- tryCatch(sev_parse_date(values, if(nzchar(format)) format), error = function(e) NULL)
+  as.numeric(stats::median(as.numeric(date), na.rm = TRUE))
+}
+
+
+# A dataset can have the start and the end of each fire, or the day when it was changed
+sev_app_other_dates <- function(field, dates){
+  others <- setdiff(dates, field)
+  if(length(others) == 0) return(NULL)
+  sprintf("%s also %s dates. Choose the field with the day when each fire started.", paste(others, collapse = ", "), if(length(others) == 1) "has" else "have")
 }
 
 

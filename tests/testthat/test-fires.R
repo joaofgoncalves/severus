@@ -199,6 +199,12 @@ test_that("fires can be looked at by year and identifier", {
   expect_equal(sev_fires_get("Survey", 2019, config = config)$fire_id, c("x", "y", "z"))
   expect_equal(sev_fires_get("Survey", 2019, fireID = "y", config = config)$fire_date, as.Date("2019-08-20"))
   expect_equal(nrow(sev_fires_get("Survey", 2018, config = config)), 0)
+
+  # Broken polygons of an asset come as the whole world
+  box <- function(x1, y1, x2, y2) sf::st_polygon(list(rbind(c(x1, y1), c(x2, y1), c(x2, y2), c(x1, y2), c(x1, y1))))
+  f   <- sf::st_sf(area_ha = c(20, Inf, 30), geometry = sf::st_sfc(box(1, 1, 2, 2), box(-180, -90, 180, 90), box(-180, -90, 180, 90), crs = 4326))
+  expect_equal(sev_fires_broken(f), c(FALSE, TRUE, TRUE))
+  expect_equal(sev_fires_broken(f[0, ]), logical(0))
 })
 
 test_that("public datasets are ready to use", {

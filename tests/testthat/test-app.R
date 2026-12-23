@@ -391,6 +391,16 @@ test_that("fields are recognised, with other date formats", {
   expect_equal(f[c("date", "format", "id")], list(date = "IDate", format = "time", id = "Id"))
   expect_equal(sev_app_fields(list(when = c("20190803", "20190804")))$format, "yyyyMMdd")
   expect_equal(sev_app_fields(list(name = "a", all_missing = NA))$date, "")
+
+  # The start of the fire and not its end, by the name or because it comes first
+  f <- sev_app_fields(list(FDate = c(1.21e12, 1.31e12), IDate = c(1.2e12, 1.3e12), Id = 1:2))
+  expect_equal(f[c("date", "dates")], list(date = "IDate", dates = c("FDate", "IDate")))
+  expect_equal(sev_app_fields(list(date_end = "2019-08-04", fire_date = "2019-08-01"))$date, "fire_date")
+  expect_equal(sev_app_fields(list(updated = "2019-01-01", date_modified = "2019-01-01", start_date = "2019-08-01"))$date, "start_date")
+  expect_equal(sev_app_fields(list(data_fim = "04/08/2019", data_inicio = "31/07/2019"))$date, "data_inicio")
+  expect_equal(sev_app_fields(list(calendar_date = "2019-08-01", end_date = "2019-08-04"))$date, "calendar_date")
+  expect_match(sev_app_other_dates("IDate", f$dates), "^FDate also has dates")
+  expect_null(sev_app_other_dates("IDate", "IDate"))
   expect_equal(sev_app_fields(list())$date, "")
 
   expect_match(sev_app_date_note(c("03/04/2019", "05/06/2019"), "dd/MM/yyyy")$text, "3 April 2019")
@@ -659,6 +669,8 @@ test_that("only whole months up to 120 are accepted", {
     session$setInputs(postFireRef = c("3", "120"))
     session$elapse(500)
     expect_equal(planned()$postFireRef, c(3, 120))
+    expect_equal(sev_app_plan_rows(planned(), today = as.Date("2024-01-01"))$Ready, c("Yes", "Waits"))
+    expect_equal(sev_app_plan_rows(planned(), provisional = TRUE, today = as.Date("2024-01-01"))$Ready, c("Yes", "Yes"))
   })
 })
 

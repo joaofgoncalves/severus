@@ -811,7 +811,8 @@ sev_ee_count <- function(task, config){
     fires <- sev_task_fires_file(task, config)
     return(list(n = nrow(fires), areaHa = sum(fires$area_ha)))
   }
-  fires <- sev_task_fires(task, config)
+  # Broken polygons have no limits and an infinite area. Jobs leave them out too
+  fires <- sev_task_fires(task, config)$filter(ee$Filter$lt("area_ha", 1e9))
   list(n = fires$size()$getInfo(), areaHa = fires$aggregate_sum("area_ha")$getInfo())
 }
 

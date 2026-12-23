@@ -28,6 +28,7 @@ sev_fires_get(
 }
 \value{
 Same as \code{\link[=sev_fires_read]{sev_fires_read()}}, sorted by date. \code{region} in the settings is used.
+Broken polygons of an asset, which cover the whole world, are left out with a warning.
 }
 \description{
 Brings the polygons of one fire year to R, from any dataset in the settings: an Earth

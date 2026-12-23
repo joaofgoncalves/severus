@@ -691,7 +691,8 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
         x     <- sev_app_date_note(f$sample[[field]], sev_app_format(input$dateFormat), asset)
         # Numbers of an asset cannot be compared with a day
         ask   <- !is.null(x$january) && !(asset && is.numeric(f$sample[[field]]))
-        return(shiny::tagList(note(x), if(ask) shiny::checkboxInput("noJanuary", sev_app_label("Leave out fires of 1 January", "noJanuary"), FALSE)))
+        other <- sev_app_other_dates(field, f$dates)
+        return(shiny::tagList(note(x), if(!is.null(other)) note(list(ok = NA, text = other)), if(ask) shiny::checkboxInput("noJanuary", sev_app_label("Leave out fires of 1 January", "noJanuary"), FALSE)))
       }
       if(!identical(input$fireSource, "file")) return(NULL)
       x <- undated()
@@ -781,6 +782,8 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       f <- attempt({
         if(is.null(now$config$datasets[[name]]$file)) online()
         all <- lapply(as.integer(year), sev_fires_get, dataset = name, minFireSize = size, config = now$config)
+        broken <- sum(vapply(all, function(x) as.numeric(attr(x, "broken") %||% 0), 0))
+        if(broken > 0) tell(sev_app_count(broken, "fire"), " with a broken polygon left out. Jobs leave them out too.")
         all <- all[vapply(all, nrow, 1L) > 0]
         if(length(all) == 0) sev_no_fires() else do.call(rbind, all)
       }, "Getting the fires...")
@@ -899,7 +902,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     output$plan <- DT::renderDT({
       p <- planned()
       shiny::req(is.data.frame(p))
-      sev_app_table(sev_app_plan_rows(p), selection = "none")
+      sev_app_table(sev_app_plan_rows(p, isTRUE(input$provisional)), selection = "none")
     })
 
     output$windows <- shiny::renderUI({
@@ -1481,10 +1484,11 @@ sev_app_tasks <- function(input, config){
 }
 
 
-sev_app_plan_rows <- function(p){
+sev_app_plan_rows <- function(p, provisional = FALSE, today = sev_today()){
+  wait <- !provisional & p$ok & p$completeOn > as.character(today)
   data.frame(Satellite = p$satCode, Index = p$baseIndex, Indicators = gsub(",", ", ", p$indicators), Year = p$referenceYear,
              Window = sprintf("Months %d to %d", p$postFireRef - p$preFireRef + 1, p$postFireRef),
-             Ready = ifelse(p$ok, "Yes", "No"), `Complete on` = p$completeOn, Fires = p$nFires %||% NA,
+             Ready = ifelse(!p$ok, "No", ifelse(wait %in% TRUE, "Waits", "Yes")), `Complete on` = p$completeOn, Fires = p$nFires %||% NA,
              `EECU-hours` = signif(as.numeric(p$eecuEstimate %||% NA), 2), Notes = p$message, check.names = FALSE)
 }
 

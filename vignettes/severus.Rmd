@@ -20,7 +20,7 @@ This guide goes from a file with fires to a burn severity raster. The first part
 
 ## 1. Read and check the fires
 
-Any format that GDAL reads can be used, in any coordinate system. Say which field has the date, and how it is written:
+Any format that GDAL reads can be used, in any coordinate system. Say which field has the date when each fire started (not when it ended), and how it is written:
 
 ```{r}
 library(severus)

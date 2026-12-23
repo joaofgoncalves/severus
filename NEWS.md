@@ -23,6 +23,10 @@
 * Time windows up to 10 years after the fire in `sev_app()`, with their real dates. The plan
   says how many jobs must wait for their windows to end.
 * All formats of ignition dates are listed in `vignette("severus")` and `?sev_dataset`.
+* When a dataset has the start and the end of each fire, `sev_app()` suggests the start, and says
+  which other fields have dates.
+* `sev_fires_get()`, the map and the count of fires leave out broken polygons that cover the
+  whole world, as jobs already did. Three in GlobFire 2020 hid the map and gave an infinite area.
 * `sev_app()` warns when many fires are on 1 January, which can mean that the day is not known,
   and can leave them out.
 * Corrected: dates such as `2024/08/31`, and dates with a time in other formats, were shown as
