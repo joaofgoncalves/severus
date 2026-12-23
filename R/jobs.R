@@ -119,11 +119,13 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
 
         job  <- as.list(jobs[i, ])
         text <- as.character(sev_job_config_text(config, job$burntAreaDataset, job$baseIndex))
+        # Jobs of version 0.3.0 did not keep the automatic projection
+        old  <- as.character(sev_job_config_text(config, job$burntAreaDataset, job$baseIndex, resolved = FALSE))
 
         same <- sev_db_get(con, paste(
-          "SELECT jobID FROM jobs WHERE status != 'cancelled' AND config = ? AND indicators = ? AND",
+          "SELECT jobID FROM jobs WHERE status != 'cancelled' AND config IN (?, ?) AND indicators = ? AND",
           paste("coalesce(", SEV_JOB_FIELDS, ", '') = coalesce(?, '')", collapse = " AND ")),
-          text, job$indicators, job$satCode, job$procLevel, job$modisProduct, job$baseIndex,
+          text, old, job$indicators, job$satCode, job$procLevel, job$modisProduct, job$baseIndex,
           job$burntAreaDataset, job$referenceYear, job$preFireRef, job$preFireType,
           job$postFireRef, job$minFireSize, job$crsCode, job$crsName)
 
@@ -309,6 +311,7 @@ sev_job_fires <- function(jobID = NULL, config = sev_config_get()){
 
 sev_job_products <- function(jobID = NULL, config = sev_config_get()){
   out <- sev_job_rows("products", "productID", jobID, config)
+  out <- out[!is.na(out$created), ]   # the others are being written
   out$provisional <- out$provisional == 1
   out$exists      <- file.exists(out$path)
   return(out)

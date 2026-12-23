@@ -78,6 +78,10 @@ sev_db_create <- function(con){
 sev_now <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC")
 
 
+# Images have dates in UTC, so this is the day that decides if a time window has ended
+sev_today <- function() as.Date(format(Sys.time(), "%Y-%m-%d", tz = "UTC"))
+
+
 sev_db_get <- function(con, sql, ...){
   params <- unname(list(...))
   if(length(params) == 0) DBI::dbGetQuery(con, sql) else DBI::dbGetQuery(con, sql, params = params)
@@ -147,12 +151,12 @@ SEV_JOB_CONFIG <- c("projectCode", "productVersion", "productVersionFull", "crs"
                     "fireLoop", "batchFires", "batchWidth", "extraLayers")
 
 
-sev_job_config_text <- function(config, dataset, baseIndex){
+sev_job_config_text <- function(config, dataset, baseIndex, resolved = TRUE){
   out <- config[SEV_JOB_CONFIG]
   out$region  <- if(!is.null(config$region)) as.list(config$region)
   out$dataset <- unclass(sev_dataset_get(dataset, config))
   # An automatic projection depends on all datasets, and the job only keeps its own
-  if(identical(config$crs, "auto")){
+  if(resolved && identical(config$crs, "auto")){
     out$crsResolved <- sev_crs_resolve(config)
   }
   if(!is.null(config$indices[[baseIndex]])){

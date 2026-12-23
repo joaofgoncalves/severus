@@ -731,7 +731,7 @@ sev_app_upload <- function(file, config){
     file.copy(file$datapath, path, overwrite = TRUE)
   }
 
-  x      <- sf::st_read(path, quiet = TRUE)
+  x      <- sev_read_shapes(path)
   fields <- setdiff(names(x), attr(x, "sf_column"))
 
   # The most likely date field: the one with most dates, and then the one with a good name

@@ -323,8 +323,8 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
                                                         config    = config))
 
   # Whole numbers. Indices without limits, such as BAI, can pass the largest one, and the
-  # smallest means no data
-  scale_int = function(img) img$multiply(10000)$clamp(-2147483647, 2147483647)$toInt()
+  # smallest means no data. The limits are a bit lower because decimal numbers are rounded.
+  scale_int = function(img) img$multiply(10000)$clamp(-2147480000, 2147480000)$toInt()
 
   # Image without data: keeps the calculation valid when a fire has no images
   emptyImg = ee$Image$constant(0)$toFloat()$rename("INDEX")$updateMask(0)
@@ -388,10 +388,13 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
     }
 
     # MODIS and VIIRS images join several days and have the date of the first one. In the
-    # pre-fire window, their last day must be before the fire
+    # pre-fire window, their last day must be before the fire: the window moves back and
+    # keeps its length
     if(compositeDays > 1){
       lastStart       = fd$advance(-(compositeDays - 1), 'day')
-      prefireDate_end = ee$Date(ee$Number(prefireDate_end$millis())$min(lastStart$millis()))
+      moveBack        = prefireDate_end$difference(lastStart, 'day')$max(0)$multiply(-1)
+      prefireDate_sta = prefireDate_sta$advance(moveBack, 'day')
+      prefireDate_end = prefireDate_end$advance(moveBack, 'day')
     }
 
     # Pre- and post-fire reference images

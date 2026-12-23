@@ -59,7 +59,8 @@ the first by name.
 A batch that failed is a new export, with another name (`_T2`) and number. A job that starts
 again from the list of fires gets a new `jobUID`, so it can never find the exports of before.
 When a job is cancelled, the state of its exports is read, and those that had already ended are
-kept.
+kept. If the state is not known, or the export is still running, a retry asks Earth Engine again
+(`STOPPING`) and sends the batch only if the export was really cancelled.
 
 ## One pass
 

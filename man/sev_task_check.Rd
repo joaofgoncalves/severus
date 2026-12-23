@@ -8,7 +8,7 @@ sev_task_check(
   task,
   config = sev_config_get(),
   fireDates = NULL,
-  today = Sys.Date()
+  today = sev_today()
 )
 }
 \arguments{

@@ -209,4 +209,15 @@ test_that("composites of the pre-fire window end before the fire", {
   expect_equal(a$pre[2], as.Date("2019-08-20"))
   b <- sev_window_dates(first(satCode = "MOD", modisProduct = "MOD13Q1", postFireRef = 3), "2019-08-20")
   expect_equal(b$pre[2], sev_window_dates(first(postFireRef = 3), "2019-08-20")$pre[2])
+  # The window keeps its length, so it always has an image
+  d <- sev_window_dates(first(satCode = "MOD", modisProduct = "MOD13Q1", preFireType = "fixed", preFireRef = 1), "2019-08-20")
+  expect_equal(as.numeric(diff(d$pre)), 30)
+})
+
+test_that("the MODIS product does not change the tasks of other satellites", {
+  tasks <- test_tasks(test_config(), satCode = c("S2MSI", "MOD"), modisProduct = c("MOD09A1", "MOD13Q1"),
+                      severityIndicator = "RBR")
+  expect_equal(tasks$satCode, c("S2MSI", "MOD", "MOD"))
+  expect_equal(tasks$modisProduct, c(NA, "MOD09A1", "MOD13Q1"))
+  expect_equal(sev_composite_days("S2MSI", "MOD13Q1"), 1)
 })

@@ -167,8 +167,8 @@ sev_window_years <- function(task) max(ceiling(sev_post_window_days(task) / 365)
 
 # Days that each image joins. Composites have the date of their first day.
 sev_composite_days <- function(satCode, modisProduct){
-  if(modisProduct %in% c("MOD09A1", "MYD09A1")) return(8)
-  if(modisProduct %in% c("MOD13Q1", "MYD13Q1") || satCode %in% c("VIIRS", "VNP13A1", "VJ213A1")) return(16)
+  if(satCode %in% c("VIIRS", "VNP13A1", "VJ213A1")) return(16)
+  if(satCode %in% c("MOD", "MYD")) return(if(modisProduct %in% c("MOD13Q1", "MYD13Q1")) 16 else 8)
   return(1)
 }
 
@@ -191,8 +191,9 @@ sev_window_dates <- function(task, fireDate){
     pre[leap] <- pre[leap] - 1
   }
 
-  # Composites must end before the fire
-  pre[2] <- min(pre[2], fireDate - (sev_composite_days(sev_sat_code(task), sev_modis_product(task)) - 1))
+  # Composites must end before the fire. The window moves back and keeps its length.
+  lastStart <- fireDate - (sev_composite_days(sev_sat_code(task), sev_modis_product(task)) - 1)
+  pre       <- pre - max(0, as.numeric(pre[2] - lastStart))
 
   return(list(pre = pre, post = post))
 }
@@ -241,7 +242,7 @@ sev_year_limits <- function(year, startMonth = 1){
 #'
 
 sev_task_check <- function(task, config = sev_config_get(), fireDates = NULL,
-                           today = Sys.Date()){
+                           today = sev_today()){
 
   problems <- warnings <- character()
 
@@ -319,7 +320,7 @@ SEV_WINDOW_TEXT <- paste("The post-fire window would start before the fire. The 
 # not masked. The masks of VIIRS and of the MODIS vegetation products always remove it.
 sev_snow_note <- function(latitude, satCode, modisProduct, config){
 
-  always <- satCode %in% c("VIIRS", "VNP13A1", "VJ213A1") || modisProduct %in% c("MOD13Q1", "MYD13Q1")
+  always <- sev_composite_days(satCode, modisProduct) == 16
   far    <- max(abs(latitude)) > SEV_SNOW_LATITUDE
 
   if(config$maskSnow || always || !far) return(NULL)
