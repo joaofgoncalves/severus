@@ -1,20 +1,20 @@
 Package: severus
 Type: Package
 Title: Burn Severity Mapping with Google Earth Engine
-Version: 0.3.0
+Version: 1.0.0
 Authors@R: c(
     person("Joao", "Goncalves", role = c("aut", "cre"),
-           email = "joao.goncalves@cibio.up.pt"),
-    person("Duarte", "Velho", role = "ctb"),
-    person("Bruno", "Marcos", role = "ctb"),
-    person("Ana Paula", "Portela", role = "ctb"))
+           email = "joao.goncalves@cibio.up.pt",
+           comment = "Also wrote all the code of SeverusPT, the earlier version"))
 Description: Calculates burn severity rasters from satellite time series in
     'Google Earth Engine', for any set of dated burned area polygons. Each fire
     is compared with the same period of a year before it, using median
-    composites of 'Sentinel-2', 'Landsat' or 'MODIS' images. Several spectral
+    composites of 'Sentinel-2', 'Landsat', 'MODIS' or 'VIIRS' images. Several spectral
     indices and severity indicators are available, including the Relativized
     Burn Ratio of Parks et al. (2014) <doi:10.3390/rs6031827>.
 License: GPL (>= 2)
+URL: https://github.com/joaofgoncalves/severus
+BugReports: https://github.com/joaofgoncalves/severus/issues
 Encoding: UTF-8
 Depends:
     R (>= 4.1)
@@ -40,8 +40,10 @@ Suggests:
     googledrive,
     httr2,
     leaflet,
+    rmarkdown,
     shiny,
     testthat (>= 3.0.0)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

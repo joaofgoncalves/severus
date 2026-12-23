@@ -31,7 +31,8 @@ sev_dataset(
 
 \item{yearField}{Field with the year of each fire, if there is one. Otherwise the
 year is taken from the ignition date. If your fire year does not start in January,
-this field must hold the fire year: see \code{\link[=sev_fire_year]{sev_fire_year()}}.}
+this field must hold the fire year: see \code{\link[=sev_fire_year]{sev_fire_year()}}. Only for assets: with a file,
+the year always comes from the ignition date.}
 
 \item{areaField}{Field with the burned area in hectares, if there is one. Otherwise
 the area is calculated from the polygons.}
@@ -40,11 +41,13 @@ the area is calculated from the polygons.}
 
 \item{dateFormat}{How dates are written. \code{NULL}: text that starts with \code{YYYY-MM-DD}.
 \code{"time"}: Earth Engine time numbers. Otherwise a pattern, for example
-\code{"dd/MM/yyyy"}.}
+\code{"dd/MM/yyyy"}. See \emph{Ignition dates} below.}
 
-\item{excludeDates}{Dates to leave out because the dataset uses them as
-placeholders for unknown dates. Must match the field text exactly; \code{{year}} is
-replaced by the reference year. For example \code{"{year}-01-01 00:00:00"}.}
+\item{excludeDates}{Dates to leave out, because the dataset uses them when the day is not
+known. Write them as year-month-day, whatever the format of the dataset is, or as they are
+in the field. \code{{year}} is replaced by the reference year. For example \code{"{year}-01-01"}. In
+an asset, a date with a time, such as \code{"{year}-01-01 00:00:00"}, only leaves out the fires with
+exactly that text, so fires with a real time on that day are kept.}
 
 \item{url}{Web page of the dataset, written to the product metadata.}
 
@@ -53,8 +56,8 @@ path can be relative to the project folder.}
 
 \item{layer}{Layer of the file, if it has several.}
 
-\item{dateQuality}{For files, field with the quality of the dates, or one value for all
-fires, such as \code{"approximate"}.}
+\item{dateQuality}{Field with the quality of the dates, or one value for all fires, such as
+\code{"approximate"}. \code{\link[=sev_fires_check]{sev_fires_check()}} reports the dates that are not \code{"exact"}.}
 }
 \value{
 A list of class \code{sev_dataset}.
@@ -63,6 +66,23 @@ A list of class \code{sev_dataset}.
 Tells the package where a burned area dataset is and what its fields are called,
 so any set of dated polygons can be used.
 }
+\section{Ignition dates}{
+\tabular{lll}{
+   Accepted \tab Example \tab \code{dateFormat} \cr
+   Field of type date, or date and time (files) \tab  \tab \code{NULL} \cr
+   Text, year first \tab \code{2024-08-31}, \verb{2024-08-31 14:30} \tab \code{NULL} \cr
+   Text, year first, with slashes \tab \code{2024/08/31} \tab \code{"yyyy/MM/dd"} \cr
+   Text, day first \tab \code{31/08/2024}, \code{31-08-2024}, \verb{31.08.2024} \tab \code{"dd/MM/yyyy"}, \code{"dd-MM-yyyy"}, \code{"dd.MM.yyyy"} \cr
+   Text, month first \tab \code{08/31/2024} \tab \code{"MM/dd/yyyy"} \cr
+   Text or number, without separators \tab \code{20240831} \tab \code{"yyyyMMdd"} \cr
+   Earth Engine time, in milliseconds (assets) \tab \code{1725062400000} \tab \code{"time"} \cr
+}
+
+
+A time after the date is ignored. Years with two digits, names of months, and a year or a
+month alone are not accepted.
+}
+
 \examples{
 sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
             dateField = "ignition")

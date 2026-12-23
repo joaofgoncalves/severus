@@ -10,7 +10,8 @@ sev_job_edit(jobID, ..., config = sev_config_get())
 sev_job_remove(jobID, config = sev_config_get())
 }
 \arguments{
-\item{jobID}{Job number, from \code{\link[=sev_job_list]{sev_job_list()}}. \code{sev_job_remove()} accepts several.}
+\item{jobID}{Job number, from \code{\link[=sev_job_list]{sev_job_list()}}. \code{sev_job_remove()} accepts several,
+for example \code{sev_job_list("done")$jobID} for all finished jobs.}
 
 \item{...}{New values, for example \code{postFireRef = 6}. Any parameter of
 \code{\link[=sev_task_generate]{sev_task_generate()}} can be changed, and also \code{provisional} and \code{note}.}
@@ -22,5 +23,18 @@ The job numbers, invisibly.
 }
 \description{
 \code{sev_job_edit()} changes the parameters of a job that has not started.
-\code{sev_job_remove()} deletes jobs from the database. Product files are kept.
+\code{sev_job_remove()} deletes jobs from the database, with their messages, list of fires and
+cost. Product files are kept.
+}
+\examples{
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+                     projectDir = tempfile("severus"))
+tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+                           severityIndicator = c("DELTA", "RBR"),
+                           burntAreaDataset = "MyFires", referenceYear = 2020,
+                           postFireRef = c(3, 6), config = config)
+sev_job_add(tasks, config = config)
+sev_job_edit(1, minFireSize = 50, note = "Only large fires", config = config)
+sev_job_remove(2, config = config)
+
 }

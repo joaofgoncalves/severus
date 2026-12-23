@@ -22,14 +22,25 @@
 #' @param dateFormat How dates are written. `NULL`: text that starts with year, month and
 #' day, as in `2024-08-15`. `"time"`: Earth Engine time numbers. Otherwise a pattern,
 #' for example `"dd/MM/yyyy"`.
-#' @param excludeDates Dates that mean "unknown" in the dataset, as they are written
-#' there. `{year}` is replaced by the year, for example `"{year}-01-01"`.
+#' @param excludeDates Dates that mean "unknown" in the dataset: see [sev_dataset()].
+#' `{year}` is replaced by the year, for example `"{year}-01-01"`.
 #' @param fireYearStart First month of the fire year, when `yearField` is `NULL`.
+#' @param dateQuality Field with the quality of the dates, or one value for all fires. If
+#' `NULL`, it is not in the result.
 #' @param region Keep only fires that touch this area: `c(xmin, ymin, xmax, ymax)` in
 #' degrees. If `NULL`, all fires are used.
 #'
 #' @return An `ee.FeatureCollection` with the fields `fire_id`, `fire_date`
-#' (year-month-day, as text) and `area_ha`.
+#' (year-month-day, as text) and `area_ha`, and `date_quality` when `dateQuality` is given.
+#'
+#' @examples
+#' \dontrun{
+#' # Needs a connection: sev_connect()
+#' fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023,
+#'                           minFireSizeHa = 10, dateField = "ignition",
+#'                           dateFormat = "dd/MM/yyyy", excludeDates = "{year}-01-01")
+#' fires$size()$getInfo()
+#' }
 #'
 #' @export
 #'
@@ -37,7 +48,7 @@
 sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
                              dateField = "fire_date", yearField = NULL, areaField = NULL,
                              idField = NULL, dateFormat = NULL, excludeDates = NULL,
-                             fireYearStart = 1, region = NULL) {
+                             fireYearStart = 1, region = NULL, dateQuality = NULL) {
 
   baData <- ee$FeatureCollection(baGEEasset)
   dates  <- sev_year_limits(referenceYear, fireYearStart)
@@ -73,8 +84,8 @@ sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
   }
 
   # Remove fires without date, and dates that the dataset uses for unknown dates
-  noDates <- c(if(!timeNumber) "", gsub("{year}", referenceYear, excludeDates, fixed = TRUE))
-  for(rmDate in noDates){
+  noDates <- sev_exclude_dates(excludeDates, referenceYear, fireYearStart)
+  for(rmDate in if(!timeNumber) c("", noDates)){
     baData <- baData %>%
       ee$FeatureCollection$filter(ee$Filter$neq(dateField, rmDate))
   }
@@ -87,18 +98,16 @@ sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
 
     f    <- ee$Feature(f)
     date <- f$get(dateField)
-    text <- if(is.null(dateFormat)){
-      ee$String(date)$trim()$slice(0, 10)
-    }else if(timeNumber){
-      ee$Date(date)$format("YYYY-MM-dd")
-    }else{
-      ee$Date$parse(dateFormat, ee$String(date)$trim())$format("YYYY-MM-dd")
-    }
+    text <- sev_gee_date(date, dateFormat)
     area <- if(is.null(areaField)) f$geometry()$area(10)$divide(10000) else f$get(areaField)
     id   <- f$get(if(is.null(idField)) "system:index" else idField)
 
-    f$set(list(fire_id = id, fire_date = text, area_ha = area))$
-      select(list("fire_id", "fire_date", "area_ha"))
+    f <- f$set(list(fire_id = id, fire_date = text, area_ha = area))
+    if(is.null(dateQuality)) return(f$select(list("fire_id", "fire_date", "area_ha")))
+
+    isField <- f$propertyNames()$contains(dateQuality)
+    f$set("date_quality", ee$Algorithms$If(isField, f$get(dateQuality), dateQuality))$
+      select(list("fire_id", "fire_date", "area_ha", "date_quality"))
   }))
 
   if(is.null(yearField)){
@@ -109,6 +118,12 @@ sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
   if(is.null(areaField)){
     baData <- baData %>%
       ee$FeatureCollection$filter(ee$Filter$gte("area_ha", minFireSizeHa))
+  }
+  # Days without a time are left out whatever the format of the field is
+  days <- sev_exclude_days(if(timeNumber) noDates else noDates[nchar(noDates) <= 10], dateFormat)
+  for(rmDate in as.character(days[!is.na(days)])){
+    baData <- baData %>%
+      ee$FeatureCollection$filter(ee$Filter$neq("fire_date", rmDate))
   }
 
   return(baData)
@@ -123,7 +138,8 @@ sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
 #' @param satCode Character. Satellite code specifying the satellite mission. Supported
 #' values are "S2MSI" (Sentinel-2), "MOD" (MODIS), "MYD" (Aqua/MODIS), "MCD"
 #' (Combined Aqua/Terra MODIS), "L5TM" (Landsat-5/TM), "L7ETM" (Landsat-7/ETM),
-#' "L8OLI" (Landsat-8/OLI) and "L9OLI" (Landsat-9/OLI).
+#' "L8OLI" (Landsat-8/OLI), "L9OLI" (Landsat-9/OLI), "HLSL30" and "HLSS30" (Harmonized
+#' Landsat Sentinel-2), "VNP13A1" (S-NPP/VIIRS) and "VJ213A1" (NOAA-21/VIIRS).
 #' @param procLevel Character. Processing level of the satellite imagery. Supported
 #' values depend on the satellite mission. For Sentinel-2, supported values are "L2A"
 #' and "L1C". For Landsat missions, supported values are "L2A" and "L1C". Default is "L2A".
@@ -459,6 +475,18 @@ sev_gee_collection <- function(satCode = "S2MSI",
     } else {
       stop("Landsat-9: Processing level value in procLevel is not supported")
     }
+  }
+
+  ## ----------------------------------------------------------------------- ##
+  ## Other missions, described in sev_sensor_data() ----
+  ## ----------------------------------------------------------------------- ##
+
+  else if (!is.null(sev_sensor_data(satCode))) {
+
+    sensor = sev_sensor_data(satCode)
+    imCol  = ee$ImageCollection(sensor$collection) %>%
+      ee$ImageCollection$select(unname(sensor$bands), names(sensor$bands))
+    return(imCol)
   }
   else{
     stop("Satellite code not available or malformed!")

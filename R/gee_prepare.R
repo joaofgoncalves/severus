@@ -10,6 +10,7 @@
 #' creates a mask to remove those pixels from the image.
 #'
 #' @param img An Earth Engine image object representing Sentinel-2 imagery.
+#' @param snow Also mask snow? Needs the scene classification of level 2 images.
 #'
 #' @return An Earth Engine image object with clouds and cirrus masked.
 #'
@@ -27,7 +28,7 @@
 #'
 
 # Works with L1 and L2!!
-sev_mask_clouds_s2 <- function(img){
+sev_mask_clouds_s2 <- function(img, snow = FALSE){
 
   # Select quality layer
   qa <- img$select("QA60")
@@ -38,6 +39,10 @@ sev_mask_clouds_s2 <- function(img){
 
   # Both flags should be set to zero, indicating clear conditions.
   mask <- ((qa$bitwiseAnd(cloudBitMask))$eq(0))$And(qa$bitwiseAnd(cirrusBitMask)$eq(0))
+
+  if(snow){
+    mask <- mask$And(img$select("SCL")$neq(11)) # 11 = snow or ice
+  }
 
   return(ee$Image(img$updateMask(mask)))
 }
@@ -515,3 +520,52 @@ sev_scale_mod <- function(img){
 }
 
 
+## ----------------------------------------------------------------------------------- ##
+## HLS AND VIIRS ----
+## ----------------------------------------------------------------------------------- ##
+
+
+#' Masks clouds in Harmonized Landsat Sentinel-2 (HLS) images
+#'
+#' Removes clouds and cloud shadows with the `Fmask` band, which is the same for the Landsat
+#' (L30) and Sentinel-2 (S30) parts of HLS.
+#'
+#' @param img An Earth Engine image from [sev_gee_collection()], with the `QA` band.
+#' @param dilated Also remove pixels next to clouds and shadows?
+#' @param snow Also remove snow and ice?
+#'
+#' @return The image with clouds masked.
+#'
+#' @export
+#'
+
+sev_mask_clouds_hls <- function(img, dilated=TRUE, snow=FALSE){
+
+  # Bits: 1 cloud, 2 next to cloud or shadow, 3 cloud shadow, 4 snow or ice
+  bits <- c(1L, if(dilated) 2L, 3L, if(snow) 4L)
+
+  return(img$updateMask(img$select("QA")$toInt()$bitwiseAnd(sum(bitwShiftL(1L, bits)))$eq(0)))
+}
+
+
+#' Masks clouds in VIIRS vegetation products
+#'
+#' Keeps the pixels that the band `pixel_reliability` rates from 0 (excellent) to 3
+#' (marginal). Clouds, cloud shadows and snow are removed.
+#'
+#' @param img An Earth Engine image from [sev_gee_collection()], with the `QA` band.
+#' @param dilated,snow Not used: these products always mask snow, and do not identify the
+#' pixels next to clouds.
+#'
+#' @return The image with clouds masked.
+#'
+#' @details
+#' Compared with Landsat 8 in four regions, pixels rated 0 to 3 were equally good, and
+#' those rated as shadow, snow or cloud were worse.
+#'
+#' @export
+#'
+
+sev_mask_clouds_viirs <- function(img, dilated=TRUE, snow=FALSE){
+  return(img$updateMask(img$select("QA")$lte(3)))
+}

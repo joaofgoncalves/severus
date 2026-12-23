@@ -12,8 +12,17 @@
 #' @param fires An `ee.FeatureCollection`, from [sev_fires_filter()].
 #' @param crs Coordinate system of the limits: EPSG code or WKT.
 #'
-#' @return A data frame with one row per fire: `id`, `fireDate`, `areaHa`, `xmin`,
-#' `ymin`, `xmax` and `ymax`.
+#' @return A data frame with one row per fire: `id` (the number that Earth Engine uses),
+#' `fireDate`, `areaHa`, `xmin`, `ymin`, `xmax`, `ymax`, and `fireID`, the identifier in the
+#' dataset.
+#'
+#' @examples
+#' \dontrun{
+#' # Needs a connection: sev_connect()
+#' fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+#' table <- sev_fires_table(fires, crs = 32755)
+#' table$batch <- sev_fires_batch(table)
+#' }
 #'
 #' @export
 #'
@@ -30,10 +39,11 @@ sev_fires_table <- function(fires, crs){
     ur   <- ee$List(ring$get(2))
     ee$Feature(NULL, list(
       id = f$get("system:index"), date = f$get("fire_date"), area = f$get("area_ha"),
-      xmin = ll$get(0), ymin = ll$get(1), xmax = ur$get(0), ymax = ur$get(1)))
+      xmin = ll$get(0), ymin = ll$get(1), xmax = ur$get(0), ymax = ur$get(1),
+      fireID = ee$String(ee$List(list(f$get("fire_id"), f$get("system:index")))$reduce(ee$Reducer$firstNonNull()))))
   }))
 
-  cols <- c("id", "date", "area", "xmin", "ymin", "xmax", "ymax")
+  cols <- c("id", "date", "area", "xmin", "ymin", "xmax", "ymax", "fireID")
 
   # Earth Engine returns at most 5000 features at a time
   n    <- fires$size()$getInfo()
@@ -51,13 +61,29 @@ sev_fires_table <- function(fires, crs){
 }
 
 
+# Dates of an asset are used as they are written, so another format must be described
+sev_check_date_text <- function(x){
+
+  x   <- x[!is.na(x) & x != ""]
+  bad <- x[!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x)]
+  if(length(bad) == 0) return(invisible(TRUE))
+
+  format <- sev_guess_dates(bad)$format
+  stop("Ignition dates are not written as YYYY-MM-DD, for example \"", bad[1], "\". Set dateFormat in sev_dataset()",
+       if(nzchar(format)) paste0(", here \"", format, "\""), ".", call. = FALSE)
+}
+
+
 sev_fires_frame <- function(x){
-  num <- function(v) as.numeric(unlist(v))
+  num  <- function(v) as.numeric(unlist(v))
+  date <- substr(as.character(unlist(x[[2]])), 1, 10)
+  sev_check_date_text(date)
   data.frame(id       = as.character(unlist(x[[1]])),
-             fireDate = as.Date(substr(as.character(unlist(x[[2]])), 1, 10)),
+             fireDate = as.Date(date),
              areaHa   = num(x[[3]]),
              xmin = num(x[[4]]), ymin = num(x[[5]]),
-             xmax = num(x[[6]]), ymax = num(x[[7]]))
+             xmax = num(x[[6]]), ymax = num(x[[7]]),
+             fireID = as.character(unlist(x[[8]])))
 }
 
 
@@ -88,6 +114,8 @@ sev_fires_extent <- function(fireTable, resolution){
 #' @param maxFires Most fires in a batch.
 #' @param maxWidth Largest width and height of a batch, in the units of the coordinate
 #' system (metres). A fire that is larger gets its own batch.
+#' @param n Number of batches, instead of the two limits: `1` puts all fires together. There
+#' is at least one fire in each batch.
 #'
 #' @return Whole numbers: the batch of each fire.
 #'
@@ -98,22 +126,22 @@ sev_fires_extent <- function(fireTable, resolution){
 #' @examples
 #' fires <- data.frame(xmin = c(0, 100, 90000), ymin = 0, xmax = c(50, 150, 90050), ymax = 50)
 #' sev_fires_batch(fires, maxFires = 2)
+#' sev_fires_batch(fires, n = 1)
 #'
 #' @export
 #'
 
-sev_fires_batch <- function(fireTable, maxFires = 50, maxWidth = 150000){
+sev_fires_batch <- function(fireTable, maxFires = 50, maxWidth = 150000, n = NULL){
 
   if(!is.numeric(maxFires) || maxFires < 1 || !is.numeric(maxWidth) || maxWidth <= 0){
     stop("maxFires and maxWidth must be positive.")
   }
-
-  x <- (fireTable$xmin + fireTable$xmax) / 2
-  y <- (fireTable$ymin + fireTable$ymax) / 2
+  n <- sev_check_batches(n)
+  if(!is.null(n)) return(sev_fires_split(fireTable, n))
 
   batch <- integer(nrow(fireTable))
   queue <- list(seq_len(nrow(fireTable)))
-  n     <- 0L
+  last  <- 0L
 
   while(length(queue) > 0){
 
@@ -121,26 +149,56 @@ sev_fires_batch <- function(fireTable, maxFires = 50, maxWidth = 150000){
     queue <- queue[-1]
     if(length(idx) == 0) next
 
-    width  <- max(fireTable$xmax[idx]) - min(fireTable$xmin[idx])
-    height <- max(fireTable$ymax[idx]) - min(fireTable$ymin[idx])
-
-    if(length(idx) == 1 || (length(idx) <= maxFires && max(width, height) <= maxWidth)){
-      n <- n + 1L
-      batch[idx] <- n
+    if(length(idx) == 1 || (length(idx) <= maxFires && max(sev_fires_width(fireTable, idx)) <= maxWidth)){
+      last <- last + 1L
+      batch[idx] <- last
       next
     }
-
-    # Split at the middle of the longest side, so fires that are close stay together
-    pos  <- if(width >= height) x[idx] else y[idx]
-    half <- pos <= mean(range(pos))
-
-    # All in the same place: split by number
-    if(all(half)) half <- seq_along(idx) <= length(idx) %/% 2
-
-    queue <- c(list(idx[half], idx[!half]), queue)
+    queue <- c(sev_fires_halves(fireTable, idx), queue)
   }
 
   return(batch)
+}
+
+
+# A given number of batches: the one with most fires is split until there are enough
+sev_fires_split <- function(fireTable, n){
+
+  groups <- list(seq_len(nrow(fireTable)))
+  while(length(groups) < min(n, nrow(fireTable))){
+    k      <- which.max(lengths(groups))
+    groups <- c(groups[seq_len(k - 1)], sev_fires_halves(fireTable, groups[[k]]), groups[-seq_len(k)])
+  }
+  batch <- integer(nrow(fireTable))
+  for(k in seq_along(groups)) batch[groups[[k]]] <- k
+  return(batch)
+}
+
+
+sev_fires_width <- function(fireTable, idx){
+  c(max(fireTable$xmax[idx]) - min(fireTable$xmin[idx]), max(fireTable$ymax[idx]) - min(fireTable$ymin[idx]))
+}
+
+
+# Split at the middle of the longest side, so fires that are close stay together
+sev_fires_halves <- function(fireTable, idx){
+
+  size <- sev_fires_width(fireTable, idx)
+  pos  <- if(size[1] >= size[2]) fireTable$xmin[idx] + fireTable$xmax[idx] else fireTable$ymin[idx] + fireTable$ymax[idx]
+  half <- pos <= sum(range(pos)) / 2
+
+  # All in the same place: split by number
+  if(all(half)) half <- seq_along(idx) <= length(idx) %/% 2
+  return(list(idx[half], idx[!half]))
+}
+
+
+# "auto" (NULL) or a whole number
+sev_check_batches <- function(x){
+  if(is.null(x) || identical(x, "auto")) return(NULL)
+  n <- suppressWarnings(as.numeric(x))
+  if(length(n) != 1 || is.na(n) || n < 1 || n %% 1 != 0) stop("batches must be \"auto\" or a whole number, such as 1 or 8.", call. = FALSE)
+  return(as.integer(n))
 }
 
 
@@ -166,6 +224,20 @@ sev_fires_subset <- function(fires, ids){
 #' @param COG Add tiles and overviews for faster display? (default: FALSE)
 #'
 #' @return `outPaths`, invisibly.
+#'
+#' @examples
+#' # Two small batches side by side: ignition date and RBR
+#' files <- c(tempfile(fileext = ".tif"), tempfile(fileext = ".tif"))
+#' for(i in 1:2){
+#'   r <- terra::rast(xmin = 300 * i, xmax = 300 * i + 300, ymin = 0, ymax = 300,
+#'                    resolution = 30, nlyrs = 2, crs = "EPSG:32755",
+#'                    vals = rep(c(18000 + i, 1000 * i), each = 100))
+#'   names(r) <- c("DATE", "RBR")
+#'   terra::writeRaster(r, files[i], datatype = "INT4S")
+#' }
+#' out <- c(RBR = tempfile(fileext = ".tif"))
+#' sev_merge_batches(files, out)
+#' terra::rast(out)
 #'
 #' @export
 #'

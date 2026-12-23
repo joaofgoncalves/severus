@@ -45,6 +45,7 @@ test_that("a date format is only suggested when it is certain", {
   expect_equal(sev_guess_dates(as.Date("2019-12-26"))$share, 1)
   expect_equal(sev_guess_dates(c("23651804", "abc"))$share, 0)
   expect_equal(sev_guess_dates(1:3)$share, 0)
+  expect_equal(sev_guess_dates(c("2019/12/26", "2019/12/27 10:00"))$format, "yyyy/MM/dd")
 })
 
 test_that("area is right at any latitude", {
@@ -75,6 +76,18 @@ test_that("shapes are repaired, and those that cross 180 degrees are split", {
   expect_equal(sev_crs_choose(f[2, ])$code, "32701")
   table <- sev_fires_table_file(f[2, ], "EPSG:32701")
   expect_lt(table$xmax - table$xmin, 25000)
+
+  # What was changed is kept, and reported
+  expect_equal(f$shape_quality[1:2], c("repaired", "split"))
+  out <- sev_fires_check(f)
+  expect_equal(out$fires[grepl("not valid", out$check)], f$fire_id[1])
+  expect_equal(out$fires[grepl("180 degree", out$check)], f$fire_id[2])
+  expect_equal(unique(out$type[grepl("not valid|180 degree", out$check)]), "warning")
+  expect_equal(unique(sev_fires_read(shapes(fire_date = "2020-05-05"))$shape_quality), "valid")
+
+  # Longitudes from 0 to 360 pass the meridian without being split
+  east <- sf::st_sf(fire_date = "2020-05-05", geometry = sf::st_sfc(square(200, -17), crs = 4326))
+  expect_equal(sev_fires_read(east)$shape_quality, "valid")
 })
 
 test_that("problems are reported before anything is run", {
@@ -198,6 +211,12 @@ test_that("fires can be looked at by year and identifier", {
   expect_equal(sev_fires_get("Survey", 2019, config = config)$fire_id, c("x", "y", "z"))
   expect_equal(sev_fires_get("Survey", 2019, fireID = "y", config = config)$fire_date, as.Date("2019-08-20"))
   expect_equal(nrow(sev_fires_get("Survey", 2018, config = config)), 0)
+
+  # Broken polygons of an asset come as the whole world
+  box <- function(x1, y1, x2, y2) sf::st_polygon(list(rbind(c(x1, y1), c(x2, y1), c(x2, y2), c(x1, y2), c(x1, y1))))
+  f   <- sf::st_sf(area_ha = c(20, Inf, 30), geometry = sf::st_sfc(box(1, 1, 2, 2), box(-180, -90, 180, 90), box(-180, -90, 180, 90), crs = 4326))
+  expect_equal(sev_fires_broken(f), c(FALSE, TRUE, TRUE))
+  expect_equal(sev_fires_broken(f[0, ]), logical(0))
 })
 
 test_that("public datasets are ready to use", {
@@ -205,4 +224,113 @@ test_that("public datasets are ready to use", {
                                        sev_dataset_public("EFFIS", file = "ba.shp", code = "EF")))
   expect_named(config$datasets, c("GlobFire", "MTBS", "EFFIS"))
   expect_equal(config$datasets$EFFIS$code, "EF")
+})
+
+test_that("the day of a date with time is the one that is written", {
+  x <- data.frame(d = as.POSIXct(c("2020-08-01 00:30:00", "2019-12-26 08:00:00"), tz = "Australia/Sydney"))
+  expect_equal(sev_parse_date(x$d), as.Date(c("2020-08-01", "2019-12-26")))
+  withr::local_timezone("Europe/Lisbon")
+  expect_equal(sev_parse_date(as.POSIXct("2020-08-01 00:30:00")), as.Date("2020-08-01"))
+  expect_equal(sev_parse_date(as.POSIXct("2020-08-01 23:30:00", tz = "UTC")), as.Date("2020-08-01"))
+})
+
+test_that("unknown dates are left out in both calendar years of a fire year", {
+  expect_equal(sev_exclude_dates("{year}-01-01", 2019, 1), "2019-01-01")
+  expect_setequal(sev_exclude_dates("{year}-01-01", 2019, 7), c("2019-01-01", "2020-01-01"))
+  expect_length(sev_exclude_dates(NULL, 2019, 7), 0)
+
+  dir  <- withr::local_tempdir()
+  path <- file.path(dir, "f.gpkg")
+  sf::st_write(shapes(code = c("a", "b", "c"), day = c("2019-08-20", "2020-01-01", "2020-01-02")), path, quiet = TRUE)
+  config <- sev_config(projectDir = dir, crs = 32755, fireYearStart = 7, datasets = sev_dataset(
+    "F", code = "F", file = path, dateField = "day", idField = "code", excludeDates = "{year}-01-01"))
+  task <- sev_task_get(sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "F",
+                                         referenceYear = 2019, postFireRef = 3, config = config), taskID = 1)
+  expect_setequal(sev_task_fires_file(task, config)$fire_id, c("a", "c"))
+})
+
+test_that("unknown dates can be written in any format", {
+  day <- as.Date("2019-01-01")
+  expect_equal(sev_exclude_days(c("2019-01-01", "2019-01-01 00:00:00", "01/01/2019"), "dd/MM/yyyy"), rep(day, 3))
+  expect_equal(sev_exclude_days(c("20190101", "2019-01-01"), "yyyyMMdd"), rep(day, 2))
+  expect_equal(sev_exclude_days("2019-01-01", "time"), day)
+  # Day and month are not changed: 2 January is not 1 February
+  expect_equal(sev_exclude_days("02/01/2019", "dd/MM/yyyy"), as.Date("2019-01-02"))
+  expect_length(sev_exclude_days(character(), "dd/MM/yyyy"), 0)
+
+  dir <- withr::local_tempdir()
+  sf::st_write(shapes(code = c("a", "b", "c"), day = c("20/08/2019", "01/01/2019", "02/01/2019")), file.path(dir, "f.gpkg"), quiet = TRUE)
+  for(text in c("{year}-01-01", "01/01/{year}")){
+    config <- sev_config(projectDir = dir, crs = 32755, datasets = sev_dataset(
+      "F", code = "F", file = "f.gpkg", dateField = "day", idField = "code", dateFormat = "dd/MM/yyyy", excludeDates = text))
+    task <- sev_task_get(sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "F",
+                                           referenceYear = 2019, postFireRef = 3, config = config), taskID = 1)
+    expect_setequal(sev_task_fires_file(task, config)$fire_id, c("a", "c"))
+  }
+  expect_error(sev_dataset("F", "F", file = "f.gpkg", excludeDates = "{year}"), "cannot be read as dates")
+  expect_error(sev_dataset("F", "F", asset = "a/b", excludeDates = as.Date("2019-01-01")), "must be text")
+})
+
+test_that("times in files do not change the day, in any time zone", {
+  days <- c("2020-08-01T00:00:00Z", "2020-08-01T23:30:00Z", "2020-08-01T00:30:00", "2020-08-01T23:30:00")
+  path <- withr::local_tempfile(fileext = ".geojson")
+  poly <- '{"type":"Feature","properties":{"id":"%s","day":"%s"},"geometry":{"type":"Polygon","coordinates":[[[148,-36],[148.1,-36],[148.1,-35.9],[148,-35.9],[148,-36]]]}}'
+  for(day in days) for(zone in c("America/Los_Angeles", "Europe/Lisbon", "Australia/Sydney")){
+    writeLines(sprintf('{"type":"FeatureCollection","features":[%s]}', sprintf(poly, "a", day)), path)
+    got <- withr::with_timezone(zone, sev_fires_read(path, dateField = "day", idField = "id"))
+    expect_equal(got$fire_date, as.Date("2020-08-01"), info = paste(day, zone))
+  }
+  # The time zone of the session does not change
+  withr::with_timezone("Asia/Tokyo", { sev_read_shapes(path); expect_equal(Sys.getenv("TZ"), "Asia/Tokyo") })
+})
+
+test_that("the limits of the region follow the parallels", {
+  dir <- withr::local_tempdir()
+  at  <- function(x, y) sf::st_polygon(list(cbind(x + c(0, 0.1, 0.1, 0, 0), y + c(0, 0, 0.1, 0.1, 0))))
+  f   <- sf::st_sf(code = c("Crete", "Tunisia", "north", "outside"), day = "2020-08-01",
+                   geometry = sf::st_sfc(at(24, 35.2), at(9, 36), at(15, 60.5), at(15, 34), crs = 4326))
+  sf::st_write(f, file.path(dir, "f.gpkg"), quiet = TRUE)
+  config <- sev_config(projectDir = dir, region = c(-10, 35, 40, 60), datasets = sev_dataset(
+    "F", code = "F", file = "f.gpkg", dateField = "day", idField = "code"))
+  task <- sev_task_get(sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "F",
+                                         referenceYear = 2020, postFireRef = 3, config = config), taskID = 1)
+  expect_setequal(sev_task_fires_file(task, config)$fire_id, c("Crete", "Tunisia"))
+  expect_true(sf::sf_use_s2())
+})
+
+test_that("longitudes from 0 to 360 are the same place", {
+  at <- function(x) sf::st_sf(id = "a", day = "2020-08-01", geometry = sf::st_sfc(
+    sf::st_polygon(list(cbind(x + c(0, 0.1, 0.1, 0, 0), -16 + c(0, 0, 0.1, 0.1, 0)))), crs = 4326))
+  a <- sev_fires_read(at(185), dateField = "day", idField = "id")
+  b <- sev_fires_read(at(-175), dateField = "day", idField = "id")
+  expect_equal(as.numeric(sf::st_bbox(a)), as.numeric(sf::st_bbox(b)))
+  expect_equal(a$area_ha, b$area_ha)
+})
+
+
+# The table of the guide "severus" and of sev_dataset()
+test_that("all the date formats of the guide are read, in files and in assets", {
+
+  accepted <- list(c("2024-08-31", NA), c("2024-08-31 14:30:00", NA), c("2024-08-31T14:30:00Z", NA), c("2024/08/31", "yyyy/MM/dd"),
+                   c("31/08/2024", "dd/MM/yyyy"), c("08/31/2024", "MM/dd/yyyy"), c("31-08-2024", "dd-MM-yyyy"), c("31.08.2024", "dd.MM.yyyy"),
+                   c("20240831", "yyyyMMdd"), c("31/08/2024 14:30", "dd/MM/yyyy"), c("2024/08/31 14:30:00", "yyyy/MM/dd"), c("1725062400000", "time"))
+  for(x in accepted){
+    format <- if(!is.na(x[2])) x[2]
+    expect_equal(sev_parse_date(x[1], format), as.Date("2024-08-31"), info = x[1])
+    # The list of the app finds the format by itself
+    if(!identical(format, "time")) expect_equal(sev_guess_dates(x[1])$format, if(is.na(x[2])) "" else x[2], info = x[1])
+  }
+  for(x in list(c("31/08/24", "dd/MM/yyyy"), c("31 Aug 2024", "dd MMM yyyy"), c("2024", NA))){
+    expect_true(is.na(sev_parse_date(x[1], if(!is.na(x[2])) x[2])), info = x[1])
+  }
+})
+
+test_that("text after the date is removed in Earth Engine, that would not read it", {
+  local_offline_ee()
+  graph <- function(format, ...) as.character(sev_gee_date(ee$String("x"), format, ...)$serialize())
+  expect_match(graph("dd/MM/yyyy"), "String.slice")
+  expect_match(graph("dd/MM/yyyy"), "Date.parse")
+  expect_no_match(graph("dd MMMM yyyy"), "String.slice")
+  expect_no_match(graph(NULL), "Date.parse")
+  expect_match(graph("time", "YYYY-MM"), "YYYY-MM")
 })

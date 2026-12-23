@@ -30,3 +30,15 @@ from the same images.
 A job keeps a copy of the settings that change its results, such as masks, dataset
 and projection. Later changes in the settings only affect new jobs.
 }
+\examples{
+# Planning needs no connection to Google
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+                     projectDir = tempfile("severus"))
+tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+                           severityIndicator = c("DELTA", "RBR"),
+                           burntAreaDataset = "MyFires", referenceYear = 2020,
+                           postFireRef = c(3, 6), config = config)
+sev_job_add(tasks, config = config)
+sev_job_list(config = config)
+
+}

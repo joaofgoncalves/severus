@@ -19,8 +19,11 @@
 #'
 #' @details
 #' You need a saved login: use [sev_connect()] once before. What the process writes is in
-#' `work/background.log` in the project folder. Restarting the computer stops the process,
-#' but nothing is lost: run it again.
+#' `work/background.log` in the project folder.
+#'
+#' R can be closed, but the computer must stay on, awake and connected to the internet. If it
+#' stops, exports that were already sent continue in Google, and nothing is lost or paid
+#' twice: run it again.
 #'
 #' @examples
 #' \dontrun{
@@ -102,6 +105,7 @@ sev_background <- function(fun, args, log){
 
   # The reason of an error is easy to find in the log
   run <- function(fun, args){
+    cat("Started: ", format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC"), " UTC\n", sep = "", file = stderr())
     tryCatch(fun(args), error = function(e){
       cat("\nFAILED: ", conditionMessage(e), "\n", sep = "")
       quit(save = "no", status = 1)

@@ -11,6 +11,9 @@ sev_meta_write_md(df, filename)
 
 \item{filename}{A character string representing the name of the Markdown file.}
 }
+\value{
+Nothing. The file is saved.
+}
 \description{
 This function exports a data frame to a Markdown file.
 }

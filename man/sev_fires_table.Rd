@@ -12,10 +12,20 @@ sev_fires_table(fires, crs)
 \item{crs}{Coordinate system of the limits: EPSG code or WKT.}
 }
 \value{
-A data frame with one row per fire: \code{id}, \code{fireDate}, \code{areaHa}, \code{xmin},
-\code{ymin}, \code{xmax} and \code{ymax}.
+A data frame with one row per fire: \code{id} (the number that Earth Engine uses),
+\code{fireDate}, \code{areaHa}, \code{xmin}, \code{ymin}, \code{xmax}, \code{ymax}, and \code{fireID}, the identifier in the
+dataset.
 }
 \description{
 Gets the identifier, ignition date, area and limits of each fire from Google Earth
 Engine. The limits are in the coordinate system of the product.
+}
+\examples{
+\dontrun{
+# Needs a connection: sev_connect()
+fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+table <- sev_fires_table(fires, crs = 32755)
+table$batch <- sev_fires_batch(table)
+}
+
 }

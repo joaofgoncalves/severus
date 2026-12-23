@@ -4,12 +4,14 @@
 \alias{sev_index_formula}
 \title{Spectral Index Formula}
 \usage{
-sev_index_formula(spiAcronym, satCode)
+sev_index_formula(spiAcronym, satCode, config = sev_config_get())
 }
 \arguments{
 \item{spiAcronym}{The acronym of the spectral index.}
 
 \item{satCode}{The satellite code.}
+
+\item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}, with your own indices.}
 }
 \value{
 Character. The formula of the spectral index corresponding to the given

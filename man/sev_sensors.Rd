@@ -9,7 +9,8 @@ sev_sensors()
 \value{
 A data frame with one row per satellite code and MODIS product: \code{satCode},
 \code{modisProduct}, \code{name}, \code{resolution} (metres), \code{start} and \code{end} (\code{NA} while the
-satellite is active), and \code{lagDays}, the usual wait until images are available.
+satellite is active), \code{lagDays}, the usual wait until images are available, and \code{bands},
+the bands that a spectral index can use. All satellites have the same band names.
 }
 \description{
 Lists the satellites and products that can be used, their pixel size and the period
@@ -20,7 +21,12 @@ with data in Google Earth Engine.
 Landsat images take longest because the final version (Tier 1) is published some
 weeks after the image is taken.
 
-\code{LTH} joins all Landsat satellites.
+\code{LTH} joins all Landsat satellites, \code{HLS} the two parts of NASA's Harmonized Landsat
+Sentinel-2, and \code{VIIRS} the satellites S-NPP and NOAA-21.
+
+\code{HLS} has an image every few days, with Sentinel-2 adjusted to Landsat 8. \code{VIIRS}
+(vegetation products of 16 days) continues the MODIS series: Terra stopped in December
+2026. Its bands are wider than those of MODIS, so do not mix the two in one series.
 }
 \examples{
 sev_sensors()

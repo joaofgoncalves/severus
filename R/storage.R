@@ -107,10 +107,12 @@ sev_need <- function(package, why){
 }
 
 
-# Access token of the Earth Engine login. It is kept only in memory.
+# Access token of the Earth Engine session. It is kept only in memory.
 sev_google_token <- function(){
   ee_py <- reticulate::import("ee", convert = FALSE)
-  cred  <- ee_py$data$get_persistent_credentials()
+  # The session can have another login than the saved one, such as a service account
+  cred  <- tryCatch(ee_py$data[["_get_state"]]()$credentials, error = function(e) NULL)
+  if(is.null(cred) || inherits(cred, "python.builtin.NoneType")) cred <- ee_py$data$get_persistent_credentials()
   if(!isTRUE(reticulate::py_to_r(cred$valid))){
     transport <- reticulate::import("google.auth.transport.requests", convert = FALSE)
     cred$refresh(transport$Request())

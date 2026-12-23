@@ -9,7 +9,9 @@ sev_project(x, crs, writeData = TRUE, outPath = NULL, COG = FALSE, ...)
 \arguments{
 \item{x}{A raster object or the path to a raster file.}
 
-\item{crs}{EPSG code of the new coordinate reference system.}
+\item{crs}{EPSG code of the new coordinate reference system, or any other that
+\code{\link[sf:st_crs]{sf::st_crs()}} reads, such as WKT or PROJ text. Without an EPSG code, \code{outPath} is needed
+to write a file.}
 
 \item{writeData}{Write the projected raster to a new file? Default is TRUE.}
 

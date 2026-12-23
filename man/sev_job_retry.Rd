@@ -26,3 +26,15 @@ The job numbers, invisibly. Use \code{\link[=sev_job_run]{sev_job_run()}} to run
 Continues a failed or cancelled job, or repeats part of a finished one. By default,
 only the batches that failed are repeated.
 }
+\examples{
+\dontrun{
+# After a failure
+sev_job_retry(3)
+sev_job_run()
+
+# The export was fine, but the files were lost
+sev_job_retry(3, from = "download")
+sev_job_run()
+}
+
+}

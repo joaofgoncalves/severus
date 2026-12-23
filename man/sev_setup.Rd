@@ -17,7 +17,8 @@ invisibly.
 }
 \description{
 Checks what the package needs to work with Google Earth Engine and says how to
-fix what is missing. It does not connect to Google or change anything.
+fix what is missing. It does not connect to Google or change anything. All the steps are
+in \code{vignette("setup")}.
 }
 \examples{
 \dontrun{

@@ -18,3 +18,9 @@ The job numbers, invisibly.
 Stops the exports of a job in Google Earth Engine and marks it as cancelled. What was
 already processed is kept: \code{\link[=sev_job_retry]{sev_job_retry()}} continues from there.
 }
+\examples{
+\dontrun{
+sev_job_cancel(3)
+}
+
+}

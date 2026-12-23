@@ -1,5 +1,18 @@
+url: https://joaofgoncalves.github.io/severus
+
 template:
   bootstrap: 5
+
+articles:
+- title: Guides
+  navbar: ~
+  contents:
+  - setup
+  - methods
+  - satellites
+  - catalogues
+  - follow
+  - servers
 
 reference:
 - title: Settings and setup
@@ -9,6 +22,7 @@ reference:
   - sev_dataset_public
   - sev_config_get
   - sev_config_read
+  - sev_version_check
   - sev_setup
   - sev_connect
 - title: App
@@ -21,6 +35,7 @@ reference:
 - title: Follow a fire
   contents:
   - sev_monitor_fire
+  - sev_monitor_plan
   - sev_control_ring
   - sev_plot_monitor
 - title: Burned areas
@@ -70,6 +85,7 @@ reference:
   - sev_bitwise_extract
 - title: Spectral indices
   contents:
+  - sev_index
   - starts_with("sev_calc_")
 - title: Text helpers
   contents:

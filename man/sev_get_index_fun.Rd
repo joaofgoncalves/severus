@@ -4,7 +4,12 @@
 \alias{sev_get_index_fun}
 \title{Gets a Spectral Index Function based on the index name and satellite}
 \usage{
-sev_get_index_fun(baseIndex, satCode = NULL, modisProduct = NULL)
+sev_get_index_fun(
+  baseIndex,
+  satCode = NULL,
+  modisProduct = NULL,
+  config = sev_config_get()
+)
 }
 \arguments{
 \item{baseIndex}{The spectral index to be calculated (character).}
@@ -12,6 +17,8 @@ sev_get_index_fun(baseIndex, satCode = NULL, modisProduct = NULL)
 \item{satCode}{The satellite code (character). Default is NULL.}
 
 \item{modisProduct}{The MODIS product (character). Default is NULL.}
+
+\item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}, with your own indices.}
 }
 \value{
 The spectral index calculation function.

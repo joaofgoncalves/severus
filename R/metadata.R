@@ -10,6 +10,8 @@
 #' @examples
 #' sev_meta_write_json(head(iris), tempfile(fileext = ".json"))
 #'
+#' @return Nothing. The file is saved.
+#'
 #' @export
 #'
 
@@ -59,6 +61,8 @@ sev_meta_fill <- function(metaTemplate, metaList) {
 #'
 #' @param spiAcronym The acronym of the spectral index.
 #'
+#' @param config Settings created with [sev_config()], with your own indices.
+#'
 #' @return Character. The full name of the spectral index corresponding to
 #' the given acronym.
 #'
@@ -68,7 +72,12 @@ sev_meta_fill <- function(metaTemplate, metaList) {
 #' @export
 #'
 
-sev_index_name <- function(spiAcronym) {
+sev_index_name <- function(spiAcronym, config = sev_config_get()) {
+
+  if(!is.null(config$indices[[spiAcronym]])){
+    return(config$indices[[spiAcronym]]$name)
+  }
+
   spiNames <- list(
     NBR     = "Normalized Burn Ratio",
     NDVI    = "Normalized Difference Vegetation Index",
@@ -87,7 +96,7 @@ sev_index_name <- function(spiAcronym) {
     ALB  = "Albedo",
     FVC  = "Fractional Vegetation Cover",
 
-    # Indices contributed by Duarte Velho:
+    # Other indices:
     BAI   = "Burned Area Index",
     DBSI  = "Dry Bareness Index",
     NBR2  = "Normalized Burn Ratio 2",
@@ -108,6 +117,7 @@ sev_index_name <- function(spiAcronym) {
 #'
 #' @param spiAcronym The acronym of the spectral index.
 #' @param satCode The satellite code.
+#' @param config Settings created with [sev_config()], with your own indices.
 #'
 #' @return Character. The formula of the spectral index corresponding to the given
 #' acronym and satellite code.
@@ -118,19 +128,32 @@ sev_index_name <- function(spiAcronym) {
 #' @export
 #'
 
-sev_index_formula <- function(spiAcronym, satCode) {
+sev_index_formula <- function(spiAcronym, satCode, config = sev_config_get()) {
+
+  if(!is.null(config$indices[[spiAcronym]])){
+    return(config$indices[[spiAcronym]]$formula)
+  }
+
+  # These have the reflectance of Landsat 8
+  if(satCode %in% c("LTH", "HLS", "HLSL30", "HLSS30")){
+    satCode <- "L8OLI"
+  }
 
   spiForms <- list(
 
-    NBR     = "(NIR - SWIR) / (NIR + SWIR)",
+    NBR     = "(NIR - SWIR2) / (NIR + SWIR2)",
     NDVI    = "(NIR - Red) / (NIR + Red)",
     EVI     = "2.5*((NIR - Red) / ((NIR + 6 * Red - 7.5 * Blue) + 1))",
-    NBRSWIR = '(SWIR2 - SWIR1 - 0.02) / (SWIR2 + SWIR1 + 0.1)',
-    MIRBI   = '10 * SWIR2 - 9.8 * SWIR1 + 2',
+    NBRSWIR = '-1*((SWIR2 - SWIR1 - 0.02) / (SWIR2 + SWIR1 + 0.1))',
+    MIRBI   = '-1*(10 * SWIR2 - 9.8 * SWIR1 + 2)',
     CSI     = 'NIR / SWIR2',
-    NBRP    = '(SWIR2 - NIR - GREEN - BLUE) / (SWIR2 + NIR + GREEN + BLUE); Note: for Sentinel2-2 NIR is replaced by RE4 - band L8A',
+    NBRP    = if(satCode == "S2MSI"){
+      '-1*((SWIR2 - RE4 - GREEN - BLUE) / (SWIR2 + RE4 + GREEN + BLUE))'
+    }else{
+      '-1*((SWIR2 - NIR - GREEN - BLUE) / (SWIR2 + NIR + GREEN + BLUE))'
+    },
 
-    # Indices contributed by Duarte Velho:
+    # Other indices:
     BAI   = "1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))",
     DBSI  = "((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED))",
     NBR2  = "(SWIR1 - SWIR2) / (SWIR1 + SWIR2)",
@@ -197,21 +220,8 @@ sev_index_formula <- function(spiAcronym, satCode) {
 #'
 
 sev_sat_name <- function(satCode) {
-  satNames <- list(
-    S2MSI  = "Sentinel-2a/b/MSI",
-    MOD    = "Terra/MODIS",
-    MYD    = "Aqua/MODIS",
-    MCD    = "Combined Terra+Aqua/MODIS",
-    L5TM   = "Landsat-5/TM",
-    L7ETM  = "Landsat-7/ETM+",
-    L8OLI  = "Landsat-8/OLI",
-    L8TIRS = "Landsat-8/TIRS",
-    L9OLI  = "Landsat-9/OLI",
-    L9TIRS = "Landsat-9/TIRS",
-    LTH    = "Landsat Harmonized (LT-5,7,8)"
-  )
-
-  return(satNames[[satCode]])
+  sensors <- sev_sensors()
+  return(sensors$name[match(satCode, sensors$satCode)])
 }
 
 
@@ -276,8 +286,9 @@ sev_proc_level_name <- function(procLevel) {
 
 #' Metadata template
 #'
-#' Creates the empty metadata table of a product, with the project details from the
-#' settings.
+#' Creates the empty metadata table of a product, with the project and contact details
+#' from the settings: `projectName`, `projectWebsite`, `contactEntity`, `contactAddress` and
+#' `contactEmail` in [sev_config()]. See [sev_meta_update()] for products that exist.
 #'
 #' @param config Settings created with [sev_config()].
 #'
@@ -294,14 +305,21 @@ sev_meta_template <- function(config = sev_config_get()){
   template <- read.csv(system.file("extdata", "meta_template.csv", package = "severus"),
                        colClasses = "character", na.strings = NULL)
 
-  sev_meta_fill(template, sev_drop_null(list(
-    ProjectAcronym = config$projectCode,
-    ProjectName    = config$projectName,
-    ProjectWebsite = config$projectWebsite,
-    ContactEntity  = config$contactEntity,
-    ContactAddress = config$contactAddress,
-    ContactEmail   = config$contactEmail
-  )))
+  sev_meta_fill(template, c(list(ProjectAcronym = config$projectCode), sev_meta_details(config)))
+}
+
+
+# Fields with the project and contact details, and the settings that they come from
+SEV_META_DETAILS <- c(ProjectName    = "projectName",
+                      ProjectWebsite = "projectWebsite",
+                      ContactEntity  = "contactEntity",
+                      ContactAddress = "contactAddress",
+                      ContactEmail   = "contactEmail")
+
+# Those that are set. With `empty`, also the others, as empty text.
+sev_meta_details <- function(config, empty = FALSE){
+  details <- lapply(SEV_META_DETAILS, function(x) config[[x]])
+  if(empty) lapply(details, function(x) if(is.null(x)) "" else x) else sev_drop_null(details)
 }
 
 
@@ -315,6 +333,14 @@ sev_meta_template <- function(config = sev_config_get()){
 #' @return A data frame with the columns `Parameter` and `Value`.
 #'
 #' @seealso [sev_meta_write()] to save it.
+#'
+#' @examples
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+#' tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
+#'                             severityIndicator = "RBR", burntAreaDataset = "MyFires",
+#'                             referenceYear = 2020, postFireRef = 3, config = config)
+#' meta <- sev_meta_build(sev_task_get(tasks, taskID = 1), config)
+#' head(meta)
 #'
 #' @export
 #'
@@ -341,19 +367,26 @@ sev_meta_build <- function(task, config = sev_config_get()){
 
     BurntAreaDataset     = task$burntAreaDataset,
     BurntAreaDatasetURL  = if(is.null(dataset$url)) "N/A" else dataset$url,
+    IgnitionDates        = sev_dates_text(dataset),
+    Region               = if(is.null(config$region)) "Not limited" else
+                             paste0(c("West ", "south ", "east ", "north "), round(unlist(config$region), 4), collapse = ", "),
+    FireYear             = if(config$fireYearStart == 1) "January to December" else
+                             paste(month.name[config$fireYearStart], "to", month.name[config$fireYearStart - 1], "of the next year"),
     ReferenceYear        = task$referenceYear,
     MinFireSize          = paste(task$minFireSize, "hectares"),
+    OverlappingFires     = "Pixels that burned more than once have the values of the most recent fire",
 
     SatCollectionData    = paste0(task$satCode, " / ", sev_sat_name(task$satCode),
                                   ifelse(task$satCode %in% c("MOD", "MYD", "MCD"),
                                          paste(" / Product:", task$modisProduct), "")),
     SatProcLevel         = sev_proc_level_name(task$procLevel),
+    SatColVersion        = paste(sev_task_collections(task, config), collapse = "; "),
     CloudMaskUsed        = "Yes",
     CloudMaskMethod      = sev_mask_text(task, config),
     OtherCorrections     = sev_corrections_text(task),
 
-    BaseIndex             = paste(task$baseIndex, sev_index_name(task$baseIndex), sep = " - "),
-    BaseIndexFormula      = sev_index_formula(task$baseIndex, task$satCode),
+    BaseIndex             = paste(task$baseIndex, sev_index_name(task$baseIndex, config), sep = " - "),
+    BaseIndexFormula      = sev_index_formula(task$baseIndex, task$satCode, config),
     SeverityIndicator     = task$severityIndicator,
     SeverityIndicatorForm = sev_indicator_formula(task$baseIndex, task$severityIndicator),
     CompAggMeasure        = "Median",
@@ -381,6 +414,41 @@ sev_meta_build <- function(task, config = sev_config_get()){
 }
 
 
+# The files with the date and the number of images, and the index before and after the fire,
+# have the metadata of the same calculation, except for what they are
+sev_meta_layer <- function(meta, layer, baseIndex){
+
+  name <- c(DATE  = "Ignition date of the fire in each pixel, in days since 1970-01-01",
+            NPRE  = "Number of clear images before the fire",
+            NPOST = "Number of clear images after the fire",
+            PRE   = paste(baseIndex, "before the fire"),
+            POST  = paste(baseIndex, "after the fire"))
+  if(!(layer %in% names(name))) return(meta)
+
+  sev_meta_fill(meta, c(
+    list(ProductType = "Extra layer", ProductName = name[[layer]], SeverityIndicator = "N/A", SeverityIndicatorForm = "N/A"),
+    if(!(layer %in% c("PRE", "POST"))) list(ScaleFactor = "None: values are whole numbers")))
+}
+
+
+# Old metadata with the fields of this version
+sev_meta_current <- function(meta, config = sev_config_get()){
+  out   <- sev_meta_template(config)
+  found <- match(out$Parameter, meta$Parameter)
+  out$Value[!is.na(found)] <- meta$Value[found[!is.na(found)]]
+  rbind(out, meta[!(meta$Parameter %in% out$Parameter), c("Parameter", "Value")])
+}
+
+
+# How the dates of a dataset are read, in words
+sev_dates_text <- function(dataset){
+  format <- if(is.null(dataset$dateFormat)) "year-month-day" else if(dataset$dateFormat == "time") "Earth Engine time" else dataset$dateFormat
+  paste0("Field ", dataset$dateField, ", read as ", format,
+         if(length(dataset$excludeDates) > 0) paste0("; left out because the day is not known: ", paste(dataset$excludeDates, collapse = ", ")),
+         if(!is.null(dataset$dateQuality)) paste0("; quality: ", dataset$dateQuality))
+}
+
+
 # Cloud mask of a task, in words
 sev_mask_text <- function(task, config = sev_config_get()){
 
@@ -392,17 +460,22 @@ sev_mask_text <- function(task, config = sev_config_get()){
     }else{
       "QA60 band: clouds and cirrus removed"
     }
+  }else if(sat %in% c("HLS", "HLSL30", "HLSS30")){
+    paste0("Fmask band: clouds, cloud shadows", if(config$maskDilated) " and pixels next to them", " removed",
+           if(!config$maskDilated) "; pixels next to them kept")
+  }else if(sat %in% c("VIIRS", "VNP13A1", "VJ213A1")){
+    "pixel_reliability band: only pixels rated 0 (excellent) to 3 (marginal) are kept; clouds, shadows and snow removed"
   }else if(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")){
     "SummaryQA band: only pixels of good quality are kept"
   }else if(sat %in% c("MOD", "MYD")){
     "StateQA band: clouds, cloud shadows and cirrus removed"
   }else{
     paste0("QA_PIXEL band: clouds, cloud shadows", if(config$maskDilated) ", pixels next to clouds",
-           " and cirrus (Landsat 8 and 9) removed")
+           " and cirrus (Landsat 8 and 9) removed", if(!config$maskDilated) "; pixels next to clouds kept")
   }
 
-  if(config$maskSnow && !(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1"))){
-    out <- paste0(out, "; snow removed")
+  if(!(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")) && !(sat %in% c("VIIRS", "VNP13A1", "VJ213A1"))){
+    out <- paste0(out, if(config$maskSnow) "; snow removed" else "; snow not removed")
   }
   return(out)
 }
@@ -411,7 +484,8 @@ sev_mask_text <- function(task, config = sev_config_get()){
 sev_corrections_text <- function(task){
   out <- c(
     if(sev_sat_code(task) %in% c("L7ETM", "LTH")) "Gaps of Landsat 7 filled with the mean of pixels up to 8 pixels away",
-    if(sev_sat_code(task) == "LTH") "TM and ETM+ reflectance adjusted to OLI (Roy et al., 2016)")
+    if(sev_sat_code(task) == "LTH") "TM and ETM+ reflectance adjusted to OLI (Roy et al., 2016)",
+    if(sev_sat_code(task) %in% c("HLS", "HLSL30", "HLSS30")) "View angle normalized (NBAR), and Sentinel-2 adjusted to Landsat 8, by HLS")
   if(length(out) == 0) "None" else paste(out, collapse = "; ")
 }
 
@@ -441,6 +515,89 @@ sev_meta_write <- function(meta, rasterPath){
   sev_meta_write_json(meta, paths[3])
 
   return(invisible(paths))
+}
+
+
+#' Change the project and contact details of products that exist
+#'
+#' New products take the name and website of the project, and who to contact, from
+#' [sev_config()]. This function writes the details of the current settings in the metadata of
+#' products that were made before. Nothing is calculated again.
+#'
+#' @details
+#' Only these fields change, in the three metadata files of each product:
+#'
+#' | Setting | Field in the metadata |
+#' |---|---|
+#' | `projectName` | `ProjectName` |
+#' | `projectWebsite` | `ProjectWebsite` |
+#' | `contactEntity` | `ContactEntity` |
+#' | `contactAddress` | `ContactAddress` |
+#' | `contactEmail` | `ContactEmail` |
+#'
+#' Settings that are `NULL` leave the field as it is, unless `empty = TRUE`: use it to remove,
+#' for example, an old email.
+#'
+#' Metadata files go with the products when they are shared, so only write what can be public.
+#'
+#' @param paths Paths of product files (`.tif`). By default, all products of the project,
+#' also those of [sev_monitor_fire()] in the folder `monitor`.
+#' @param empty Make empty the fields that are not in the settings?
+#' @param config Settings created with [sev_config()].
+#'
+#' @return The paths of the products that changed, invisibly.
+#'
+#' @examples
+#' dir    <- tempfile("severus")
+#' config <- sev_config(projectDir = dir, projectName = "My project",
+#'                      contactEmail = "contact@example.org")
+#' file   <- file.path(dir, "products", "product.tif")
+#' dir.create(dirname(file), recursive = TRUE)
+#' sev_meta_write(sev_meta_template(sev_config()), file)   # without details
+#'
+#' sev_meta_update(file, config = config)
+#' head(read.csv(paste0(file, ".meta.csv")), 6)
+#'
+#' @export
+#'
+
+sev_meta_update <- function(paths = NULL, empty = FALSE, config = sev_config_get()){
+
+  details <- sev_meta_details(config, empty)
+  if(length(details) == 0){
+    stop("The settings have no project or contact details. Add them, for example with sev_config(projectName = , contactEmail = ).", call. = FALSE)
+  }
+  missing <- paths[!file.exists(paste0(paths, ".meta.csv")[seq_along(paths)])]
+  if(length(missing) > 0){
+    stop("There is no metadata file (.meta.csv) for ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+
+  paths <- sev_meta_different(config, paths, empty)
+  for(p in paths) sev_meta_write(sev_meta_fill(sev_meta_read(p), details), p)
+  return(invisible(paths))
+}
+
+
+# Products with other details than those of the settings
+sev_meta_different <- function(config, paths = NULL, empty = FALSE){
+
+  details <- sev_meta_details(config, empty)
+  if(is.null(paths)){
+    paths <- list.files(file.path(config$projectDir, c("products", "monitor")), "[.]tif[.]meta[.]csv$", recursive = TRUE, full.names = TRUE)
+    paths <- sub("[.]meta[.]csv$", "", paths)
+  }
+  other <- vapply(paths, function(p){
+    m <- sev_meta_read(p)
+    !is.null(m) && !identical(m$Value[match(names(details), m$Parameter)], unlist(details, use.names = FALSE))
+  }, TRUE)
+  return(paths[other])
+}
+
+
+# Metadata of a product, or NULL if the file is not one of this package
+sev_meta_read <- function(path){
+  meta <- tryCatch(read.csv(paste0(path, ".meta.csv"), colClasses = "character", na.strings = NULL, fileEncoding = "UTF-8"), error = function(e) NULL)
+  if(identical(names(meta), c("Parameter", "Value")) && all(names(SEV_META_DETAILS) %in% meta$Parameter)) meta
 }
 
 

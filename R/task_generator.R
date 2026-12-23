@@ -28,9 +28,8 @@ sev_task_values <- function(config = sev_config_get()){
     # MODIS products
     modisProduct = c(stats::na.omit(sev_sensors()$modisProduct), NA), # NA if not MODIS
 
-    # Spectral indices
-    baseIndex = c("NBR", "NDVI", "EVI", "TCTB", "TCTG", "TCTW",
-                  "NBRSWIR", "MIRBI", "CSI", "NBRP", "BAI", "DBSI", "NBR2", "GEMI", "SAVI", "MSAVI", "NDWI"),
+    # Spectral indices, and the ones added with sev_index()
+    baseIndex = c(SEV_INDICES, names(config$indices)),
 
     # Severity indicators
     severityIndicator = c("DELTA", "DLT", "RDELTA", "RDT", "RBR"),
@@ -91,9 +90,14 @@ sev_check_values <- function(value, what, verbose=TRUE, config=sev_config_get())
 #' Create Tasks Table
 #'
 #' This function creates an empty tasks table with predefined columns to store task-related information.
+#' [sev_task_generate()] makes one that is filled.
 #'
 #' @param n The number of rows to create in the tasks table.
 #' @return A data frame representing the tasks table with empty columns.
+#'
+#' @examples
+#' names(sev_task_table(1))
+#'
 #' @export
 #'
 
@@ -142,7 +146,8 @@ sev_task_table <- function(n){
 #' @param preFireRef The size of the time windows, in months.
 #' @param preFireType `"moving"` for the same period in a year before the fire
 #' (homologous year), or `"fixed"` for a window that ends at the fire.
-#' @param postFireRef The end of the post-fire window, in months after the fire.
+#' @param postFireRef The end of the post-fire window, in months after the fire. It cannot be
+#' smaller than `preFireRef`, or the window would start before the fire.
 #' @param minFireSize The minimum fire size, in hectares.
 #' @param config Settings created with [sev_config()].
 #'
@@ -195,6 +200,8 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
     stop("MODIS tasks need a product in modisProduct, for example \"MOD09A1\".")
   }
 
+  if(min(postFireRef) < max(preFireRef)) stop(SEV_WINDOW_TEXT, call. = FALSE)
+
   crsInfo <- sev_crs_resolve(config)
 
   # Generate combinations of parameters
@@ -207,6 +214,10 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
   colnames(taskCombns) <- c("satCode","procLevel", "modisProduct", "baseIndex",
                             "severityIndicator", "burntAreaDataset","referenceYear",
                             "preFireRef", "preFireType", "postFireRef", "minFireSize")
+
+  # The product is only for MODIS. Without it, tasks of other satellites could be repeated
+  taskCombns$modisProduct[!(taskCombns$satCode %in% c("MOD", "MYD"))] <- NA
+  taskCombns <- unique(taskCombns)
 
   # Generate a new task table
   nr <- nrow(taskCombns)

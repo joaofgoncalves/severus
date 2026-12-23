@@ -47,13 +47,16 @@
 #' @details
 #' **Metrics.** One row per fire, period, area and layer: `mean`, `median`, `sd`, percentiles
 #' (`p10`, `p25`, `p75`, `p90`), number of pixels with data (`n`) and their share of the area
-#' (`valid`). Layers `PRE` and `POST` have the spectral index. With a control, `controlMedian`
-#' and `adjMedian` (median minus the median of the control) are added. All are calculated on
-#' this computer, at no cost.
+#' (`valid`, from 0 to 1). Layers `PRE` and `POST` have the spectral index. With a control,
+#' `controlMedian`, `adjMedian` and `adjMean` (median and mean minus the median of the control) are
+#' added. All are calculated on this computer, at no cost.
+#'
+#' **Cost.** [sev_monitor_plan()] shows the periods and the expected processing first.
 #'
 #' **Control.** It can show changes that are not caused by the fire, such as a dry year. It
 #' is only as good as its similarity with the burned area: check that vegetation and terrain
-#' are alike before using adjusted values.
+#' are alike before using adjusted values. There is a warning when it has fewer than 100 pixels
+#' with data.
 #'
 #' @examples
 #' \dontrun{
@@ -94,6 +97,9 @@ sev_monitor_fire <- function(fires, satCode, baseIndex = "NBR", indicators = "RB
   }
   if(nrow(fires) == 0) stop("There are no fires to follow.", call. = FALSE)
 
+  snow <- sev_snow_note(sf::st_bbox(sf::st_transform(fires, 4326))[c("ymin", "ymax")], satCode, modisProduct, config)
+  if(!is.null(snow)) cli::cli_alert_warning(snow)
+
   classes <- sev_check_classes(classes, indicators)
   res     <- sev_sensor_get(satCode, modisProduct, procLevel)$resolution
   files   <- table <- controls <- list()
@@ -112,26 +118,28 @@ sev_monitor_fire <- function(fires, satCode, baseIndex = "NBR", indicators = "RB
       areas$control <- sev_control_area(fire, control, res)
       controls[[i]] <- areas$control
     }
-    sev_monitor_same(dir, areas, water, cfg)
+    about <- if(!is.null(control)) sev_control_text(control, areas$control, res)
+    sev_monitor_same(dir, areas, water, satCode, modisProduct, procLevel, cfg)
 
     tasks <- sev_monitor_tasks(fire, satCode, modisProduct, procLevel, baseIndex, indicators,
                                months, step, provisional, cfg, verbose)
 
     if(verbose && length(tasks) > 0){
-      cost <- length(tasks) * sum(vapply(areas, function(a) sev_eecu_general(satCode, 1, a$area_ha), 0))
+      cost <- sev_monitor_cost(length(tasks), areas, satCode)
       cli::cli_alert_info("Fire {fire$fire_id}: {length(tasks)} period{?s}, up to about {signif(cost, 2)} EECU-hours")
     }
 
     done <- lapply(tasks, function(task){
       out <- lapply(names(areas), function(area){
-        sev_monitor_period(areas[[area]], area, task, indicators, stats, water && area == "control", dir, cfg, verbose)
+        sev_monitor_period(areas[[area]], area, task, indicators, stats, water && area == "control", dir, cfg, verbose,
+                           about = if(area == "control") about)
       })
       do.call(rbind, out)
     })
     done <- do.call(rbind, done)
     if(is.null(done)) next
 
-    if(adjust) done <- rbind(done, sev_monitor_adjust(done, indicators))
+    if(adjust) done <- rbind(done, sev_monitor_adjust(done, indicators, about, cfg))
     done$fire_id <- fire$fire_id
     files[[i]]   <- done
 
@@ -149,12 +157,66 @@ sev_monitor_fire <- function(fires, satCode, baseIndex = "NBR", indicators = "RB
               controls = if(!is.null(control)) do.call(rbind, controls))
   rownames(out$rasters) <- NULL
 
-  if(stats){
-    write.csv(out$stats, file.path(folder, "metrics.csv"), row.names = FALSE, na = "")
-    if(!is.null(control)) sev_warn_control(out$stats)
-  }
+  if(stats) write.csv(out$stats, file.path(folder, "metrics.csv"), row.names = FALSE, na = "")
+  if(!is.null(control)) sev_warn_control(if(stats) out$stats else sev_count_control(out$rasters, indicators))
+
   class(out) <- "sev_monitor"
   return(out)
+}
+
+
+#' Periods and cost of following a fire
+#'
+#' Shows what [sev_monitor_fire()] would calculate, before any quota is used. It does not
+#' connect to Google.
+#'
+#' @inheritParams sev_monitor_fire
+#'
+#' @return A data frame with one row per fire: `fire_id`, `periods` that can be calculated now,
+#' periods that are still `open`, `area_ha`, `control_ha` (`NA` without a control) and `eecu`, the
+#' expected processing in EECU-hours. Periods that you already have are not calculated again, so
+#' the real cost can be lower. It is a general value, which can be wrong by several times.
+#'
+#' @examples
+#' square <- sf::st_buffer(sf::st_sfc(sf::st_point(c(148.5, -36.5)), crs = 4326), 1000)
+#' fire   <- sev_fires_read(sf::st_sf(day = "2019-12-26", geometry = square), dateField = "day")
+#' config <- sev_config(projectDir = tempdir())
+#'
+#' # An unburned area for comparison costs more, because it is also calculated
+#' sev_monitor_plan(fire, "HLS", months = 24, config = config)
+#' sev_monitor_plan(fire, "HLS", months = 24, control = sev_control_ring(), config = config)
+#'
+#' @export
+#'
+
+sev_monitor_plan <- function(fires, satCode, baseIndex = "NBR", months = 24, step = 3, control = NULL,
+                             provisional = FALSE, modisProduct = NA, procLevel = "L2A", config = sev_config_get()){
+
+  if(!inherits(fires, "sf") || !all(c("fire_id", "fire_date", "area_ha") %in% names(fires))){
+    stop("Read the fires with sev_fires_read() first.", call. = FALSE)
+  }
+  if(!is.numeric(step) || step < 1 || !is.numeric(months) || months < step){
+    stop("months and step must be positive, and months at least as long as step.", call. = FALSE)
+  }
+  fires <- fires[!is.na(fires$fire_date) & !sf::st_is_empty(fires), ]
+  if(nrow(fires) == 0) stop("There are no fires to follow.", call. = FALSE)
+  res   <- sev_sensor_get(satCode, modisProduct, procLevel)$resolution
+
+  do.call(rbind, lapply(seq_len(nrow(fires)), function(i){
+    fire  <- fires[i, ]
+    areas <- list(burned = fire)
+    if(!is.null(control)) areas$control <- sev_control_area(fire, control, res)
+    tasks <- sev_monitor_tasks(fire, satCode, modisProduct, procLevel, baseIndex, "RBR",
+                               months, step, provisional, sev_monitor_config(fire, config), verbose = FALSE)
+    data.frame(fire_id = fire$fire_id, periods = length(tasks), open = attr(tasks, "open"), area_ha = fire$area_ha,
+               control_ha = if(is.null(control)) NA_real_ else areas$control$area_ha,
+               eecu = sev_monitor_cost(length(tasks), areas, satCode))
+  }))
+}
+
+
+sev_monitor_cost <- function(periods, areas, satCode){
+  periods * sum(vapply(areas, function(a) sev_eecu_general(satCode, 1, a$area_ha), 0))
 }
 
 
@@ -263,6 +325,25 @@ sev_local_crs <- function(x){
 }
 
 
+# How the control was made, for the metadata
+sev_control_text <- function(control, area, resolution){
+  size <- paste(signif(area$area_ha, 4), "ha")
+  if(!inherits(control, "sev_control")) return(paste0("Polygon of the user, ", size))
+  gap  <- max(control$gap, resolution)
+  paste0("Ring from ", gap, " to ", gap + control$width, " m outside the fire, ", size,
+         if(!is.null(control$exclude)) "; other fires left out", if(!is.null(control$mask)) "; only inside the mask of the user",
+         if(control$water) "; permanent water left out")
+}
+
+
+# Pixels with data in the rasters of the control
+sev_count_control <- function(rasters, indicators){
+  r   <- rasters[rasters$area == "control" & rasters$layer %in% indicators, c("fire_id", "area", "layer", "path")]
+  r$n <- vapply(r$path, function(p) as.numeric(terra::global(terra::rast(p), "notNA")[1, 1]), 0, USE.NAMES = FALSE)
+  return(r)
+}
+
+
 # The control is weak when it has few pixels
 sev_warn_control <- function(stats, few = 100){
   weak <- stats[stats$area == "control" & !(stats$layer %in% c("PRE", "POST")) & stats$n < few, ]
@@ -292,27 +373,50 @@ sev_monitor_config <- function(fire, config){
 
 # Stop if the files in the folder were made in another way. A small text file keeps what
 # was used.
-sev_monitor_same <- function(dir, areas, water, config){
+sev_monitor_same <- function(dir, areas, water, satCode, modisProduct, procLevel, config){
 
   shape <- function(x) cli::hash_md5(sf::st_as_text(sf::st_geometry(x), digits = 8))
   new   <- list(date     = as.character(areas$burned$fire_date),
                 shape    = shape(areas$burned),
                 settings = cli::hash_md5(as.character(jsonlite::toJSON(config[c("crs", "s2CloudMask", "s2ClearScore", "maskDilated", "maskSnow")], null = "null"))))
   if(!is.null(areas$control)) new$control <- paste(shape(areas$control), water)
+  for(index in config$indices) new[[paste("formula of", index$code)]] <- index$formula
+  # These are not in the names of the files
+  product <- paste("product or level of", satCode)
+  new[[product]] <- if(satCode %in% c("MOD", "MYD")) modisProduct else procLevel
 
   path <- file.path(dir, "monitor.json")
   if(file.exists(path)){
     old   <- jsonlite::fromJSON(path)
+    # Folders of version 0.3.0 only have it in the metadata of the files
+    if(is.null(old[[product]])) old[[product]] <- sev_monitor_product(dir, satCode, procLevel)
     names <- c(date = "ignition date", shape = "shape", settings = "calculation settings", control = "control")
     both  <- intersect(names(old), names(new))
     diff  <- both[!vapply(both, function(x) identical(old[[x]], new[[x]]), logical(1))]
     if(length(diff) > 0){
-      stop("Fire ", areas$burned$fire_id, " already has results with another ", paste(names[diff], collapse = " and "),
+      stop("Fire ", areas$burned$fire_id, " already has results with another ", paste(ifelse(diff %in% names(names), names[diff], diff), collapse = " and "),
            ". Use another folder, or remove ", dir, ".", call. = FALSE)
     }
     new <- utils::modifyList(old, new)
   }
   writeLines(jsonlite::toJSON(new, auto_unbox = TRUE, pretty = TRUE), path)
+}
+
+
+# Product (MODIS) or processing level of the files of a satellite in a folder
+sev_monitor_product <- function(dir, satCode, procLevel){
+
+  files <- list.files(dir, paste0("_", satCode, "_.*[.]meta[.]csv$"), full.names = TRUE)
+  if(length(files) == 0) return(NULL)
+
+  modis <- satCode %in% c("MOD", "MYD")
+  found <- unique(vapply(files, function(f){
+    meta  <- read.csv(f, colClasses = "character")
+    value <- meta$Value[match(if(modis) "SatCollectionData" else "SatProcLevel", meta$Parameter)]
+    if(modis) sub("^.*Product: *", "", value) else value
+  }, ""))
+  if(!modis && identical(found, sev_proc_level_name(procLevel))) return(procLevel)
+  paste(found, collapse = " and ")   # several: the folder is refused
 }
 
 
@@ -342,17 +446,18 @@ sev_monitor_tasks <- function(fire, satCode, modisProduct, procLevel, baseIndex,
       if(verbose) cli::cli_alert_warning("Fire {fire$fire_id}, month {ends[k]}: {check$problems}")
       next
     }
-    if(check$completeOn > Sys.Date() && !provisional){ open <- open + 1; next }
-    if(sev_window_dates(task, fire$fire_date)$post[1] > Sys.Date()){ open <- open + 1; next }
+    if(check$completeOn > sev_today() && !provisional){ open <- open + 1; next }
+    if(sev_window_dates(task, fire$fire_date)$post[1] > sev_today()){ open <- open + 1; next }
     out[[length(out) + 1]] <- task
   }
   if(open > 0 && verbose) cli::cli_alert_info("Fire {fire$fire_id}: {open} period{?s} not complete yet.")
+  attr(out, "open") <- open
   return(out)
 }
 
 
 # Files of one area and period. Only the layers that do not exist are calculated.
-sev_monitor_period <- function(area, areaName, task, indicators, stats, water, dir, config, verbose){
+sev_monitor_period <- function(area, areaName, task, indicators, stats, water, dir, config, verbose, about = NULL){
 
   layers  <- c(indicators, "NPRE", "NPOST", if(stats) c("PRE", "POST"))
   paths   <- vapply(layers, function(x) sev_monitor_path(dir, area, task, x, areaName, config), "")
@@ -378,7 +483,7 @@ sev_monitor_period <- function(area, areaName, task, indicators, stats, water, d
       names(one) <- x
       terra::writeRaster(one, part, overwrite = TRUE, datatype = "INT4S", gdal = c("COMPRESS=DEFLATE", "PREDICTOR=2"))
       if(!file.copy(part, paths[[x]], overwrite = TRUE)) stop("Could not save ", paths[[x]], call. = FALSE)
-      if(x %in% indicators) sev_monitor_meta(task, x, areaName, area, paths[[x]], config)
+      sev_monitor_meta(task, x, if(x %in% indicators) x else indicators[1], areaName, area, paths[[x]], config, about)
     }
   }
 
@@ -420,9 +525,9 @@ sev_monitor_path <- function(dir, shape, task, layer, area, config){
 }
 
 
-sev_monitor_meta <- function(task, layer, area, shape, path, config){
+sev_monitor_meta <- function(task, layer, indicator, area, shape, path, config, about = NULL){
 
-  task$severityIndicator <- layer
+  task$severityIndicator <- indicator
   dates <- sev_window_dates(task, shape$fire_date)$post
   open  <- sev_task_check(task, config, fireDates = shape$fire_date)$completeOn
 
@@ -430,19 +535,23 @@ sev_monitor_meta <- function(task, layer, area, shape, path, config){
     ProductType       = c(burned   = "Severity of one fire over time",
                           control  = "Change in the unburned control area of one fire",
                           adjusted = "Severity of one fire over time, minus the median of the control")[[area]],
-    ProductStatus     = if(open > Sys.Date()) "Provisional: the period has not ended" else "Complete",
+    ProductStatus     = if(open > sev_today()) "Provisional: the period has not ended" else "Complete",
     BurntAreaDataset  = paste("Fire", shape$fire_id),
+    IgnitionDates     = "Given with the fire",
+    Region            = "N/A",
+    OverlappingFires  = "N/A",
+    ControlArea       = if(is.null(about)) "N/A" else about,
     NumberOfFires     = 1,
     FirstFireDate     = shape$fire_date,
     LastFireDate      = shape$fire_date,
     MinFireSize       = "N/A",
     WindowsCompleteOn = open))
-  sev_meta_write(meta, path)
+  sev_meta_write(sev_meta_layer(meta, layer, sev_base_index(task)), path)
 }
 
 
 # Severity minus the median change of the control, as separate rasters
-sev_monitor_adjust <- function(files, indicators){
+sev_monitor_adjust <- function(files, indicators, about, config){
 
   out <- list()
   for(k in which(files$area == "burned" & files$layer %in% indicators)){
@@ -457,8 +566,9 @@ sev_monitor_adjust <- function(files, indicators){
                          gdal = c("COMPRESS=DEFLATE", "PREDICTOR=2"))
       old <- paste0(files$path[k], ".meta.csv")
       if(file.exists(old)){
-        meta <- read.csv(old, colClasses = "character")
-        sev_meta_write(sev_meta_fill(meta, list(
+        meta <- read.csv(old, colClasses = "character", na.strings = NULL, fileEncoding = "UTF-8")
+        sev_meta_write(sev_meta_fill(sev_meta_current(meta, config), list(
+          ControlArea      = about,
           ProductType      = "Severity of one fire over time, minus the median of the control",
           OtherCorrections = paste("Median of the control subtracted:", mid / 10000))), new)
       }
@@ -621,6 +731,13 @@ sev_monitor_stats <- function(files, areas, classes, resolution){
 #'
 #' @return The values in the plot, invisibly.
 #'
+#' @examples
+#' \dontrun{
+#' m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 24, stats = TRUE,
+#'                       control = sev_control_ring())
+#' sev_plot_monitor(m)
+#' }
+#'
 #' @export
 #'
 
@@ -635,7 +752,7 @@ sev_plot_monitor <- function(x, layer = NULL, fire = NULL, ...){
   tab  <- tab[tab$fire_id == fire & tab$layer == layer & tab$n > 0, ]
   if(nrow(tab) == 0) stop("There are no values of ", layer, " for fire ", fire, ".", call. = FALSE)
 
-  color <- c(burned = "#B5451B", control = "#3B7A57")
+  color <- c(burned = "#B5451B", control = "#2A6FBB")
   lim   <- range(tab$p25, tab$p75, if(layer %in% c("PRE", "POST")) NULL else 0)
   if(length(unique(tab$area)) > 1) lim[2] <- lim[2] + 0.2 * diff(lim)   # room for the legend
   args  <- utils::modifyList(list(

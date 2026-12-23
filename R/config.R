@@ -15,24 +15,41 @@
 #' @param file File with the polygons, instead of an asset: any format that GDAL reads. The
 #' path can be relative to the project folder.
 #' @param layer Layer of the file, if it has several.
-#' @param dateQuality For files, field with the quality of the dates, or one value for all
-#' fires, such as `"approximate"`.
+#' @param dateQuality Field with the quality of the dates, or one value for all fires, such as
+#' `"approximate"`. [sev_fires_check()] reports the dates that are not `"exact"`.
 #' @param dateField Field with the ignition date.
 #' @param yearField Field with the year of each fire, if there is one. Otherwise the
 #' year is taken from the ignition date. If your fire year does not start in January,
-#' this field must hold the fire year: see [sev_fire_year()].
+#' this field must hold the fire year: see [sev_fire_year()]. Only for assets: with a file,
+#' the year always comes from the ignition date.
 #' @param areaField Field with the burned area in hectares, if there is one. Otherwise
 #' the area is calculated from the polygons.
 #' @param idField Field that identifies each fire, if there is one.
 #' @param dateFormat How dates are written. `NULL`: text that starts with `YYYY-MM-DD`.
 #' `"time"`: Earth Engine time numbers. Otherwise a pattern, for example
-#' `"dd/MM/yyyy"`.
-#' @param excludeDates Dates to leave out because the dataset uses them as
-#' placeholders for unknown dates. Must match the field text exactly; `{year}` is
-#' replaced by the reference year. For example `"{year}-01-01 00:00:00"`.
+#' `"dd/MM/yyyy"`. See *Ignition dates* below.
+#' @param excludeDates Dates to leave out, because the dataset uses them when the day is not
+#' known. Write them as year-month-day, whatever the format of the dataset is, or as they are
+#' in the field. `{year}` is replaced by the reference year. For example `"{year}-01-01"`. In
+#' an asset, a date with a time, such as `"{year}-01-01 00:00:00"`, only leaves out the fires with
+#' exactly that text, so fires with a real time on that day are kept.
 #' @param url Web page of the dataset, written to the product metadata.
 #'
 #' @return A list of class `sev_dataset`.
+#'
+#' @section Ignition dates:
+#' | Accepted | Example | `dateFormat` |
+#' |---|---|---|
+#' | Field of type date, or date and time (files) | | `NULL` |
+#' | Text, year first | `2024-08-31`, `2024-08-31 14:30` | `NULL` |
+#' | Text, year first, with slashes | `2024/08/31` | `"yyyy/MM/dd"` |
+#' | Text, day first | `31/08/2024`, `31-08-2024`, `31.08.2024` | `"dd/MM/yyyy"`, `"dd-MM-yyyy"`, `"dd.MM.yyyy"` |
+#' | Text, month first | `08/31/2024` | `"MM/dd/yyyy"` |
+#' | Text or number, without separators | `20240831` | `"yyyyMMdd"` |
+#' | Earth Engine time, in milliseconds (assets) | `1725062400000` | `"time"` |
+#'
+#' A time after the date is ignored. Years with two digits, names of months, and a year or a
+#' month alone are not accepted.
 #'
 #' @examples
 #' sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
@@ -66,6 +83,15 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
   if(!is.null(asset) && !is.null(file)){
     stop("Give an asset or a file, not both.")
   }
+  if(!is.null(yearField) && !is.null(file)){
+    stop("yearField is only for assets. With a file, the year comes from the ignition date.", call. = FALSE)
+  }
+  if(!is.null(excludeDates) && !is.character(excludeDates)){
+    stop("excludeDates must be text, for example \"{year}-01-01\".", call. = FALSE)
+  }
+  if(!is.null(file) && anyNA(sev_exclude_days(gsub("{year}", "2000", excludeDates, fixed = TRUE), dateFormat))){
+    stop("excludeDates cannot be read as dates. Write them as year-month-day, for example \"{year}-01-01\".", call. = FALSE)
+  }
   if(!grepl("^[A-Za-z]+$", code)){
     stop("code must have letters only, because it is joined to the year in file names.")
   }
@@ -98,9 +124,12 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' package has no built-in region, account or dataset.
 #'
 #' @param projectCode Short code at the start of every product file name.
-#' @param productVersion Version label at the end of every product file name.
-#' @param productVersionFull Full version number, written to the metadata.
+#' @param productVersion Version of the products, at the end of every file name: `"v01"` to
+#' `"v99"`. A number, such as `4`, is also accepted. See [sev_version_check()] for the rules.
+#' @param productVersionFull Full version number for the metadata, as major.minor.patch, for
+#' example `"v3.1.0"`. By default, the major version followed by zeros.
 #' @param datasets One [sev_dataset()] or a list of them.
+#' @param indices Your own spectral indices: one [sev_index()] or a list of them.
 #' @param crs Coordinate system of the products: an EPSG code, or `"auto"` to
 #' choose one from `region` with [sev_crs_choose()].
 #' @param region Area to process, as `c(xmin, ymin, xmax, ymax)` in degrees.
@@ -114,27 +143,36 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @param s2ClearScore Minimum Cloud Score+ of a clear pixel, from 0 to 1. See
 #' [sev_mask_clouds_s2cs()].
 #' @param maskDilated Also mask the pixels next to clouds in Landsat images?
-#' @param maskSnow Also mask snow? Useful in cold regions. Not available for MODIS
-#' vegetation products.
+#' @param maskSnow Also mask snow? Use it where there is snow in some of the time windows,
+#' because snow before and after a fire can hide it. The masks of VIIRS and of the MODIS
+#' vegetation products always remove snow.
 #' @param fireLoop How the fires of a batch are put together: `"iterate"`, one after
 #' another, or `"map"`, side by side. Each fire is calculated in the same way, with its
-#' own ignition date, and the results are the same. `"map"` is faster and uses less
-#' quota for batches of more than about 50 fires.
-#' @param batchFires Most fires that are calculated and exported together.
-#' @param batchWidth Largest width and height of a group of fires, in metres.
+#' own ignition date, and the results are the same. `"map"` accepts more fires in one batch
+#' and can be faster, but smaller batches use much less quota than one large batch.
+#' @param batches How the fires of a job are divided. Each batch is one export, and the files
+#' are joined at the end. `"auto"` (recommended) uses `batchFires` and `batchWidth`; a number
+#' makes that many batches; `1` makes one export with all the fires, which can use several
+#' times more quota. The products are the same. `vignette("catalogues")` compares cost and time.
+#' @param batchFires With `batches = "auto"`, most fires in a batch.
+#' @param batchWidth With `batches = "auto"`, largest width and height of a batch, in metres.
 #' @param extraLayers Other rasters to save: `"DATE"` (ignition date, in days since
 #' 1970-01-01), `"NPRE"` and `"NPOST"` (clear observations before and after the fire).
 #' @param projectDir Folder for downloads, job records and logs.
 #' @param geeProject Google Cloud project used by Earth Engine.
-#' @param geeUser Name of the `rgee` user profile. Optional.
+#' @param geeUser Name of the login saved on this computer (the `user` of `rgee`), not the
+#' e-mail. Only needed if you use more than one Google account.
 #' @param storage Where exports go before they are downloaded: `"drive"` (Google Drive) or
 #' `"gcs"` (Google Cloud Storage).
 #' @param driveFolder Folder that receives the exports.
 #' @param bucket Google Cloud Storage bucket, when `storage = "gcs"`.
-#' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
-#' stored for the usage warnings planned for the job engine.
+#' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to stop
+#' sending work: see [sev_job_run()].
 #' @param projectName,projectWebsite,contactEntity,contactAddress,contactEmail
-#' Project details written to the product metadata.
+#' Name and website of the project, and who to contact about the products: a person or
+#' institution, its postal address and email. They are optional, and are written in the
+#' metadata next to each product, which others can read. See [sev_meta_update()] for
+#' products that exist.
 #'
 #' @return A list of class `sev_config`.
 #'
@@ -155,8 +193,9 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 
 sev_config <- function(projectCode        = "SEV",
                        productVersion     = "v03",
-                       productVersionFull = "v3.0.0",
+                       productVersionFull = NULL,
                        datasets           = list(),
+                       indices            = list(),
                        crs                = "auto",
                        region             = NULL,
                        fireYearStart      = 1,
@@ -165,6 +204,7 @@ sev_config <- function(projectCode        = "SEV",
                        maskDilated        = TRUE,
                        maskSnow           = FALSE,
                        fireLoop           = "iterate",
+                       batches            = "auto",
                        batchFires         = 50,
                        batchWidth         = 150000,
                        extraLayers        = NULL,
@@ -182,14 +222,14 @@ sev_config <- function(projectCode        = "SEV",
                        contactEmail       = NULL){
 
   # File name fields are separated by "_", so it cannot be part of them
-  for(nm in c("projectCode", "productVersion")){
-    sev_check_string(get(nm), nm)
-    if(!grepl("^[A-Za-z0-9.-]+$", get(nm))){
-      stop(nm, " can only have letters, numbers, '.' and '-'.")
-    }
+  sev_check_string(projectCode, "projectCode")
+  if(!grepl("^[A-Za-z0-9.-]+$", projectCode)){
+    stop("projectCode can only have letters, numbers, '.' and '-'.")
   }
+  version            <- sev_version_numbers(productVersion, productVersionFull)
+  productVersion     <- version$short
+  productVersionFull <- version$full
 
-  sev_check_string(productVersionFull, "productVersionFull")
   sev_check_string(projectDir, "projectDir")
   sev_check_string(driveFolder, "driveFolder")
 
@@ -205,13 +245,20 @@ sev_config <- function(projectCode        = "SEV",
   if(!is.list(datasets) || !all(vapply(datasets, inherits, logical(1), "sev_dataset"))){
     stop("datasets must be created with sev_dataset().")
   }
-  for(nm in c("name", "code")){
-    vals <- vapply(datasets, function(x) x[[nm]], character(1))
-    if(anyDuplicated(vals)){
-      stop("Each dataset needs its own ", nm, ".")
-    }
-  }
+  sev_check_datasets(datasets)
   names(datasets) <- vapply(datasets, function(x) x$name, character(1))
+
+  # Accept a single index or a list of them
+  if(inherits(indices, "sev_index")){
+    indices <- list(indices)
+  }
+  if(!is.list(indices) || !all(vapply(indices, inherits, logical(1), "sev_index"))){
+    stop("indices must be created with sev_index().")
+  }
+  names(indices) <- vapply(indices, function(x) x$code, character(1))
+  if(anyDuplicated(names(indices))){
+    stop("Each index needs its own code.")
+  }
 
   if(!identical(crs, "auto")){
     crs <- sev_check_crs(crs)
@@ -229,6 +276,7 @@ sev_config <- function(projectCode        = "SEV",
   if(!(s2CloudMask %in% c("csplus", "qa60"))){
     stop("s2CloudMask must be \"csplus\" or \"qa60\".")
   }
+  batches <- sev_check_batches(batches) %||% "auto"
   if(!is.numeric(batchFires) || !isTRUE(batchFires >= 1) || !is.numeric(batchWidth) || !isTRUE(batchWidth > 0)){
     stop("batchFires and batchWidth must be positive.")
   }
@@ -263,6 +311,7 @@ sev_config <- function(projectCode        = "SEV",
     productVersion     = productVersion,
     productVersionFull = productVersionFull,
     datasets           = datasets,
+    indices            = indices,
     crs                = crs,
     region             = region,
     fireYearStart      = as.integer(fireYearStart),
@@ -271,6 +320,7 @@ sev_config <- function(projectCode        = "SEV",
     maskDilated        = maskDilated,
     maskSnow           = maskSnow,
     fireLoop           = fireLoop,
+    batches            = batches,
     batchFires         = batchFires,
     batchWidth         = batchWidth,
     extraLayers        = extraLayers,
@@ -355,6 +405,17 @@ sev_config_set <- function(config){
 
 sev_config_read <- function(path){
 
+  vals <- sev_config_values(path)
+  tryCatch(do.call(sev_config, vals), error = function(e){
+    how <- if(length(sev_same_code(vals$datasets)) > 0) "Open its folder in sev_app(), which corrects it, or change" else "Correct"
+    stop("The settings in ", path, " cannot be used. ", conditionMessage(e), " ", how, " the file in a text editor.", call. = FALSE)
+  })
+}
+
+
+# Values of a settings file, before they are checked together
+sev_config_values <- function(path){
+
   if(!file.exists(path)){
     stop("Settings file not found: ", path)
   }
@@ -367,8 +428,8 @@ sev_config_read <- function(path){
   }
 
   vals$datasets <- lapply(unname(vals$datasets), function(x) do.call(sev_dataset, x))
-
-  return(do.call(sev_config, vals))
+  vals$indices  <- lapply(unname(vals$indices), function(x) do.call(sev_index, x))
+  return(vals)
 }
 
 
@@ -383,9 +444,12 @@ sev_config_write <- function(config, path, overwrite = FALSE){
   if(file.exists(path) && !overwrite){
     stop("The file already exists: ", path, ". Use overwrite = TRUE to replace it.")
   }
+  # A list can be changed without sev_config(). A file that cannot be read back is never saved.
+  sev_check_datasets(config$datasets)
 
   vals <- unclass(config)
   vals$datasets <- lapply(unname(vals$datasets), function(x) sev_drop_null(unclass(x)))
+  vals$indices  <- if(length(vals$indices) > 0) lapply(unname(vals$indices), unclass)
 
   yaml::write_yaml(sev_drop_null(vals), path)
   return(invisible(path))
@@ -405,6 +469,8 @@ print.sev_config <- function(x, ...){
   cat("  Region         :", show(x$region), "\n")
   cat("  Fire year from :", month.name[x$fireYearStart], "\n")
   cat("  Project folder :", x$projectDir, "\n")
+  cat("  Project name   :", show(x$projectName), "\n")
+  cat("  Contact        :", show(c(x$contactEntity, x$contactAddress, x$contactEmail)), "\n")
   cat("  GEE project    :", show(x$geeProject), "\n")
   cat("  EECU quota     :", show(x$eecuQuota), "\n")
   return(invisible(x))
@@ -414,6 +480,30 @@ print.sev_config <- function(x, ...){
 ## ----------------------------------------------------------------------------------- ##
 ## INTERNAL HELPERS ----
 ## ----------------------------------------------------------------------------------- ##
+
+
+# Names of the datasets that share a code, for each repeated code
+sev_same_code <- function(datasets, field = "code"){
+  datasets <- unname(datasets)
+  value    <- vapply(datasets, function(x) x[[field]], "")
+  name     <- vapply(datasets, function(x) x$name, "")
+  same     <- split(name, factor(value, unique(value)))
+  same[lengths(same) > 1]
+}
+
+
+# The name finds a dataset, and the code is part of the file names
+sev_check_datasets <- function(datasets){
+  same <- sev_same_code(datasets, "name")
+  if(length(same) > 0){
+    stop("Each dataset needs its own name. More than one is called ", paste(names(same), collapse = ", "), ".", call. = FALSE)
+  }
+  same <- sev_same_code(datasets)
+  if(length(same) > 0){
+    stop("Each dataset needs its own code, because it is part of the file names. ",
+         paste(sprintf("%s have the code %s.", vapply(same, paste, "", collapse = " and "), names(same)), collapse = " "), call. = FALSE)
+  }
+}
 
 
 # Find one of the datasets in the settings by name

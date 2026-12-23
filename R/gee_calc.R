@@ -7,11 +7,23 @@
 #' @param baseIndex The spectral index to be calculated (character).
 #' @param satCode The satellite code (character). Default is NULL.
 #' @param modisProduct The MODIS product (character). Default is NULL.
+#' @param config Settings created with [sev_config()], with your own indices.
 #' @return The spectral index calculation function.
 #' @export
 #'
 
-sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
+sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL, config=sev_config_get()){
+
+  # Index of the user, see sev_index()
+  userIndex <- config$indices[[baseIndex]]
+  if(!is.null(userIndex)){
+    return(function(img) sev_calc_formula(img, userIndex))
+  }
+
+  # HLS has the reflectance of Landsat 8
+  if(!is.null(satCode) && satCode %in% c("HLSL30", "HLSS30")){
+    satCode <- "L8OLI"
+  }
 
   if((baseIndex %in% c("TCTB","TCTG","TCTW","NBRP")) && is.null(satCode)){
     stop("The spectral index is specific to a satellite which has not been defined. Check satCode")
@@ -33,7 +45,7 @@ sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
     MIRBI   = sev_calc_mirbi,
     CSI     = sev_calc_csi,
 
-    # New indices added from Duarte Velho contributed code:
+    # Other indices:
     BAI   = sev_calc_bai,
     DBSI  = sev_calc_dbsi,
     NBR2  = sev_calc_nbr2,
@@ -50,7 +62,9 @@ sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
       L8OLI = sev_calc_nbrp,
       L9OLI = sev_calc_nbrp,
       MOD   = sev_calc_nbrp,
-      MYD   = sev_calc_nbrp
+      MYD   = sev_calc_nbrp,
+      VNP13A1 = sev_calc_nbrp,
+      VJ213A1 = sev_calc_nbrp
     ),
 
     TCTB = list(
@@ -113,10 +127,16 @@ sev_get_mask_fun <- function(satCode, modisProduct=NULL, config=sev_config_get()
   snow    <- config$maskSnow
   dilated <- config$maskDilated
 
+  # Satellites described in sev_sensor_data()
+  sensor <- sev_sensor_data(satCode)
+  if(!is.null(sensor)){
+    return(function(img) sensor$mask(img, dilated=dilated, snow=snow))
+  }
+
   s2 <- if(config$s2CloudMask == "csplus"){
     function(img) sev_mask_clouds_s2cs(img, threshold=config$s2ClearScore, snow=snow)
   }else{
-    sev_mask_clouds_s2
+    function(img) sev_mask_clouds_s2(img, snow=snow)
   }
   mod09a1 <- function(img) sev_mask_clouds_mod09a1(img, snow=snow)
 
@@ -167,6 +187,12 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 
   if((satCode %in% c("L5TM", "L7ETM", "L8OLI", "L9OLI")) && is.null(procLevel)){
     stop("Processing level (procLevel) must be defined")
+  }
+
+  # Satellites described in sev_sensor_data()
+  sensor <- sev_sensor_data(satCode)
+  if(!is.null(sensor)){
+    return(sensor$scale)
   }
 
   scaleFuns <- list(
@@ -251,6 +277,14 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 #' observations before or after the fire have no data. Where fires of the same year
 #' overlap, the most recent one is kept.
 #'
+#' @examples
+#' \dontrun{
+#' # Image of one task, to use in your own Earth Engine code
+#' fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2020)
+#' image <- sev_gee_severity(task, fires)
+#' image$bandNames()$getInfo()
+#' }
+#'
 #' @export
 #'
 
@@ -264,6 +298,7 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
   baseIndex          = sev_base_index(task)      # Base index name, eg NBR
   preFireWindowType  = sev_pre_fire_type(task)
   postFireWindowDays = sev_post_window_days(task)
+  compositeDays      = sev_composite_days(satCode, modisProduct)
 
   # Adjust to the proper homologous year depending on the number of days
   # since fire
@@ -286,6 +321,10 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
   sensors  = lapply(members, function(x) sev_gee_sensor(x, procLevel, modisProduct, baseIndex,
                                                         harmonize = satCode == "LTH",
                                                         config    = config))
+
+  # Whole numbers. Indices without limits, such as BAI, can pass the largest one, and the
+  # smallest means no data. The limits are a bit lower because decimal numbers are rounded.
+  scale_int = function(img) img$multiply(10000)$clamp(-2147480000, 2147480000)$toInt()
 
   # Image without data: keeps the calculation valid when a fire has no images
   emptyImg = ee$Image$constant(0)$toFloat()$rename("INDEX")$updateMask(0)
@@ -348,6 +387,16 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
         ee$Number(nr_yrs_to_subtract), 'year')
     }
 
+    # MODIS and VIIRS images join several days and have the date of the first one. In the
+    # pre-fire window, their last day must be before the fire: the window moves back and
+    # keeps its length
+    if(compositeDays > 1){
+      lastStart       = fd$advance(-(compositeDays - 1), 'day')
+      moveBack        = prefireDate_end$difference(lastStart, 'day')$max(0)$multiply(-1)
+      prefireDate_sta = prefireDate_sta$advance(moveBack, 'day')
+      prefireDate_end = prefireDate_end$advance(moveBack, 'day')
+    }
+
     # Pre- and post-fire reference images
     preFireCol  = index_series(prefireDate_sta, prefireDate_end, selFeat$geometry())
     postFireCol = index_series(postfireDate_sta, postfireDate_end, selFeat$geometry())
@@ -379,12 +428,12 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
         stop("Wrong value in severityIndicator for method sev_gee_severity")
       }
 
-      bands[[severityIndicator]] = img$multiply(10000)$toInt()$rename(severityIndicator)
+      bands[[severityIndicator]] = scale_int(img)$rename(severityIndicator)
     }
 
     # Spectral index before and after the fire
-    if("PRE" %in% extra)  bands$PRE  = preFire$multiply(10000)$toInt()$rename("PRE")
-    if("POST" %in% extra) bands$POST = postFire$multiply(10000)$toInt()$rename("POST")
+    if("PRE" %in% extra)  bands$PRE  = scale_int(preFire)$rename("PRE")
+    if("POST" %in% extra) bands$POST = scale_int(postFire)$rename("POST")
 
     # Ignition date and number of clear observations
     fireDays      = ee$Number(fd$millis())$divide(86400000)$round()
@@ -463,7 +512,10 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 
   cloud_mask_fun = sev_get_mask_fun(satCode, modisProduct, config)
   scale_data_fun = sev_get_scale_fun(satCode, procLevel, modisProduct)
-  base_index_fun = sev_get_index_fun(baseIndex, satCode, modisProduct)
+
+  # TM and ETM+ adjusted to OLI also use the tasseled cap of OLI
+  toOLI          = harmonize && satCode %in% c("L5TM", "L7ETM")
+  base_index_fun = sev_get_index_fun(baseIndex, if(toOLI) "L8OLI" else satCode, modisProduct, config)
 
   if(is.null(base_index_fun)){
     stop("Index ", baseIndex, " is not available for ", satCode, ".")
@@ -477,7 +529,7 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
   }
 
   # Adjust TM and ETM+ to OLI
-  if(harmonize && satCode %in% c("L5TM", "L7ETM")){
+  if(toOLI){
     steps = c(steps, sev_adjust_etm_oli)
   }
 
@@ -493,8 +545,8 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 
 #' Export a severity image
 #'
-#' Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing quota (EECU) of
-#' the connected account.
+#' Starts the export of an image to Google Drive or Google Cloud Storage. This uses processing
+#' quota (EECU) of the connected account.
 #'
 #' All exports with the same coordinate system and pixel size share one pixel grid, so
 #' they can be joined without changing any value.
@@ -509,6 +561,17 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 #' @param requestID Number that Google uses to refuse the same request twice.
 #'
 #' @return The Google Earth Engine export task.
+#'
+#' @examples
+#' \dontrun{
+#' # Needs a connection, and uses quota. `task` is from sev_task_get()
+#' fires  <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+#' image  <- sev_gee_severity(task, fires)
+#' export <- sev_gee_export(image, name = "my_severity", crs = 32755, resolution = 20,
+#'                          region = c(600000, 6000000, 620000, 6020000))
+#' sev_gee_task_wait(export)
+#' sev_gee_download(export, outFolder = "products")
+#' }
 #'
 #' @export
 #'
@@ -584,6 +647,7 @@ sev_gee_process_task <- function(task, config = sev_config_get(), cog = FALSE){
   if(!check$ok){
     stop(paste(check$problems, collapse = " "))
   }
+  for(w in check$warnings) warning(w, call. = FALSE)
 
   crs       = sev_task_crs(task, config)
   fireTable = sev_ee_fires(task, config)
@@ -626,7 +690,7 @@ SEV_NODATA <- -2147483648
 
 
 # Fires of a task, as an Earth Engine collection
-sev_task_fires <- function(task, config = sev_config_get()){
+sev_task_fires <- function(task, config = sev_config_get(), dateQuality = NULL){
 
   dataset <- sev_dataset_get(sev_ba_dataset(task), config)
 
@@ -646,7 +710,8 @@ sev_task_fires <- function(task, config = sev_config_get()){
     dateFormat    = dataset$dateFormat,
     excludeDates  = dataset$excludeDates,
     fireYearStart = config$fireYearStart,
-    region        = config$region)
+    region        = config$region,
+    dateQuality   = dateQuality)
 
   return(fires)
 }

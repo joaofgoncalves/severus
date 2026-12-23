@@ -84,6 +84,55 @@ test_that("metrics agree with the rasters, and the control is subtracted", {
   expect_error(sev_plot_monitor(m, "DELTA"), "no values")
 })
 
+test_that("periods and cost are known before anything is calculated", {
+  g      <- fake_images()
+  config <- sev_config(projectDir = withr::local_tempdir())
+  fires  <- sev_fires_read(shapes(code = c("a", "b", "c"), fire_date = c("2019-08-20", as.character(Sys.Date() - 240), NA)), idField = "code")
+  plan   <- sev_monitor_plan(fires, "L8OLI", months = 24, config = config)
+  expect_equal(plan$fire_id, c("a", "b"))
+  expect_equal(plan$periods, c(8, 2))
+  expect_equal(plan$open, c(0, 6))
+  expect_true(all(is.na(plan$control_ha)))
+  expect_equal(plan$eecu[1], 8 * sev_eecu_general("L8OLI", 1, plan$area_ha[1]))
+
+  ring <- sev_monitor_plan(fires[1, ], "L8OLI", months = 24, control = sev_control_ring(), config = config)
+  expect_gt(ring$control_ha, 0)
+  expect_gt(ring$eecu, plan$eecu[1])
+  expect_equal(g$n, 0)
+  expect_error(sev_monitor_plan(shapes(a = 1), "L8OLI"), "sev_fires_read")
+  expect_error(sev_monitor_plan(fires[3, ], "L8OLI", config = config), "no fires")
+  expect_error(sev_monitor_plan(fires, "L8OLI", months = 2, step = 3, config = config), "at least as long as step")
+})
+
+test_that("a small control is reported, also without metrics", {
+  fake_images()
+  dir <- withr::local_tempdir()
+  run <- function(width, ...) sev_monitor_fire(one_fire(), "L8OLI", months = 3, folder = file.path(dir, width), verbose = FALSE,
+                                               control = sf::st_sf(geometry = sf::st_sfc(square(148.1, -36, width), crs = 4326)),
+                                               config = sev_config(projectDir = dir), ...)
+  expect_message(run(0.001), "fewer than 100 pixels")
+  expect_message(run(0.001, stats = TRUE), "fewer than 100 pixels")
+  expect_no_message(run(0.02), message = "fewer than 100 pixels")
+})
+
+test_that("every raster has metadata, with the control it was compared with", {
+  fake_images()
+  dir <- withr::local_tempdir()
+  m <- sev_monitor_fire(one_fire(), "L8OLI", months = 3, folder = dir, stats = TRUE, adjust = TRUE, verbose = FALSE,
+                        control = sev_control_ring(gap = 60, width = 300, water = TRUE), config = sev_config(projectDir = dir))
+  value <- function(path, x){
+    meta <- read.csv(paste0(path, ".meta.csv"), na.strings = NULL)
+    meta$Value[meta$Parameter == x]
+  }
+  expect_true(all(file.exists(paste0(m$rasters$path, ".meta.csv"))))
+  file <- function(area, layer) m$rasters$path[m$rasters$area == area & m$rasters$layer == layer]
+  expect_equal(value(file("burned", "RBR"), "ControlArea"), "N/A")
+  expect_match(value(file("control", "RBR"), "ControlArea"), "Ring from 60 to 360 m outside the fire, .* ha; permanent water left out")
+  expect_match(value(m$rasters$path[m$rasters$area == "adjusted"], "ControlArea"), "Ring from 60 to 360 m")
+  expect_match(value(file("burned", "NPRE"), "ProductName"), "clear images before")
+  expect_equal(value(file("burned", "PRE"), "ProductName"), "NBR before the fire")
+})
+
 test_that("running again only adds new periods", {
   g   <- fake_images()
   dir <- withr::local_tempdir()
@@ -218,4 +267,33 @@ test_that("clear messages for wrong input", {
   expect_error(sev_monitor_fire(f, "L8OLI", months = 2, step = 3), "months")
   expect_error(sev_monitor_fire(f, "L8OLI", classes = c(0.3, 0.1)), "increasing")
   expect_error(sev_control_ring(width = -1), "metres")
+})
+
+test_that("files of another product or level are not used", {
+  fake_images()
+  dir <- withr::local_tempdir()
+  run <- function(sat, ...) sev_monitor_fire(one_fire(), sat, months = 3, folder = dir, verbose = FALSE,
+                                             config = sev_config(projectDir = dir), ...)
+  run("MOD", modisProduct = "MOD09A1")
+  expect_error(run("MOD", modisProduct = "MOD13Q1"), "another product or level of MOD")
+  run("S2MSI")
+  expect_error(run("S2MSI", procLevel = "L1C"), "another product or level of S2MSI")
+  # Other satellites can share the folder
+  expect_s3_class(run("L8OLI"), "sev_monitor")
+  expect_s3_class(run("MOD", modisProduct = "MOD09A1"), "sev_monitor")
+
+  # Folders of version 0.3.0 did not keep it, but the metadata of the files did
+  path <- list.files(dir, "monitor.json", recursive = TRUE, full.names = TRUE)
+  old  <- jsonlite::fromJSON(path)
+  writeLines(jsonlite::toJSON(old[!grepl("product or level", names(old))], auto_unbox = TRUE), path)
+  expect_error(run("MOD", modisProduct = "MOD13Q1"), "another product or level of MOD")
+  expect_error(run("S2MSI", procLevel = "L1C"), "another product or level of S2MSI")
+  expect_s3_class(run("MOD", modisProduct = "MOD09A1"), "sev_monitor")
+
+  # And two products could be mixed in the same folder
+  writeLines(jsonlite::toJSON(old[!grepl("product or level", names(old))], auto_unbox = TRUE), path)
+  meta <- list.files(dir, "_MOD_.*meta[.]csv$", recursive = TRUE, full.names = TRUE)
+  writeLines(gsub("MOD09A1", "MOD13Q1", readLines(meta[1])), sub("P003", "P006", meta[1]))
+  expect_error(run("MOD", modisProduct = "MOD09A1"), "another product or level of MOD")
+  expect_error(run("MOD", modisProduct = "MOD13Q1"), "another product or level of MOD")
 })

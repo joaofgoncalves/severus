@@ -42,7 +42,8 @@ sev_task_generate(
 \item{preFireType}{\code{"moving"} for the same period in a year before the fire
 (homologous year), or \code{"fixed"} for a window that ends at the fire.}
 
-\item{postFireRef}{The end of the post-fire window, in months after the fire.}
+\item{postFireRef}{The end of the post-fire window, in months after the fire. It cannot be
+smaller than \code{preFireRef}, or the window would start before the fire.}
 
 \item{minFireSize}{The minimum fire size, in hectares.}
 

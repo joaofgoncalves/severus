@@ -4,26 +4,57 @@
 \alias{sev_connect}
 \title{Connect to Google Earth Engine}
 \usage{
-sev_connect(config = sev_config_get(), drive = TRUE, ...)
+sev_connect(
+  config = sev_config_get(),
+  drive = config$storage == "drive",
+  quiet = FALSE,
+  ...
+)
 }
 \arguments{
 \item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}.}
 
-\item{drive}{Also connect to Google Drive, where products are exported?}
+\item{drive}{Also connect to Google Drive? By default, when results are exported to it.}
 
-\item{...}{Other arguments for \code{\link[rgee:ee_Initialize]{rgee::ee_Initialize()}}, such as \code{credentials} for a
-service account.}
+\item{quiet}{Do not print a message when the connection is ready?}
+
+\item{...}{Other arguments for \code{\link[rgee:ee_Initialize]{rgee::ee_Initialize()}}:
+\itemize{
+\item \code{auth_mode}: how to log in to Earth Engine. See Details.
+\item \code{credentials}: a service account, to work without the login of a person.
+}}
 }
 \value{
 \code{TRUE}, invisibly.
 }
 \description{
-Starts an Earth Engine session, with access to Google Drive, using the project in
-the settings.
+Starts an Earth Engine session, with access to Google Drive if it is needed, using the
+project in the settings. The first time, the browser opens to log in.
+}
+\details{
+Logins are saved on this computer. A new one is only needed if there is none, or if it has
+expired. Without a person to log in (in a script, in the background or in the app), the
+function stops and says so.
+
+There are three ways to log in:
+\itemize{
+\item \code{"localhost"}: the browser sends the answer to R. It needs both on the same computer. It is
+the default there, because there is nothing to copy and it does not expire after some days.
+\item \code{"notebook"}: a code is copied from the browser to R. It works when R is on another
+computer, and is the default in RStudio Server, Positron Server, Colab, SSH sessions and
+Linux without a screen. \strong{It expires after 7 days.}
+\item \code{"gcloud"}: uses the Google Cloud command line, if you have it.
+}
+
+The guide \code{vignette("servers")} explains when to choose another one, and how to work on
+servers, in scheduled scripts and with service accounts.
 }
 \examples{
 \dontrun{
 sev_connect(sev_config(geeProject = "my-project"))
+
+# Copy a code from the browser of another computer
+sev_connect(sev_config(geeProject = "my-project"), auth_mode = "notebook")
 }
 
 }

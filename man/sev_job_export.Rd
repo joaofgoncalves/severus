@@ -25,3 +25,16 @@ invisibly.
 \code{sev_job_import()} adds jobs from a CSV file with the same column names. Only the
 parameters are read, with the settings of the current session.
 }
+\examples{
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+                     projectDir = tempfile("severus"))
+tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+                           severityIndicator = c("DELTA", "RBR"),
+                           burntAreaDataset = "MyFires", referenceYear = 2020,
+                           postFireRef = c(3, 6), config = config)
+sev_job_add(tasks, config = config)
+path <- tempfile(fileext = ".csv")
+sev_job_export(path, config = config)
+read.csv(path)[c("satCode", "referenceYear", "postFireRef")]
+
+}

@@ -33,6 +33,9 @@ sev_job_plan <- function(tasks, count = FALSE, config = sev_config_get()){
 
   jobs <- sev_group_tasks(tasks)
 
+  # Empty for the jobs that cannot be calculated
+  if(count) jobs[c("nFires", "areaHa", "eecuEstimate")] <- NA_real_
+
   for(i in seq_len(nrow(jobs))){
 
     task  <- sev_job_task(as.list(jobs[i, ]))
@@ -54,11 +57,15 @@ sev_job_plan <- function(tasks, count = FALSE, config = sev_config_get()){
 }
 
 
+# The same text for tasks of the same job
+sev_job_key <- function(x) do.call(paste, c(lapply(x[SEV_JOB_FIELDS], as.character), sep = "\r"))
+
+
 # One row per job: tasks that differ only in the severity indicator are joined
 sev_group_tasks <- function(tasks){
 
   tasks <- as.data.frame(tasks)
-  key   <- do.call(paste, c(lapply(tasks[SEV_JOB_FIELDS], as.character), sep = "\r"))
+  key   <- sev_job_key(tasks)
   first <- !duplicated(key)
 
   jobs            <- tasks[first, SEV_JOB_FIELDS, drop = FALSE]
@@ -89,6 +96,17 @@ sev_group_tasks <- function(tasks){
 #' @return The numbers of the new jobs, invisibly. Jobs that already exist are not added
 #' again.
 #'
+#' @examples
+#' # Planning needs no connection to Google
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+#'                      projectDir = tempfile("severus"))
+#' tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+#'                            severityIndicator = c("DELTA", "RBR"),
+#'                            burntAreaDataset = "MyFires", referenceYear = 2020,
+#'                            postFireRef = c(3, 6), config = config)
+#' sev_job_add(tasks, config = config)
+#' sev_job_list(config = config)
+#'
 #' @export
 #'
 
@@ -99,6 +117,8 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
   if(any(!jobs$ok)){
     stop("Nothing was added. ", paste(unique(jobs$message[!jobs$ok]), collapse = " "), call. = FALSE)
   }
+  version <- sev_version_check(config)
+  if(!version$ok) cli::cli_alert_warning("Version {version$version}: {version$message}")
 
   ids <- sev_db(config, function(con){
     DBI::dbWithTransaction(con, {
@@ -107,17 +127,27 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
       for(i in seq_len(nrow(jobs))){
 
         job  <- as.list(jobs[i, ])
-        text <- as.character(sev_job_config_text(config, job$burntAreaDataset))
+        text <- as.character(sev_job_config_text(config, job$burntAreaDataset, job$baseIndex))
+        # Jobs of version 0.3.0 did not keep the automatic projection
+        old  <- as.character(sev_job_config_text(config, job$burntAreaDataset, job$baseIndex, resolved = FALSE))
 
         same <- sev_db_get(con, paste(
-          "SELECT jobID FROM jobs WHERE status != 'cancelled' AND config = ? AND indicators = ? AND",
+          "SELECT jobID, stage, config FROM jobs WHERE status != 'cancelled' AND indicators = ? AND",
           paste("coalesce(", SEV_JOB_FIELDS, ", '') = coalesce(?, '')", collapse = " AND ")),
-          text, job$indicators, job$satCode, job$procLevel, job$modisProduct, job$baseIndex,
+          job$indicators, job$satCode, job$procLevel, job$modisProduct, job$baseIndex,
           job$burntAreaDataset, job$referenceYear, job$preFireRef, job$preFireType,
           job$postFireRef, job$minFireSize, job$crsCode, job$crsName)
+        same <- same[sev_job_same_text(same$config) %in% sev_job_same_text(c(text, old)), ]
 
         if(nrow(same) > 0){
-          cli::cli_alert_warning("Not added: it is the same as job {same$jobID[1]}.")
+          # Only the batches can be different, and they can change until the job starts
+          if(same$stage[1] == "prepare" && !(same$config[1] %in% c(text, old))){
+            sev_db_set(con, "jobs", same$jobID[1], config = text)
+            sev_db_log(con, "Changed: batches", jobID = same$jobID[1])
+            cli::cli_alert_info("Job {same$jobID[1]} is the same, and now has the new batches.")
+          }else{
+            cli::cli_alert_warning("Not added: it is the same as job {same$jobID[1]}.")
+          }
           next
         }
 
@@ -141,14 +171,27 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
 #' Change or remove jobs
 #'
 #' `sev_job_edit()` changes the parameters of a job that has not started.
-#' `sev_job_remove()` deletes jobs from the database. Product files are kept.
+#' `sev_job_remove()` deletes jobs from the database, with their messages, list of fires and
+#' cost. Product files are kept.
 #'
-#' @param jobID Job number, from [sev_job_list()]. `sev_job_remove()` accepts several.
+#' @param jobID Job number, from [sev_job_list()]. `sev_job_remove()` accepts several,
+#' for example `sev_job_list("done")$jobID` for all finished jobs.
 #' @param ... New values, for example `postFireRef = 6`. Any parameter of
 #' [sev_task_generate()] can be changed, and also `provisional` and `note`.
 #' @param config Settings created with [sev_config()].
 #'
 #' @return The job numbers, invisibly.
+#'
+#' @examples
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+#'                      projectDir = tempfile("severus"))
+#' tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+#'                            severityIndicator = c("DELTA", "RBR"),
+#'                            burntAreaDataset = "MyFires", referenceYear = 2020,
+#'                            postFireRef = c(3, 6), config = config)
+#' sev_job_add(tasks, config = config)
+#' sev_job_edit(1, minFireSize = 50, note = "Only large fires", config = config)
+#' sev_job_remove(2, config = config)
 #'
 #' @export
 #'
@@ -232,7 +275,8 @@ sev_job_remove <- function(jobID, config = sev_config_get()){
 #' @param config Settings created with [sev_config()].
 #'
 #' @return A data frame. In `sev_job_list()`, `progress` is the share of batches that were
-#' downloaded and costs are in EECU-hours. Times are in UTC.
+#' downloaded and costs are in EECU-hours. In `sev_job_fires()`, `fireID` is the identifier in
+#' the dataset, and `id` the one that Earth Engine uses. Times are in UTC.
 #'
 #' @examples
 #' config <- sev_config(projectDir = tempdir())
@@ -286,6 +330,7 @@ sev_job_fires <- function(jobID = NULL, config = sev_config_get()){
 
 sev_job_products <- function(jobID = NULL, config = sev_config_get()){
   out <- sev_job_rows("products", "productID", jobID, config)
+  out <- out[!is.na(out$created), ]   # the others are being written
   out$provisional <- out$provisional == 1
   out$exists      <- file.exists(out$path)
   return(out)
@@ -321,6 +366,18 @@ sev_job_rows <- function(table, order, jobID, config){
 #'
 #' @return `sev_job_export()` returns the path and `sev_job_import()` the new job numbers,
 #' invisibly.
+#'
+#' @examples
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+#'                      projectDir = tempfile("severus"))
+#' tasks <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR",
+#'                            severityIndicator = c("DELTA", "RBR"),
+#'                            burntAreaDataset = "MyFires", referenceYear = 2020,
+#'                            postFireRef = c(3, 6), config = config)
+#' sev_job_add(tasks, config = config)
+#' path <- tempfile(fileext = ".csv")
+#' sev_job_export(path, config = config)
+#' read.csv(path)[c("satCode", "referenceYear", "postFireRef")]
 #'
 #' @export
 #'

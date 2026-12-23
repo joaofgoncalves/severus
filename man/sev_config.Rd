@@ -7,8 +7,9 @@
 sev_config(
   projectCode = "SEV",
   productVersion = "v03",
-  productVersionFull = "v3.0.0",
+  productVersionFull = NULL,
   datasets = list(),
+  indices = list(),
   crs = "auto",
   region = NULL,
   fireYearStart = 1,
@@ -17,6 +18,7 @@ sev_config(
   maskDilated = TRUE,
   maskSnow = FALSE,
   fireLoop = "iterate",
+  batches = "auto",
   batchFires = 50,
   batchWidth = 150000,
   extraLayers = NULL,
@@ -37,11 +39,15 @@ sev_config(
 \arguments{
 \item{projectCode}{Short code at the start of every product file name.}
 
-\item{productVersion}{Version label at the end of every product file name.}
+\item{productVersion}{Version of the products, at the end of every file name: \code{"v01"} to
+\code{"v99"}. A number, such as \code{4}, is also accepted. See \code{\link[=sev_version_check]{sev_version_check()}} for the rules.}
 
-\item{productVersionFull}{Full version number, written to the metadata.}
+\item{productVersionFull}{Full version number for the metadata, as major.minor.patch, for
+example \code{"v3.1.0"}. By default, the major version followed by zeros.}
 
 \item{datasets}{One \code{\link[=sev_dataset]{sev_dataset()}} or a list of them.}
+
+\item{indices}{Your own spectral indices: one \code{\link[=sev_index]{sev_index()}} or a list of them.}
 
 \item{crs}{Coordinate system of the products: an EPSG code, or \code{"auto"} to
 choose one from \code{region} with \code{\link[=sev_crs_choose]{sev_crs_choose()}}.}
@@ -62,17 +68,23 @@ which misses most clouds from January 2022 to February 2024.}
 
 \item{maskDilated}{Also mask the pixels next to clouds in Landsat images?}
 
-\item{maskSnow}{Also mask snow? Useful in cold regions. Not available for MODIS
-vegetation products.}
+\item{maskSnow}{Also mask snow? Use it where there is snow in some of the time windows,
+because snow before and after a fire can hide it. The masks of VIIRS and of the MODIS
+vegetation products always remove snow.}
 
 \item{fireLoop}{How the fires of a batch are put together: \code{"iterate"}, one after
 another, or \code{"map"}, side by side. Each fire is calculated in the same way, with its
-own ignition date, and the results are the same. \code{"map"} is faster and uses less
-quota for batches of more than about 50 fires.}
+own ignition date, and the results are the same. \code{"map"} accepts more fires in one batch
+and can be faster, but smaller batches use much less quota than one large batch.}
 
-\item{batchFires}{Most fires that are calculated and exported together.}
+\item{batches}{How the fires of a job are divided. Each batch is one export, and the files
+are joined at the end. \code{"auto"} (recommended) uses \code{batchFires} and \code{batchWidth}; a number
+makes that many batches; \code{1} makes one export with all the fires, which can use several
+times more quota. The products are the same. \code{vignette("catalogues")} compares cost and time.}
 
-\item{batchWidth}{Largest width and height of a group of fires, in metres.}
+\item{batchFires}{With \code{batches = "auto"}, most fires in a batch.}
+
+\item{batchWidth}{With \code{batches = "auto"}, largest width and height of a batch, in metres.}
 
 \item{extraLayers}{Other rasters to save: \code{"DATE"} (ignition date, in days since
 1970-01-01), \code{"NPRE"} and \code{"NPOST"} (clear observations before and after the fire).}
@@ -81,7 +93,8 @@ quota for batches of more than about 50 fires.}
 
 \item{geeProject}{Google Cloud project used by Earth Engine.}
 
-\item{geeUser}{Name of the \code{rgee} user profile. Optional.}
+\item{geeUser}{Name of the login saved on this computer (the \code{user} of \code{rgee}), not the
+e-mail. Only needed if you use more than one Google account.}
 
 \item{storage}{Where exports go before they are downloaded: \code{"drive"} (Google Drive) or
 \code{"gcs"} (Google Cloud Storage).}
@@ -90,10 +103,13 @@ quota for batches of more than about 50 fires.}
 
 \item{bucket}{Google Cloud Storage bucket, when \code{storage = "gcs"}.}
 
-\item{eecuQuota}{Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
-stored for the usage warnings planned for the job engine.}
+\item{eecuQuota}{Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to stop
+sending work: see \code{\link[=sev_job_run]{sev_job_run()}}.}
 
-\item{projectName, projectWebsite, contactEntity, contactAddress, contactEmail}{Project details written to the product metadata.}
+\item{projectName, projectWebsite, contactEntity, contactAddress, contactEmail}{Name and website of the project, and who to contact about the products: a person or
+institution, its postal address and email. They are optional, and are written in the
+metadata next to each product, which others can read. See \code{\link[=sev_meta_update]{sev_meta_update()}} for
+products that exist.}
 }
 \value{
 A list of class \code{sev_config}.

@@ -20,3 +20,10 @@ The paths of the files.
 Downloads the files of one export that has ended, from Google Drive or Google Cloud
 Storage. Large images have several files.
 }
+\examples{
+\dontrun{
+# Needs a connection: sev_connect()
+sev_gee_download("my_severity", outFolder = "products")
+}
+
+}

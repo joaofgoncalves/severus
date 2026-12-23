@@ -4,10 +4,12 @@
 \alias{sev_index_name}
 \title{Spectral Index Full Name}
 \usage{
-sev_index_name(spiAcronym)
+sev_index_name(spiAcronym, config = sev_config_get())
 }
 \arguments{
 \item{spiAcronym}{The acronym of the spectral index.}
+
+\item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}, with your own indices.}
 }
 \value{
 Character. The full name of the spectral index corresponding to

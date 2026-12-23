@@ -1,0 +1,93 @@
+---
+title: "Choose the satellite and the index"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Choose the satellite and the index}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(severus)
+```
+
+## Satellites
+
+```{r, echo = FALSE}
+s <- sev_sensors()
+s$end[is.na(s$end)] <- NA
+s$end <- ifelse(is.na(s$end), "now", format(s$end))
+s$modisProduct[is.na(s$modisProduct)] <- ""
+knitr::kable(s[c("satCode", "modisProduct", "name", "resolution", "start", "end")],
+             col.names = c("Code", "MODIS product", "Name", "Pixel (m)", "From", "To"), row.names = FALSE)
+```
+
+| If you need | Use |
+|---|---|
+| Detail, for fires since 2018 in Europe, and since about 2020 elsewhere | `S2MSI` |
+| Fires since the 1980s | `LTH`: all Landsat satellites joined |
+| The best chance of clear images, for example in the tropics | `HLS`: Landsat and Sentinel-2 joined |
+| Very large areas and long series | `MOD` or `MYD`, and `VIIRS` for the years after |
+
+Three things to know:
+
+- **Do not mix satellites in one series.** Their bands and pixel sizes differ, so the values differ too. Use the same one for all years that you compare.
+- **Small fires need small pixels.** A fire of 10 hectares has about 250 pixels of Sentinel-2, 110 of Landsat and less than one of MODIS at 500 m.
+- **Terra stopped in December 2026**, and Aqua will follow. `VIIRS` continues the series, but starts in 2012: compare it with MODIS in the years that have both before you change.
+
+`procLevel = "L1C"` uses reflectance without atmospheric correction. For Sentinel-2 it starts in 2015, so it can be used for fires since 2016.
+
+## More clear images
+
+Where clouds are frequent, a window of 3 months can have few clear images, or none. You can:
+
+- use `HLS`, or `LTH` for older fires. In a fire of December 2019 in Australia, when smoke covered the region for weeks, the Sentinel-2 part of HLS had data in 39% of the pixels, and both parts together in all;
+- use longer windows, such as `preFireRef = 6`;
+- save the number of clear images with `extraLayers = c("NPRE", "NPOST")`, and leave out pixels with too few.
+
+In cold regions, use `maskSnow = TRUE` and choose windows without snow. For a fire of June, those that end 3 and 15 months after it are in summer. Windows of winter will have no data. `vignette("follow")` has an example of what snow does.
+
+## Spectral indices
+
+```{r, echo = FALSE}
+codes <- setdiff(sev_task_values()$baseIndex, c("TCTB", "TCTG", "TCTW", "GEMI", "MSAVI"))
+formulas <- paste0("`", vapply(codes, sev_index_formula, "", satCode = "L8OLI"), "`")
+knitr::kable(data.frame(codes, vapply(codes, sev_index_name, ""), formulas),
+             col.names = c("Code", "Name", "Formula"), row.names = FALSE)
+```
+
+Also available: `GEMI`, `MSAVI` and tasselled cap (`TCTB`, `TCTG` and `TCTW`: brightness, greenness and wetness).
+
+NBR is the usual choice for burn severity. NDVI and EVI follow the green vegetation, which often recovers sooner. NDWI and `TCTW` follow the water in plants and soil.
+
+**Sign.** Severity is the index before the fire minus the one after. For most indices, burned areas have positive values. `BAI` and `DBSI` rise after a fire, so burned areas have negative values.
+
+## Your own index
+
+Write a formula with the names of the bands:
+
+```{r}
+index <- sev_index("NBRE", "(RE3 - SWIR2) / (RE3 + SWIR2)", "NBR with the red edge")
+
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755,
+                     indices  = index)
+
+task <- function(satCode){
+  sev_task_get(sev_task_generate(
+    satCode = satCode, baseIndex = "NBRE", severityIndicator = "DELTA",
+    burntAreaDataset = "MyFires", referenceYear = 2023, postFireRef = 6,
+    config = config), taskID = 1)
+}
+```
+
+The package checks if each satellite has the bands:
+
+```{r}
+sev_task_check(task("S2MSI"), config)$ok
+sev_task_check(task("L8OLI"), config)$problems
+```
+
+If your index rises after a fire, multiply it by -1. `RBR` was designed for indices from -1 to 1; for others use `DELTA`.
+
+The formula is written to the metadata and kept in each job, so changing it later does not alter products that are already planned.

@@ -103,6 +103,17 @@ sev_job_sync <- function(jobID = NULL, maxActive = 5, maxShare = 1, removeRemote
 #'
 #' @return The job numbers, invisibly. Use [sev_job_run()] to run them.
 #'
+#' @examples
+#' \dontrun{
+#' # After a failure
+#' sev_job_retry(3)
+#' sev_job_run()
+#'
+#' # The export was fine, but the files were lost
+#' sev_job_retry(3, from = "download")
+#' sev_job_run()
+#' }
+#'
 #' @export
 #'
 
@@ -121,18 +132,28 @@ sev_job_retry <- function(jobID, from = c("failed", "download", "prepare"), conf
       DBI::dbWithTransaction(con, {
         if(from == "prepare" || is.na(job$nBatches)){
 
+          # With a new identifier, the exports of before are never used by mistake
           sev_clear_job(con, id)
+          unlink(sev_work_dir(job, config), recursive = TRUE)
           sev_db_set(con, "jobs", id, status = "ready", stage = "prepare", nBatches = NA,
-                     error = NA, attempts = 0, eecuUsed = NA, finished = NA)
+                     error = NA, attempts = 0, eecuUsed = NA, finished = NA,
+                     jobUID = substr(uuid::UUIDgenerate(), 1, 8))
         }else{
           if(from == "download"){
             DBI::dbExecute(con, "UPDATE batches SET status = 'exported', attempts = 0, error = NULL, files = NULL
                                  WHERE jobID = ? AND status = 'downloaded'", params = list(id))
           }
-          # A batch that was exported but not downloaded does not need to be exported again
-          DBI::dbExecute(con, "UPDATE batches SET attempts = 0, error = NULL,
-                                 status = CASE WHEN geeState = 'COMPLETED' THEN 'exported' ELSE 'ready' END
-                               WHERE jobID = ? AND status IN ('failed', 'cancelled')", params = list(id))
+          # A batch that was exported but not downloaded does not need to be exported again.
+          # It is only sent again if its export is known to have ended without files.
+          # Otherwise Earth Engine is asked first, because the export may still be running, or
+          # may be too old for its list and have its files in the storage.
+          again <- "geeID IS NULL OR geeState IN ('CANCELLED', 'FAILED')"
+          DBI::dbExecute(con, paste("UPDATE batches SET attempts = 0, error = NULL,
+                                       status   = CASE WHEN geeState = 'COMPLETED' THEN 'exported'
+                                                       WHEN", again, "THEN 'ready' ELSE 'submitted' END,
+                                       geeState = CASE WHEN geeState = 'COMPLETED' OR", again, "THEN geeState
+                                                       WHEN status = 'cancelled' THEN 'STOPPING' ELSE geeState END
+                                     WHERE jobID = ? AND status IN ('failed', 'cancelled')"), params = list(id))
           sev_db_set(con, "jobs", id, status = "running", stage = "export", error = NA,
                      attempts = 0, finished = NA)
         }
@@ -154,6 +175,11 @@ sev_job_retry <- function(jobID, from = c("failed", "download", "prepare"), conf
 #'
 #' @return The job numbers, invisibly.
 #'
+#' @examples
+#' \dontrun{
+#' sev_job_cancel(3)
+#' }
+#'
 #' @export
 #'
 
@@ -170,7 +196,7 @@ sev_job_cancel <- function(jobID, config = sev_config_get()){
       if(nrow(sent) > 0){
         sev_ensure_connected(config, drive = FALSE)
         sent$geeID <- ifelse(is.na(sent$geeID), sev_ee_find(sent$name)[sent$name], sent$geeID)
-        sev_ee_cancel(sent$geeID[!is.na(sent$geeID)])
+        sev_cancel_exports(con, sent[!is.na(sent$geeID), ])
       }
       DBI::dbExecute(con, "UPDATE batches SET status = 'cancelled' WHERE jobID = ? AND
                            status IN ('ready', 'submitting', 'submitted')", params = list(id))
@@ -178,6 +204,23 @@ sev_job_cancel <- function(jobID, config = sev_config_get()){
     }
   })
   return(invisible(jobID))
+}
+
+
+# Cancel exports and save their state: one that had already ended is kept, not paid again
+sev_cancel_exports <- function(con, sent){
+
+  if(nrow(sent) == 0) return()
+  sev_ee_cancel(sent$geeID)
+  now <- tryCatch(sev_ee_status(sent$geeID), error = function(e) NULL)
+
+  for(i in seq_len(nrow(sent))){
+    # The cost of one that is still stopping is added when it ends
+    ended <- !is.null(now) && now$state[i] %in% c("COMPLETED", "FAILED", "CANCELLED")
+    used  <- if(!ended || is.na(now$eecu[i])) 0 else now$eecu[i]
+    sev_db_set(con, "batches", sent$batchID[i], status = "cancelled", geeID = sent$geeID[i],
+               geeState = if(is.null(now)) NA else now$state[i], eecuUsed = sent$eecuUsed[i] + used)
+  }
 }
 
 
@@ -211,7 +254,7 @@ sev_run_pass <- function(jobID, maxActive, maxShare, removeRemote, verbose, conf
 
     # Jobs whose time windows have ended
     for(id in open("'waiting'")){
-      if(sev_db_job(con, id)$completeOn <= as.character(Sys.Date())) sev_db_set(con, "jobs", id, status = "ready")
+      if(sev_db_job(con, id)$completeOn <= as.character(sev_today())) sev_db_set(con, "jobs", id, status = "ready")
     }
 
     if(length(open("'ready', 'running'")) == 0){
@@ -221,7 +264,9 @@ sev_run_pass <- function(jobID, maxActive, maxShare, removeRemote, verbose, conf
 
     for(id in open("'ready'")) sev_try_job(con, id, "prepare", verbose, sev_run_prepare(con, id, config, verbose))
 
-    sev_run_status(con, open("'running'"), config, verbose)
+    # The exports of all jobs, because all count for maxActive
+    sent <- sev_db_get(con, "SELECT DISTINCT jobID FROM batches WHERE status IN ('submitting', 'submitted')")$jobID
+    sev_run_status(con, sent, config, verbose)
     blocked <- sev_run_submit(con, open("'running'"), maxActive, maxShare, config, verbose)
     sev_run_download(con, open("'running'"), config, verbose)
 
@@ -271,7 +316,7 @@ sev_run_prepare <- function(con, jobID, config, verbose){
 
   if(any(!usable)){
     sev_db_log(con, sprintf("%d fires skipped, because their polygon or date is not valid: %s", sum(!usable),
-                            paste(utils::head(fires$id[!usable], 10), collapse = ", ")), jobID, stage = "prepare",
+                            paste(utils::head(fires$fireID[!usable], 10), collapse = ", ")), jobID, stage = "prepare",
                level = "warning", verbose = verbose)
     fires <- fires[usable, ]
   }
@@ -285,14 +330,24 @@ sev_run_prepare <- function(con, jobID, config, verbose){
   # New fires can still be added until the end of the fire year.
   completeOn <- as.character(max(sev_task_check(task, jobCfg, fireDates = range(fires$fireDate))$completeOn,
                                  sev_year_dates(task, jobCfg)[2] + 1))
-  if(completeOn > as.character(Sys.Date()) && job$provisional == 0){
+  if(completeOn > as.character(sev_today()) && job$provisional == 0){
     sev_db_set(con, "jobs", jobID, status = "waiting", completeOn = completeOn)
     sev_db_log(con, paste0("Waiting until ", completeOn, ", when the time windows of all fires are complete"),
                jobID, stage = "prepare", verbose = verbose)
     return()
   }
 
-  batch <- sev_fires_batch(fires, jobCfg$batchFires, jobCfg$batchWidth)
+  snow <- sev_snow_note(sev_fires_latitude(fires, sev_task_crs(task, jobCfg)), job$satCode, job$modisProduct, jobCfg)
+  if(!is.null(snow)){
+    sev_db_log(con, snow, jobID, stage = "prepare", level = "warning", verbose = verbose)
+  }
+
+  batch <- sev_fires_batch(fires, jobCfg$batchFires, jobCfg$batchWidth, sev_check_batches(jobCfg$batches))
+  most  <- max(table(batch))
+  if(most > SEV_MANY_FIRES){
+    sev_db_log(con, sprintf("There are %d fires in one batch. If this is too complex for Earth Engine, it is split in two", most),
+               jobID, stage = "prepare", level = "warning", verbose = verbose)
+  }
   cost  <- sev_eecu_estimate(job$satCode, nrow(fires), sum(fires$areaHa), config)
   scale <- cost$eecu / sev_eecu_general(job$satCode, nrow(fires), sum(fires$areaHa))
 
@@ -306,6 +361,10 @@ sev_run_prepare <- function(con, jobID, config, verbose){
                             max(batch), cost$eecu, cost$basis), jobID, stage = "prepare", verbose = verbose)
   })
 }
+
+
+# Earth Engine can say that the calculation of more fires is too complex
+SEV_MANY_FIRES <- 200
 
 
 sev_clear_job <- function(con, jobID){
@@ -324,7 +383,7 @@ sev_add_batch <- function(con, job, number, fires, scale){
   batchID <- sev_db_get(con, "SELECT last_insert_rowid() AS id")$id
   DBI::dbAppendTable(con, "fires", data.frame(
     jobID = job$jobID, batchID = batchID, id = fires$id, fireDate = as.character(fires$fireDate),
-    fires[c("areaHa", "xmin", "ymin", "xmax", "ymax")]))
+    fires[c("areaHa", "xmin", "ymin", "xmax", "ymax", "fireID")]))
   return(batchID)
 }
 
@@ -342,7 +401,12 @@ sev_run_status <- function(con, jobIDs, config, verbose){
   # Sent, but R stopped before the answer was saved: find them by name
   lost <- sev_batches(con, jobIDs, "submitting")
   if(nrow(lost) > 0){
-    found <- sev_ee_find(lost$name)
+    found <- tryCatch(sev_ee_find(lost$name), error = function(e) e)
+    if(inherits(found, "error")){
+      sev_db_log(con, paste("Could not look for the exports:", conditionMessage(found)), stage = "export",
+                 level = "warning", verbose = verbose)
+      return()
+    }
     for(i in seq_len(nrow(lost))){
       id <- unname(found[lost$name[i]])
       if(is.na(id)){
@@ -370,11 +434,22 @@ sev_run_status <- function(con, jobIDs, config, verbose){
 
     b     <- as.list(sent[i, ])
     state <- now$state[i]
-    if(state != b$geeState || is.na(b$geeState)) sev_db_set(con, "batches", b$batchID, geeState = state)
+
+    # Stopped by sev_job_cancel(), and then the job was tried again
+    if(b$geeState %in% "STOPPING"){
+      if(state == "CANCELLED"){
+        used <- b$eecuUsed + ifelse(is.na(now$eecu[i]), 0, now$eecu[i])
+        sev_db_set(con, "batches", b$batchID, status = "ready", geeState = state, eecuUsed = used)
+        next
+      }
+    }else if(state != b$geeState || is.na(b$geeState)){
+      sev_db_set(con, "batches", b$batchID, geeState = state)
+    }
 
     # Exports are listed for some days only. If the files exist, it had finished.
     if(state == "UNKNOWN"){
-      files <- sev_store_list(b$name, config)
+      files <- tryCatch(sev_store_list(b$name, config), error = function(e) NULL)
+      if(is.null(files)) next   # no connection: asked again in the next pass
       state <- if(nrow(files) > 0) "COMPLETED" else "FAILED"
       now$error[i] <- "Earth Engine no longer knows this export"
     }
@@ -469,14 +544,20 @@ sev_run_submit <- function(con, jobIDs, maxActive, maxShare, config, verbose){
     fires  <- sev_db_get(con, "SELECT * FROM fires WHERE batchID = ?", b$batchID)
 
     # Saved before sending, so the export can be found if R stops here
+    # If an earlier one has no answer, it may have arrived. It is sent with the same name and
+    # request number: if it had arrived, Earth Engine refuses this one, and the next pass
+    # finds the first by name.
     b$attempts <- b$attempts + 1
-    b$name     <- sprintf("%s_%s_B%04d_T%d", sev_job_name(job, jobCfg), job$jobUID, b$number, b$attempts)
-    b$request  <- uuid::UUIDgenerate()
-    sev_db_set(con, "batches", b$batchID, status = "submitting", name = b$name, requestID = b$request,
+    if(is.na(b$requestID) || !is.na(b$geeID)){
+      try         <- if(is.na(b$name)) 1 else as.integer(sub("^.*_T", "", b$name)) + 1
+      b$name      <- sprintf("%s_%s_B%04d_T%d", sev_job_name(job, jobCfg), job$jobUID, b$number, try)
+      b$requestID <- uuid::UUIDgenerate()
+    }
+    sev_db_set(con, "batches", b$batchID, status = "submitting", name = b$name, requestID = b$requestID,
                attempts = b$attempts, geeID = NA, geeState = NA, submitted = sev_now())
 
     id <- tryCatch(
-      sev_ee_submit(sev_job_task(job), strsplit(job$indicators, ",")[[1]], fires, b$name, b$request, jobCfg),
+      sev_ee_submit(sev_job_task(job), strsplit(job$indicators, ",")[[1]], fires, b$name, b$requestID, jobCfg),
       error = function(e) e)
 
     if(inherits(id, "error")){
@@ -491,6 +572,10 @@ sev_run_submit <- function(con, jobIDs, maxActive, maxShare, config, verbose){
     }
 
     sev_db_set(con, "batches", b$batchID, status = "submitted", geeID = id, error = NA)
+    if(sev_db_job(con, b$jobID)$status != "running"){   # cancelled while it was being sent
+      sev_cancel_exports(con, sev_db_get(con, "SELECT * FROM batches WHERE batchID = ?", b$batchID))
+      next
+    }
     sev_db_log(con, sprintf("Batch %d sent (%d fires)", b$number, b$nFires), b$jobID, b$batchID, "export",
                verbose = verbose)
     expected <- expected + b$eecuEstimate
@@ -544,8 +629,9 @@ sev_run_download <- function(con, jobIDs, config, verbose){
       paths <- file.path(dir, basename(files$name))
       for(k in seq_len(nrow(files))){
         if(!isTRUE(file.size(paths[k]) == files$size[k])) sev_store_get(as.list(files[k, ]), paths[k], config)
-        terra::rast(paths[k])   # stops if the file cannot be read
       }
+      sev_check_parts(paths, sev_db_get(con, "SELECT * FROM fires WHERE batchID = ?", b$batchID),
+                      sev_spatial_resolution(sev_job_task(job)))
       paths
     }, error = function(e) e)
 
@@ -564,6 +650,21 @@ sev_run_download <- function(con, jobIDs, config, verbose){
       sev_db_log(con, sprintf("Batch %d downloaded", b$number), b$jobID, b$batchID, "download", verbose = verbose)
     }
   }
+}
+
+
+# Large exports have several files, and some can appear later than others. Together they
+# must cover the area of the batch. Also stops if a file cannot be read.
+sev_check_parts <- function(paths, fires, resolution){
+
+  size <- sum(vapply(paths, function(p){
+    r <- terra::rast(p)
+    terra::ncell(r) * prod(terra::res(r))
+  }, 0))
+  box  <- sev_fires_extent(fires, resolution)
+  full <- (box[["xmax"]] - box[["xmin"]]) * (box[["ymax"]] - box[["ymin"]])
+
+  if(size < 0.99 * full) stop(sprintf("The files of the export have only %.0f%% of its area.", 100 * size / full))
 }
 
 
@@ -596,15 +697,33 @@ sev_run_finish <- function(con, jobID, removeRemote, config, verbose){
     }
 
     paths <- sev_product_paths(job, jobCfg)
+    known <- sev_db_get(con, "SELECT jobID, path FROM products")
+    own   <- basename(known$path[known$jobID == jobID])
+    other <- basename(known$path[known$jobID != jobID])
+    if(any(basename(paths) %in% other | (file.exists(paths) & !basename(paths) %in% own))){
+      # The name does not have all parameters, such as the smallest fire
+      paths[] <- sub("[.]tif$", paste0("_J", jobID, ".tif"), paths)
+      sev_db_log(con, sprintf("There are other products with the same name, so these end in _J%d", jobID), jobID,
+                 stage = "merge", level = "warning", verbose = verbose)
+    }
+
+    # Saved before the files are written, so that a run that stops here knows which are its own.
+    # Products of another day are kept until the new ones are complete.
+    DBI::dbWithTransaction(con, {
+      for(p in paths) DBI::dbExecute(con, "DELETE FROM products WHERE jobID = ? AND path = ?", params = list(jobID, p))
+      DBI::dbAppendTable(con, "products", data.frame(jobID = jobID, layer = names(paths), path = unname(paths)))
+    })
     dir.create(dirname(paths[1]), showWarnings = FALSE, recursive = TRUE)
     paths <- sev_merge_batches(files, paths)
 
     sev_db_set(con, "jobs", jobID, stage = "metadata")
     fires       <- sev_db_get(con, "SELECT * FROM fires WHERE jobID = ?", jobID)
-    provisional <- job$completeOn > as.character(Sys.Date())
+    provisional <- job$completeOn > substr(min(batches$submitted), 1, 10)   # when it was calculated
 
-    for(layer in setdiff(names(paths), c("DATE", "NPRE", "NPOST"))){
-      meta <- sev_meta_build(sev_job_task(job, layer), jobCfg)
+    for(layer in names(paths)){
+      severity <- !(layer %in% c("DATE", "NPRE", "NPOST"))
+      meta <- sev_meta_build(sev_job_task(job, if(severity) layer else names(paths)[1]), jobCfg)
+      meta <- sev_meta_layer(meta, layer, job$baseIndex)
       meta <- sev_meta_fill(meta, list(
         ProductStatus     = if(provisional) "Provisional: the time windows of the last fires have not ended" else "Complete",
         WindowsCompleteOn = job$completeOn,
@@ -614,6 +733,11 @@ sev_run_finish <- function(con, jobID, removeRemote, config, verbose){
         ProcessingUsed    = paste(signif(sum(batches$eecuUsed), 3), "EECU-hours, for all indicators")))
       sev_meta_write(meta, paths[[layer]])
     }
+
+    # Files that an earlier run left half written, on another day
+    left <- sev_db_get(con, "SELECT path FROM products WHERE jobID = ? AND created IS NULL", jobID)$path
+    left <- setdiff(left, paths)
+    unlink(c(left, outer(left, c(".meta.txt", ".meta.csv", ".meta.json"), paste0)))
 
     DBI::dbWithTransaction(con, {
       DBI::dbExecute(con, "DELETE FROM products WHERE jobID = ?", params = list(jobID))
@@ -656,9 +780,14 @@ sev_product_paths <- function(job, config){
 # All contact of the engine with Earth Engine is here, so tests can replace it.
 
 
+sev_is_connected <- function(){
+  reticulate::py_available() && tryCatch(isTRUE(ee$data$is_initialized()), error = function(e) FALSE)
+}
+
+
 sev_ensure_connected <- function(config, drive = config$storage == "drive"){
 
-  ok <- reticulate::py_available() && tryCatch(isTRUE(ee$data$is_initialized()), error = function(e) FALSE)
+  ok <- sev_is_connected()
   if(drive){
     ok <- ok && requireNamespace("googledrive", quietly = TRUE) && googledrive::drive_has_token()
   }
@@ -684,7 +813,8 @@ sev_ee_count <- function(task, config){
     fires <- sev_task_fires_file(task, config)
     return(list(n = nrow(fires), areaHa = sum(fires$area_ha)))
   }
-  fires <- sev_task_fires(task, config)
+  # Broken polygons have no limits and an infinite area. Jobs leave them out too
+  fires <- sev_task_fires(task, config)$filter(ee$Filter$lt("area_ha", 1e9))
   list(n = fires$size()$getInfo(), areaHa = fires$aggregate_sum("area_ha")$getInfo())
 }
 

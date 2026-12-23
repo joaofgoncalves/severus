@@ -11,6 +11,7 @@ permissions: read-all
 jobs:
   check:
     runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 30
     name: ${{ matrix.config.os }} (R ${{ matrix.config.r }})
 
     strategy:

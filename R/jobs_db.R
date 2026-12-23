@@ -32,6 +32,11 @@ sev_db <- function(config, fun){
   if(!DBI::dbExistsTable(con, "log")){
     DBI::dbWithTransaction(con, sev_db_create(con))
   }
+  # Projects of version 0.3.0
+  if(DBI::dbGetQuery(con, "PRAGMA user_version")[[1]] == 1){
+    if(!("fireID" %in% DBI::dbListFields(con, "fires"))) DBI::dbExecute(con, "ALTER TABLE fires ADD COLUMN fireID TEXT")
+    DBI::dbExecute(con, "PRAGMA user_version = 2")
+  }
   fun(con)
 }
 
@@ -54,7 +59,7 @@ sev_db_create <- function(con){
        error TEXT, submitted TEXT, finished TEXT)",
     "CREATE TABLE IF NOT EXISTS fires (
        jobID INTEGER, batchID INTEGER, id TEXT, fireDate TEXT, areaHa REAL,
-       xmin REAL, ymin REAL, xmax REAL, ymax REAL)",
+       xmin REAL, ymin REAL, xmax REAL, ymax REAL, fireID TEXT)",
     "CREATE TABLE IF NOT EXISTS products (
        productID INTEGER PRIMARY KEY AUTOINCREMENT, jobID INTEGER, layer TEXT, path TEXT,
        provisional INTEGER, created TEXT)",
@@ -64,13 +69,17 @@ sev_db_create <- function(con){
     "CREATE INDEX IF NOT EXISTS batches_job ON batches (jobID)",
     "CREATE INDEX IF NOT EXISTS fires_batch ON fires (batchID)",
     "CREATE INDEX IF NOT EXISTS fires_job ON fires (jobID)",
-    "PRAGMA user_version = 1")
+    "PRAGMA user_version = 2")
 
   for(x in sql) DBI::dbExecute(con, x)
 }
 
 
 sev_now <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC")
+
+
+# Images have dates in UTC, so this is the day that decides if a time window has ended
+sev_today <- function() as.Date(format(Sys.time(), "%Y-%m-%d", tz = "UTC"))
 
 
 sev_db_get <- function(con, sql, ...){
@@ -139,13 +148,32 @@ sev_job_task <- function(job, indicator = NULL){
 # Settings that change the values or names of the products. They are saved with each job.
 SEV_JOB_CONFIG <- c("projectCode", "productVersion", "productVersionFull", "crs", "region",
                     "fireYearStart", "s2CloudMask", "s2ClearScore", "maskDilated", "maskSnow",
-                    "fireLoop", "batchFires", "batchWidth", "extraLayers")
+                    "fireLoop", "batches", "batchFires", "batchWidth", "extraLayers")
 
 
-sev_job_config_text <- function(config, dataset){
+# These only decide how the work is divided. The products are the same.
+SEV_JOB_DIVISION <- c("fireLoop", "batches", "batchFires", "batchWidth")
+
+# Settings of a job as text without them, to find jobs with the same products
+sev_job_same_text <- function(text){
+  vapply(text, function(x){
+    x <- jsonlite::fromJSON(x, simplifyVector = FALSE)
+    as.character(jsonlite::toJSON(x[setdiff(names(x), SEV_JOB_DIVISION)], auto_unbox = TRUE, null = "null", digits = NA))
+  }, "", USE.NAMES = FALSE)
+}
+
+
+sev_job_config_text <- function(config, dataset, baseIndex, resolved = TRUE){
   out <- config[SEV_JOB_CONFIG]
   out$region  <- if(!is.null(config$region)) as.list(config$region)
   out$dataset <- unclass(sev_dataset_get(dataset, config))
+  # An automatic projection depends on all datasets, and the job only keeps its own
+  if(resolved && identical(config$crs, "auto")){
+    out$crsResolved <- sev_crs_resolve(config)
+  }
+  if(!is.null(config$indices[[baseIndex]])){
+    out$index <- unclass(config$indices[[baseIndex]])
+  }
   jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", digits = NA)
 }
 
@@ -160,10 +188,14 @@ sev_job_config <- function(job, config){
   for(nm in SEV_JOB_CONFIG){
     out[nm] <- list(saved[[nm]])
   }
+  out["crsResolved"] <- list(saved$crsResolved)
   if(!is.null(saved$region)){
     out$region <- sev_check_bbox(unlist(saved$region))
   }
   out$datasets <- list(dataset)
   names(out$datasets) <- dataset$name
+  if(!is.null(saved$index)){
+    out$indices[[saved$index$code]] <- do.call(sev_index, saved$index)
+  }
   return(out)
 }
