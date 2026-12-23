@@ -44,19 +44,24 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 **Tasks** (`task_generator.R`, `task_management.R`): one row per product. `sev_task_generate()` expands parameter vectors into rows; `sev_task_get()` returns one row of class `task`, read with accessors such as `sev_sat_code(task)`. The CSV table and the `sev_task_update_*()` functions are temporary: the SQLite job engine of M3 replaces them. There is no loop that runs a whole table yet.
 
-**GEE computation** (`gee_calc.R`), in `sev_gee_process_task()`:
+**Sensors and time windows** (`sensors.R`): `sev_sensors()` holds pixel size and dates of each satellite. `sev_window_dates()` gives the windows of one ignition date in R; it must agree with `sev_gee_severity()`. `sev_task_check()` finds tasks without images or bands and windows that have not ended.
 
-1. Select fires for the year, above the minimum size and with a valid date (`sev_fires_filter()`).
-2. Look up the cloud mask, scaling and index functions for the sensor (`sev_get_mask_fun()`, `sev_get_scale_fun()`, `sev_get_index_fun()`).
-3. For each fire polygon, build pre- and post-fire composites around its own ignition date: filter, mask, scale, compute the index per image, then take the median.
-4. Compute the indicator, clip to the polygon and add it to an accumulating image with server-side `iterate()`.
-5. Export to Google Drive.
+**GEE computation** (`gee_calc.R`):
 
-`sev_gee_collection()` renames every sensor's bands to common names (`Blue`, `NIR`, `SWIR1`, ...), so index functions are written once. Tasseled cap and NBRP are sensor-specific. `LTH` merges Landsat 5, 7 and 8, adjusting TM/ETM+ reflectance to OLI.
+1. `sev_task_fires()` selects the fires and gives them standard fields: `fire_id`, `fire_date` (text), `area_ha`.
+2. `sev_gee_severity()` is the core. For **each fire polygon** it builds pre- and post-fire composites around **its own ignition date**: filter, mask, scale, fill, harmonize, compute the index per image, then take the median. Every fire gets the same post-fire period, counted from the day it started.
+3. The result has one band per indicator plus `DATE`, `NPRE` and `NPOST`. Fires are sorted by date and put together with server-side `iterate()` (default) or `map()` + `mosaic()` (`fireLoop`), with the most recent on top.
+4. `sev_gee_export()` exports to Google Drive on a pixel grid shared by all batches.
 
-**After the export**: `sev_gee_download_drive()`, `sev_raster_zeros_to_na()`, optionally `sev_project()`, then `sev_meta_build()` and `sev_meta_write()`.
+`LTH` joins the Landsat satellites with images in those years, adjusting TM/ETM+ reflectance to OLI.
 
-**Adding an index** means editing `gee_indices.R`, the lookup in `gee_calc.R`, the name and formula in `metadata.R`, and `sev_task_values()`. A new sensor also needs `gee_data.R`, `gee_prepare.R` and `sev_spatial_resolution.task()`.
+**Batches** (`batches.R`): `sev_fires_table()` lists the fires with their limits, `sev_fires_batch()` groups them by location (never by date), `sev_merge_batches()` joins the files and keeps the most recent fire.
+
+`sev_gee_collection()` renames every sensor's bands to common names (`Blue`, `NIR`, `SWIR1`, ...), so index functions are written once. Tasseled cap and NBRP are sensor-specific.
+
+**After the export**: `sev_gee_download_drive()`, `sev_merge_batches()`, optionally `sev_project()`, then `sev_meta_build()` and `sev_meta_write()`.
+
+**Adding an index** means editing `gee_indices.R`, the lookup in `gee_calc.R`, the name and formula in `metadata.R`, and `sev_task_values()`. A new sensor also needs `gee_data.R`, `gee_prepare.R` and `sev_sensors()`.
 
 ## Product conventions
 
@@ -67,19 +72,16 @@ File: `SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`
 
 Indicators: `DELTA` = pre - post; `RDT` = delta / sqrt(abs(pre)); `RBR` = delta / (pre + 1.001).
 
-Values are INT4S scaled by 10000, with 0 as no-data in the GEE export. Months count as 30 days.
+Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid value. Months count as 30 days.
 
-## Known issues, to correct in M2
+## Things to know
 
-- `LTH` replaces a missing side (no images before or after) with 0, so severity is wrong there. Other sensors skip the pixel.
-- The Sentinel-2 mask uses QA60, which has no data from 2022-01-25 to 2024-02-28.
-- `sev_fill_lt7()` smooths the whole image, not only the gaps.
-- Landsat 9 (`L9OLI`) has band, mask and index support but is not in `sev_task_values()`, `sev_spatial_resolution.task()` or `LTH`.
-- With `preFireType = "fixed"`, `preFireRef` is applied as days, not months.
-- Overlapping fires in the same year are summed, and true zero values become NA.
 - Pre-fire minus post-fire is used for every index, so the sign is reversed for indices that rise after fire (e.g. BAI, MIRBI).
-- Nothing checks that the time window has closed or that the sensor has data for it.
-- Equal-area projections chosen by `sev_crs_choose()` are not accepted for exports yet.
+- Never read Earth Engine times (milliseconds) into R: reticulate returns -1 for whole numbers above 2^31, without an error, and the next Python call fails with a misleading message. Format dates as text in Earth Engine.
+- QA60 marks most clouds as clear from 2022-01-26 to 2024-02-27, so Cloud Score+ is the default for Sentinel-2.
+- Earth Engine reads coordinate systems as EPSG codes or WKT 1, not WKT 2 or PROJ text: use `sev_crs_gee()`.
+- More than about 200 fires in one `iterate()` calculation can fail with "Computation is too complex".
+- `test-live.R` is the only test that connects to Google. It runs only with `SEV_LIVE_PROJECT` set, and alone (`filter = "live"`), because the offline Earth Engine stays active in the session.
 
 ## Code style
 

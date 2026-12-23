@@ -2,26 +2,18 @@
 % Please edit documentation in R/gee_prepare.R
 \name{sev_fill_lt7}
 \alias{sev_fill_lt7}
-\title{Interpolates missing values in Landsat 7 imagery}
+\title{Fill the gaps of Landsat-7 images}
 \usage{
 sev_fill_lt7(img)
 }
 \arguments{
-\item{img}{An Earth Engine image object representing Landsat 7 imagery.}
+\item{img}{An Earth Engine image after \code{\link[=sev_mask_clouds_lt7]{sev_mask_clouds_lt7()}}.}
 }
 \value{
-An Earth Engine image object with missing values interpolated using a focal mean filter.
+The image with its optical bands filled.
 }
 \description{
-This function applies a focal mean filter to the Landsat 7 imagery in order to
-interpolate missing values due to SLC-off issues. It calculates the average of
-neighboring pixels within a square kernel of size 8x8 and replaces the missing
-alues with the interpolated values.
-}
-\details{
-The function uses the \code{focal_mean} function to calculate the average of neighboring
-pixels within a square kernel of size 8x8. This kernel is applied to the input image, and
-the resulting values are used to replace the missing values in the image. The interpolation
-helps fill in the gaps caused by missing or corrupted data in the Landsat 7 imagery caused by
-SLC-off.
+Since May 2003, Landsat-7 images have gaps between scan lines. This function fills
+them with the mean of the pixels around. All other pixels keep their values, and
+clouds stay masked.
 }

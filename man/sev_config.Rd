@@ -12,6 +12,11 @@ sev_config(
   crs = "auto",
   region = NULL,
   fireYearStart = 1,
+  s2CloudMask = "csplus",
+  s2ClearScore = 0.6,
+  maskDilated = TRUE,
+  maskSnow = FALSE,
+  fireLoop = "iterate",
   projectDir = ".",
   geeProject = NULL,
   geeUser = NULL,
@@ -43,6 +48,22 @@ Use \code{xmin > xmax} for a region that crosses the 180 degree meridian.}
 calendar years, or for example 7 where the fire season crosses the new year. It is
 the default of \code{\link[=sev_fire_year]{sev_fire_year()}}, and does not change the years already stored in
 a dataset.}
+
+\item{s2CloudMask}{Cloud mask for Sentinel-2: \code{"csplus"} (Cloud Score+) or \code{"qa60"},
+which misses most clouds from January 2022 to February 2024.}
+
+\item{s2ClearScore}{Minimum Cloud Score+ of a clear pixel, from 0 to 1. See
+\code{\link[=sev_mask_clouds_s2cs]{sev_mask_clouds_s2cs()}}.}
+
+\item{maskDilated}{Also mask the pixels next to clouds in Landsat images?}
+
+\item{maskSnow}{Also mask snow? Useful in cold regions. Not available for MODIS
+vegetation products.}
+
+\item{fireLoop}{How the fires of a batch are put together: \code{"iterate"}, one after
+another, or \code{"map"}, side by side. Each fire is calculated in the same way, with its
+own ignition date, and the results are the same. \code{"map"} is faster and uses less
+quota for batches of more than about 50 fires.}
 
 \item{projectDir}{Folder for downloads, job records and logs.}
 

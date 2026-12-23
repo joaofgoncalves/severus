@@ -12,11 +12,16 @@
 #' @param name Name used to refer to the dataset, for example in a task table.
 #' @param code Short code (letters only) used in product file names.
 #' @param asset Google Earth Engine asset with the polygons.
-#' @param dateField Field with the ignition date. Dates must start with
-#' `YYYY-MM-DD`.
-#' @param yearField Field with the year of each fire. If your fire year does not start
-#' in January, this field must hold the fire year: see [sev_fire_year()].
-#' @param areaField Field with the burned area in hectares.
+#' @param dateField Field with the ignition date.
+#' @param yearField Field with the year of each fire, if there is one. Otherwise the
+#' year is taken from the ignition date. If your fire year does not start in January,
+#' this field must hold the fire year: see [sev_fire_year()].
+#' @param areaField Field with the burned area in hectares, if there is one. Otherwise
+#' the area is calculated from the polygons.
+#' @param idField Field that identifies each fire, if there is one.
+#' @param dateFormat How dates are written. `NULL`: text that starts with `YYYY-MM-DD`.
+#' `"time"`: Earth Engine time numbers. Otherwise a pattern, for example
+#' `"dd/MM/yyyy"`.
 #' @param excludeDates Dates to leave out because the dataset uses them as
 #' placeholders for unknown dates. Must match the field text exactly; `{year}` is
 #' replaced by the reference year. For example `"{year}-01-01 00:00:00"`.
@@ -32,15 +37,17 @@
 #'
 
 sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
-                        yearField = "fire_year", areaField = "area_ha",
-                        excludeDates = NULL, url = NULL){
+                        yearField = NULL, areaField = NULL, idField = NULL,
+                        dateFormat = NULL, excludeDates = NULL, url = NULL){
 
   sev_check_string(name, "name")
   sev_check_string(code, "code")
   sev_check_string(dateField, "dateField")
-  sev_check_string(yearField, "yearField")
-  sev_check_string(areaField, "areaField")
   sev_check_string(asset, "asset", nullOk = TRUE)
+  sev_check_string(yearField, "yearField", nullOk = TRUE)
+  sev_check_string(areaField, "areaField", nullOk = TRUE)
+  sev_check_string(idField, "idField", nullOk = TRUE)
+  sev_check_string(dateFormat, "dateFormat", nullOk = TRUE)
   sev_check_string(url, "url", nullOk = TRUE)
 
   if(!grepl("^[A-Za-z]+$", code)){
@@ -48,14 +55,16 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
   }
 
   out <- list(
-    name          = name,
-    code          = code,
-    asset         = asset,
+    name         = name,
+    code         = code,
+    asset        = asset,
     dateField    = dateField,
     yearField    = yearField,
     areaField    = areaField,
+    idField      = idField,
+    dateFormat   = dateFormat,
     excludeDates = excludeDates,
-    url           = url
+    url          = url
   )
 
   class(out) <- "sev_dataset"
@@ -81,6 +90,17 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' calendar years, or for example 7 where the fire season crosses the new year. It is
 #' the default of [sev_fire_year()], and does not change the years already stored in
 #' a dataset.
+#' @param s2CloudMask Cloud mask for Sentinel-2: `"csplus"` (Cloud Score+) or `"qa60"`,
+#' which misses most clouds from January 2022 to February 2024.
+#' @param s2ClearScore Minimum Cloud Score+ of a clear pixel, from 0 to 1. See
+#' [sev_mask_clouds_s2cs()].
+#' @param maskDilated Also mask the pixels next to clouds in Landsat images?
+#' @param maskSnow Also mask snow? Useful in cold regions. Not available for MODIS
+#' vegetation products.
+#' @param fireLoop How the fires of a batch are put together: `"iterate"`, one after
+#' another, or `"map"`, side by side. Each fire is calculated in the same way, with its
+#' own ignition date, and the results are the same. `"map"` is faster and uses less
+#' quota for batches of more than about 50 fires.
 #' @param projectDir Folder for downloads, job records and logs.
 #' @param geeProject Google Cloud project used by Earth Engine.
 #' @param geeUser Name of the `rgee` user profile. Optional.
@@ -107,23 +127,28 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @export
 #'
 
-sev_config <- function(projectCode         = "SEV",
-                       productVersion      = "v03",
+sev_config <- function(projectCode        = "SEV",
+                       productVersion     = "v03",
                        productVersionFull = "v3.0.0",
-                       datasets             = list(),
-                       crs                  = "auto",
-                       region               = NULL,
+                       datasets           = list(),
+                       crs                = "auto",
+                       region             = NULL,
                        fireYearStart      = 1,
-                       projectDir          = ".",
-                       geeProject          = NULL,
-                       geeUser             = NULL,
-                       driveFolder         = "severus",
-                       eecuQuota           = NULL,
-                       projectName         = NULL,
-                       projectWebsite      = NULL,
-                       contactEntity       = NULL,
-                       contactAddress      = NULL,
-                       contactEmail        = NULL){
+                       s2CloudMask        = "csplus",
+                       s2ClearScore       = 0.60,
+                       maskDilated        = TRUE,
+                       maskSnow           = FALSE,
+                       fireLoop           = "iterate",
+                       projectDir         = ".",
+                       geeProject         = NULL,
+                       geeUser            = NULL,
+                       driveFolder        = "severus",
+                       eecuQuota          = NULL,
+                       projectName        = NULL,
+                       projectWebsite     = NULL,
+                       contactEntity      = NULL,
+                       contactAddress     = NULL,
+                       contactEmail       = NULL){
 
   # File name fields are separated by "_", so it cannot be part of them
   for(nm in c("projectCode", "productVersion")){
@@ -170,6 +195,20 @@ sev_config <- function(projectCode         = "SEV",
     stop("fireYearStart must be a month number from 1 to 12.")
   }
 
+  if(!(s2CloudMask %in% c("csplus", "qa60"))){
+    stop("s2CloudMask must be \"csplus\" or \"qa60\".")
+  }
+  if(!(fireLoop %in% c("iterate", "map"))){
+    stop("fireLoop must be \"iterate\" or \"map\".")
+  }
+  if(!is.numeric(s2ClearScore) || length(s2ClearScore) != 1 || is.na(s2ClearScore) ||
+     s2ClearScore <= 0 || s2ClearScore >= 1){
+    stop("s2ClearScore must be between 0 and 1.")
+  }
+  if(!isTRUE(maskDilated) && !isFALSE(maskDilated) || !isTRUE(maskSnow) && !isFALSE(maskSnow)){
+    stop("maskDilated and maskSnow must be TRUE or FALSE.")
+  }
+
   if(!is.null(eecuQuota) &&
      (!is.numeric(eecuQuota) || length(eecuQuota) != 1 || is.na(eecuQuota) ||
       eecuQuota <= 0)){
@@ -177,23 +216,28 @@ sev_config <- function(projectCode         = "SEV",
   }
 
   out <- list(
-    projectCode         = projectCode,
-    productVersion      = productVersion,
+    projectCode        = projectCode,
+    productVersion     = productVersion,
     productVersionFull = productVersionFull,
-    datasets             = datasets,
-    crs                  = crs,
-    region               = region,
+    datasets           = datasets,
+    crs                = crs,
+    region             = region,
     fireYearStart      = as.integer(fireYearStart),
-    projectDir          = projectDir,
-    geeProject          = geeProject,
-    geeUser             = geeUser,
-    driveFolder         = driveFolder,
-    eecuQuota           = eecuQuota,
-    projectName         = projectName,
-    projectWebsite      = projectWebsite,
-    contactEntity       = contactEntity,
-    contactAddress      = contactAddress,
-    contactEmail        = contactEmail
+    s2CloudMask        = s2CloudMask,
+    s2ClearScore       = s2ClearScore,
+    maskDilated        = maskDilated,
+    maskSnow           = maskSnow,
+    fireLoop           = fireLoop,
+    projectDir         = projectDir,
+    geeProject         = geeProject,
+    geeUser            = geeUser,
+    driveFolder        = driveFolder,
+    eecuQuota          = eecuQuota,
+    projectName        = projectName,
+    projectWebsite     = projectWebsite,
+    contactEntity      = contactEntity,
+    contactAddress     = contactAddress,
+    contactEmail       = contactEmail
   )
 
   class(out) <- "sev_config"

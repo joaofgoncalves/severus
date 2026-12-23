@@ -93,7 +93,7 @@ sev_crs_resolve <- function(config = sev_config_get()){
     name <- sub(" \\+units.*$", "", paste("Equal-area projection:", sf::st_crs(wkt)$proj4string))
   }
 
-  return(list(code = code, name = name))
+  return(list(code = code, name = name, wkt = wkt))
 }
 
 

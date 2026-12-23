@@ -656,7 +656,7 @@ sev_calc_ndwi <- function(img){
   )
 
   out <- out$set("system:time_start", img$get("system:time_start"))
-  out <- out$rename("MSAVI")
+  out <- out$rename("NDWI")
   out <- out$copyProperties(img)
   return(out)
 }

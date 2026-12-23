@@ -42,7 +42,7 @@ SQLite job database with CSV import/export; DELTA, RDT and RBR computed in one G
 **Calculation errors to fix**
 
 - **LTH treats missing images as 0**, so severity becomes the pre-fire value. Confirmed in existing 2024 products.
-- **Sentinel-2 cloud band QA60 has no data** from 2022-01-25 to 2024-02-28, so those windows probably had no cloud mask. This needs one small GEE check.
+- **Sentinel-2 cloud band QA60 misses most clouds** from 2022-01-26 to 2024-02-27. Checked on cloudy images at four sites: in Portugal, Australia and Zambia it marked 0 to 11% of the area as cloud where 47 to 80% was cloudy. Parts of California are filled.
 - **The Landsat 7 filter smooths the whole image**, not only the scan-line gaps.
 - **LTH is now only Landsat 8**: Landsat 7 data end in January 2024 and Landsat 9 is missing. LTH and L8 DELTA for 2025 are identical in every pixel.
 - **Products can be computed before their time window has closed**, and nothing marks them as incomplete.
@@ -56,6 +56,11 @@ SQLite job database with CSV import/export; DELTA, RDT and RBR computed in one G
 
 - **The per-fire calculation is right and stays.** Each fire has its own start date, so images are searched and composites are made for each polygon separately, and every fire gets the same post-fire period counted from its own start date. This is a key design element of the annual products.
 - What limits scale is only how the results are put together: all fires of a year are added, one after another, into a single image that is exported for the whole region at once. The size of that single job grows with the number of fires. Batches (M2) split the fires by location, never by date, so each fire keeps its own dates.
+- **How this was checked** (December 2026, GlobFire fires, Landsat 8 and MODIS):
+  - Six fires in Australia with ignition dates from February to December 2019 gave **exactly the same values in one group and one by one**, for the windows ending 3 and 12 months after fire. A separate calculation, written only for this check, gave the same severity, apart from differences of 1 in 10,000 in one case. One of the 12 cases had no clear images, in all three ways. So the loop does not mix the dates of the fires.
+  - The number of fires in one calculation has a limit. In one area of Zambia, 200 fires took 76 seconds, 400 did not finish in 100 seconds and 800 failed with "Computation is too complex".
+  - The same per-fire function run side by side (`map()`) instead of one after another (`iterate()`) gave the same values, handled 800 fires in 20 seconds and used half the quota at 200 fires (142 against 302 EECU-seconds).
+- **What was decided:** `iterate()` stays the default, in batches of up to 50 fires, where both ways cost about the same. `sev_config(fireLoop = "map")` is there for larger batches.
 - Median cost per product, from 84 past jobs over Portugal: Sentinel-2 27.6, LTH 14.2, L8 13.1, MODIS 0.3 EECU-hours. The three indicators repeat the same work.
 - Jobs cannot resume: the GEE task exists only in the R session, download failures are hidden, one error stops the loop, and cancelled tasks count as finished.
 
@@ -63,13 +68,13 @@ SQLite job database with CSV import/export; DELTA, RDT and RBR computed in one G
 
 Each milestone ends with a pull request, passing checks and your review.
 
-### M0. New repository (done locally)
+### M0. New repository (done)
 
 - Start git here with a clean first commit, without outputs, live task tables or personal details (emails, service accounts, buckets, project IDs).
 - Save this roadmap as `ROADMAP.md` and rewrite `CLAUDE.md` for the general package.
 - **Needs your OK:** creating the GitHub repo, and public or private.
 
-### M1. General package foundation (done locally; GitHub checks pending)
+### M1. General package foundation (done)
 
 - **Settings:** `sev_config()` replaces `globvars.r`. It holds the GEE project, storage, region, CRS, fire-year start, naming, project details and quota, and can be saved per project as a readable file. Paths are relative to a project folder the user picks.
 - **Setup:** `sev_setup()` checks Python, the Earth Engine login and storage access, and explains what is missing.
@@ -79,7 +84,7 @@ Each milestone ends with a pull request, passing checks and your review.
 - **Tests and CI:** testthat, with GitHub Actions for checks on three systems, coverage, website and releases.
 - **Done when:** `R CMD check --as-cran` has 0 errors and 0 warnings, notes are explained, and no country, CRS or account is fixed in `R/`.
 
-### M2. Corrected and scalable calculation
+### M2. Corrected and scalable calculation (done)
 
 Main files: `R/gee_calc.R`, `gee_data.R`, `gee_prepare.R`, `post_proc.R`.
 

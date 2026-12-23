@@ -2,46 +2,56 @@
 % Please edit documentation in R/gee_data.R
 \name{sev_fires_filter}
 \alias{sev_fires_filter}
-\title{Select the fires to process}
+\title{Select the fires of a year}
 \usage{
 sev_fires_filter(
   baGEEasset,
   referenceYear,
   minFireSizeHa = 5,
-  dateField,
-  yearField,
-  areaField,
-  excludeDates = NULL
+  dateField = "fire_date",
+  yearField = NULL,
+  areaField = NULL,
+  idField = NULL,
+  dateFormat = NULL,
+  excludeDates = NULL,
+  fireYearStart = 1,
+  region = NULL
 )
 }
 \arguments{
-\item{baGEEasset}{The GEE asset with the burned area polygons.}
+\item{baGEEasset}{Asset of the dataset, or an \code{ee.FeatureCollection}.}
 
-\item{referenceYear}{The year (or fire year) to select.}
+\item{referenceYear}{Year of the fires.}
 
-\item{minFireSizeHa}{The minimum fire size in hectares.}
+\item{minFireSizeHa}{Minimum fire size, in hectares.}
 
-\item{dateField}{Name of the field with the ignition date.}
+\item{dateField}{Field with the ignition date.}
 
-\item{yearField}{Name of the field with the year.}
+\item{yearField}{Field with the year of the fire. If \code{NULL}, the year is taken from
+the ignition date.}
 
-\item{areaField}{Name of the field with the burned area in hectares.}
+\item{areaField}{Field with the burned area in hectares. If \code{NULL}, the area is
+calculated from the polygon.}
 
-\item{excludeDates}{Placeholder dates to leave out. \code{{year}} is replaced by the
-reference year.}
+\item{idField}{Field that identifies the fire. If \code{NULL}, the Earth Engine index.}
+
+\item{dateFormat}{How dates are written. \code{NULL}: text that starts with year, month and
+day, as in \code{2024-08-15}. \code{"time"}: Earth Engine time numbers. Otherwise a pattern,
+for example \code{"dd/MM/yyyy"}.}
+
+\item{excludeDates}{Dates that mean "unknown" in the dataset, as they are written
+there. \code{{year}} is replaced by the year, for example \code{"{year}-01-01"}.}
+
+\item{fireYearStart}{First month of the fire year, when \code{yearField} is \code{NULL}.}
+
+\item{region}{Keep only fires that touch this area: \code{c(xmin, ymin, xmax, ymax)} in
+degrees. If \code{NULL}, all fires are used.}
 }
 \value{
-The selected fires as an \code{ee.FeatureCollection}.
+An \code{ee.FeatureCollection} with the fields \code{fire_id}, \code{fire_date}
+(year-month-day, as text) and \code{area_ha}.
 }
 \description{
-Gets burned area polygons from a Google Earth Engine asset and keeps those of one
-year, above a minimum size and with an ignition date. Works with any dataset: the
-field names come from \code{\link[=sev_dataset]{sev_dataset()}}.
-}
-\examples{
-\dontrun{
-sev_fires_filter("projects/my-project/assets/fires", 2025, 10,
-                 "fire_date", "fire_year", "area_ha")
-}
-
+Selects burned areas in a Google Earth Engine dataset by year, size and date, and
+gives them the same field names, whatever the dataset uses.
 }

@@ -98,31 +98,42 @@ sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
 #'
 #' @param satCode The satellite code (character).
 #' @param modisProduct The MODIS product (character). Default is NULL.
+#' @param config Settings created with [sev_config()], with the options of the masks.
+#'
 #' @return The cloud mask function.
 #' @export
 #'
 
-sev_get_mask_fun <- function(satCode, modisProduct=NULL){
-
+sev_get_mask_fun <- function(satCode, modisProduct=NULL, config=sev_config_get()){
 
   if((satCode %in% c("MOD","MYD")) && is.null(modisProduct)){
     stop("modisProduct must be defined")
   }
 
-  maskFuns <- list(
+  snow    <- config$maskSnow
+  dilated <- config$maskDilated
 
-    S2MSI = sev_mask_clouds_s2,
-    L5TM  = sev_mask_clouds_lt5,
-    L7ETM = sev_mask_clouds_lt7,
-    L8OLI = sev_mask_clouds_lt8,
-    L9OLI = sev_mask_clouds_lt9,
+  s2 <- if(config$s2CloudMask == "csplus"){
+    function(img) sev_mask_clouds_s2cs(img, threshold=config$s2ClearScore, snow=snow)
+  }else{
+    sev_mask_clouds_s2
+  }
+  mod09a1 <- function(img) sev_mask_clouds_mod09a1(img, snow=snow)
+
+  maskFuns <- list(
+    S2MSI = s2,
+    L5TM  = function(img) sev_mask_clouds_lt5(img, dilated=dilated, snow=snow),
+    L7ETM = function(img) sev_mask_clouds_lt7(img, dilated=dilated, snow=snow),
+    L8OLI = function(img) sev_mask_clouds_lt8(img, dilated=dilated, snow=snow),
+    L9OLI = function(img) sev_mask_clouds_lt9(img, dilated=dilated, snow=snow),
 
     MOD   = list(
-      MOD09A1 = sev_mask_clouds_mod09a1,
+      MOD09A1 = mod09a1,
       MOD13Q1 = sev_mask_clouds_mod13q1
     ),
+
     MYD   = list(
-      MYD09A1 = sev_mask_clouds_mod09a1,
+      MYD09A1 = mod09a1,
       MYD13Q1 = sev_mask_clouds_mod13q1
     )
   )
@@ -213,19 +224,312 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 }
 
 
+#' Severity image of a set of fires
+#'
+#' Describes the severity calculation in Google Earth Engine, without running it. The
+#' result can be exported with [sev_gee_export()].
+#'
+#' Every fire is calculated on its own: images are searched around **its own ignition
+#' date**, so all fires get the same post-fire period, counted from the day each one
+#' started. The pre-fire period is the same period of the year, one or more years
+#' before (homologous year).
+#'
+#' @param task An object of class `task`, from [sev_task_get()].
+#' @param fires An `ee.FeatureCollection` with the ignition date of each fire in the
+#' field `fire_date` (year-month-day), for example from [sev_fires_filter()].
+#' @param config Settings created with [sev_config()].
+#' @param indicators Severity indicators to calculate from the same images. By default,
+#' the ones of the task.
+#'
+#' @return An `ee.Image` with one band per indicator and three more: `DATE`, the
+#' ignition date of the fire in each pixel (days since 1970-01-01), and `NPRE` and
+#' `NPOST`, the number of clear observations before and after the fire.
+#'
+#' @details
+#' Indicators are multiplied by 10000 and stored as whole numbers. Pixels without clear
+#' observations before or after the fire have no data. Where fires of the same year
+#' overlap, the most recent one is kept.
+#'
+#' @export
+#'
+
+sev_gee_severity <- function(task, fires, config = sev_config_get(),
+                             indicators = sev_severity_indicator(task)){
+
+  # Get run parameters
+  satCode            = sev_sat_code(task)        # Satellite code
+  procLevel          = sev_proc_level(task)      # Data processing level L1, L2, ..
+  modisProduct       = sev_modis_product(task)   # MODIS product name, eg MOD09A1
+  baseIndex          = sev_base_index(task)      # Base index name, eg NBR
+  preFireWindowType  = sev_pre_fire_type(task)
+  postFireWindowDays = sev_post_window_days(task)
+
+  # Adjust to the proper homologous year depending on the number of days
+  # since fire
+  nr_yrs_to_subtract = -1*sev_window_years(task)
+
+  # Set the start and end of the post-fire window
+  timeWindowStart = ee$Number(postFireWindowDays[1])
+  timeWindowEnd   = ee$Number(postFireWindowDays[2])
+
+  # Functions that prepare the images of each satellite. LTH joins several, so only
+  # those with images in these years are used
+  years    = sev_year_dates(task, config)
+  members  = sev_sensor_members(satCode, from = years[1] + 365*nr_yrs_to_subtract,
+                                to = years[2] + postFireWindowDays[2])
+
+  if(length(members) == 0){
+    stop("No satellite has images for the dates of this task.")
+  }
+
+  sensors  = lapply(members, function(x) sev_gee_sensor(x, procLevel, modisProduct, baseIndex,
+                                                        harmonize = satCode == "LTH",
+                                                        config    = config))
+
+  # Image without data: keeps the calculation valid when a fire has no images
+  emptyImg = ee$Image$constant(0)$toFloat()$rename("INDEX")$updateMask(0)
+
+
+  # Spectral index of all images of a fire between two dates
+  #
+  #
+  index_series = function(dateStart, dateEnd, fireGeom){
+
+    series = ee$ImageCollection(list(emptyImg))
+
+    for(sensor in sensors){
+
+      imCol = sensor$images %>%
+        ee$ImageCollection$filterDate(dateStart, dateEnd) %>%
+        ee$ImageCollection$filterBounds(fireGeom)
+
+      # Mask clouds, scale, fill gaps, harmonize and calculate the index
+      for(step in sensor$steps){
+        imCol = imCol %>% ee$ImageCollection$map(step)
+      }
+      series = ee$ImageCollection$merge(series, imCol)
+    }
+    return(series)
+  }
+
+
+  # Function to calculate each burned area polygon
+  #
+  #
+  fire_severity = function(selFeat){
+
+    # Extract the date as string
+    # Fire ignition date
+    dt = ee$String(selFeat$get("fire_date"))
+
+    fd = ee$Date(dt$slice(0, 10)$trim())
+
+    # Post-fire window:
+    # Start date
+    postfireDate_sta = ee$Date(fd$advance(timeWindowStart,'day'))
+    # End date
+    postfireDate_end = ee$Date(fd$advance(timeWindowEnd,'day'))
+
+    # Pre-fire window by type
+    # Fixed window that ends at the ignition date
+    if(preFireWindowType %in% c("fixed","fix","f")){
+
+      prefireDate_sta = ee$Date(fd$advance(-30*sev_pre_fire_ref(task),'day'))
+      prefireDate_end = fd
+
+      # Moving window referencing the same period one year before
+      # Aka "Homologous year" approach
+    }else{
+
+      prefireDate_sta = postfireDate_sta$advance(
+        ee$Number(nr_yrs_to_subtract), 'year')
+      prefireDate_end = postfireDate_end$advance(
+        ee$Number(nr_yrs_to_subtract), 'year')
+    }
+
+    # Pre- and post-fire reference images
+    preFireCol  = index_series(prefireDate_sta, prefireDate_end, selFeat$geometry())
+    postFireCol = index_series(postfireDate_sta, postfireDate_end, selFeat$geometry())
+
+    preFire  = preFireCol$median()
+    postFire = postFireCol$median()
+
+    # Calculate the severity indicators
+    delta = ee$Image$subtract(preFire, postFire)
+    bands = list()
+
+    for(severityIndicator in indicators){
+
+      if(severityIndicator %in% c("DELTA", "DLT")){
+        # Calculate delta
+        img = delta
+      }
+      else if(severityIndicator == "RBR"){
+        # Calculate the relativized burn ratio
+        # Parks et al (2014) Remote Sensing https://www.mdpi.com/2072-4292/6/3/1827#
+        #  A New Metric for Quantifying Burn Severity: The Relativized Burn Ratio
+        img = ee$Image$divide(delta, ee$Image$add(preFire, 1.001))
+      }
+      else if(severityIndicator %in% c("RDELTA","RDT")){
+        # Calculate relative difference delta
+        img = ee$Image$divide(delta, ee$Image$sqrt(ee$Image$abs(preFire)))
+      }
+      else{
+        stop("Wrong value in severityIndicator for method sev_gee_severity")
+      }
+
+      bands[[severityIndicator]] = img$multiply(10000)$toInt()$rename(severityIndicator)
+    }
+
+    # Ignition date and number of clear observations
+    fireDays      = ee$Number(fd$millis())$divide(86400000)$round()
+    bands$DATE    = ee$Image$constant(fireDays)$toInt()$rename("DATE")
+    bands$NPRE    = preFireCol$count()$toInt()$rename("NPRE")
+    bands$NPOST   = postFireCol$count()$toInt()$rename("NPOST")
+
+    fireImg = ee$Image$cat(unname(bands)) %>%
+      ee$Image$updateMask(delta$mask()) %>%
+      ee$Image$clip(selFeat$geometry())
+
+    return(fireImg)
+  }
+
+
+  # Function to iterate through each burned area polygon
+  #
+  #
+  accumulate = function(currentListItem, previousImgResult){
+
+    fireImg = fire_severity(ee$Feature(currentListItem))
+
+    # Put the fire over the previous ones. Fires are sorted by date, so the most
+    # recent stays on top
+    added = ee$ImageCollection(list(ee$Image(previousImgResult), fireImg))$mosaic()
+
+    return(added)
+  }
+
+
+  ## ----------------------------------------------------------------------------------- ##
+
+  bandNames = c(indicators, "DATE", "NPRE", "NPOST")
+
+  # Default image to start the accumulation
+  imgFirst = ee$Image$constant(rep(0, length(bandNames)))$rename(bandNames)$toInt()$updateMask(0)
+
+  # Oldest fires first, so the most recent stays on top
+  fires = ee$FeatureCollection(fires)$sort("fire_date")
+
+  if(config$fireLoop == "map"){
+
+    # Calculate all fires side by side with the same function, and join them at the end
+    fireImgs = fires$map(ee_utils_pyfunc(function(selFeat) fire_severity(ee$Feature(selFeat))))
+
+    return(ee$ImageCollection(list(imgFirst))$merge(ee$ImageCollection(fireImgs))$mosaic())
+  }
+
+  ## Convert burned area polygons to a list to iterate more easily
+  baList = fires$toList(fires$size())
+
+  # Iterate through each fire polygon
+  accumRaster = baList$iterate(ee_utils_pyfunc(accumulate), imgFirst)
+
+  return(ee$Image(accumRaster))
+}
+
+
+# Images of a satellite and the steps to prepare them, in order
+sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
+                           harmonize = FALSE, config = sev_config_get()){
+
+  cloud_mask_fun = sev_get_mask_fun(satCode, modisProduct, config)
+  scale_data_fun = sev_get_scale_fun(satCode, procLevel, modisProduct)
+  base_index_fun = sev_get_index_fun(baseIndex, satCode, modisProduct)
+
+  if(is.null(base_index_fun)){
+    stop("Index ", baseIndex, " is not available for ", satCode, ".")
+  }
+
+  steps = list(cloud_mask_fun, scale_data_fun)
+
+  # Fill the gaps of Landsat-7/ETM+
+  if(satCode == "L7ETM"){
+    steps = c(steps, sev_fill_lt7)
+  }
+
+  # Adjust TM and ETM+ to OLI
+  if(harmonize && satCode %in% c("L5TM", "L7ETM")){
+    steps = c(steps, sev_adjust_etm_oli)
+  }
+
+  steps = c(steps, function(img) ee$Image(base_index_fun(img))$rename("INDEX")$toFloat())
+
+  return(list(
+    images = sev_gee_collection(satCode      = satCode,
+                                procLevel    = procLevel,
+                                modisProduct = modisProduct),
+    steps  = steps))
+}
+
+
+#' Export a severity image
+#'
+#' Starts the export of an image to Google Drive. This uses processing quota (EECU) of
+#' the connected account.
+#'
+#' All exports with the same coordinate system and pixel size share one pixel grid, so
+#' they can be joined without changing any value.
+#'
+#' @param image An `ee.Image`, from [sev_gee_severity()].
+#' @param name Name of the file and of the Earth Engine task.
+#' @param region Area to export: `c(xmin, ymin, xmax, ymax)` in the units of `crs`.
+#' @param crs Coordinate system: EPSG code or full definition (WKT).
+#' @param resolution Pixel size, in the units of `crs`.
+#' @param config Settings created with [sev_config()].
+#' @param cog Make Cloud optimized GeoTIFF? (default: FALSE)
+#'
+#' @return The Google Earth Engine export task.
+#'
+#' @export
+#'
+
+sev_gee_export <- function(image, name, region, crs, resolution,
+                           config = sev_config_get(), cog = FALSE){
+
+  crs = sev_crs_gee(crs)
+
+  geeProcTask = ee_image_to_drive(
+    image          = image,
+    description    = name,
+    folder         = config$driveFolder,
+    fileNamePrefix = name,
+    timePrefix     = FALSE,
+    region         = sev_gee_rectangle(region, crs),
+    crs            = crs,
+    crsTransform   = c(resolution, 0, 0, 0, -resolution, 0),
+    maxPixels      = 1E12,
+    # https://developers.google.com/earth-engine/apidocs/export-image-todrive
+    fileFormat     = "GeoTIFF",
+    formatOptions  = list(cloudOptimized = cog, noData = SEV_NODATA)
+  )
+
+  geeProcTask$start()
+
+  return(geeProcTask)
+}
+
+
 #' Process GEE Task
 #'
-#' Calculates one severity product in Google Earth Engine and starts its export to
-#' Google Drive. This uses processing quota (EECU) of the connected account.
+#' Calculates one task in Google Earth Engine and starts its export to Google Drive, in
+#' a single file. This uses processing quota (EECU) of the connected account.
 #'
-#' For each fire, median composites of the post-fire window and of the same period
-#' before the fire are compared, using the ignition date of that fire.
+#' It is meant for one fire or a few fires close together. Larger sets need to be
+#' processed in batches.
 #'
 #' @param task An object of class `task`, from [sev_task_get()].
 #' @param config Settings created with [sev_config()]. They provide the burned area
 #' dataset, region, product name and Google Drive folder.
-#' @param boundBox Area to export, as an `ee.Geometry`. By default, the region in the
-#' settings.
 #' @param cog Make Cloud optimized GeoTIFF? (default: FALSE)
 #'
 #' @return The Google Earth Engine export task.
@@ -239,446 +543,89 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 #' @export
 #'
 
-sev_gee_process_task <- function(task, config = sev_config_get(), boundBox = NULL,
-                                 cog = FALSE){
+sev_gee_process_task <- function(task, config = sev_config_get(), cog = FALSE){
 
-  # Get the project settings
-  dataset     = sev_dataset_get(sev_ba_dataset(task), config)
-  baGEEasset  = dataset$asset
-  dateField   = dataset$dateField
-  yearField   = dataset$yearField
-  areaField   = dataset$areaField
-  outFolder   = config$driveFolder
-  crsCode     = sev_crs_code(task)
-
-  if(is.null(baGEEasset)){
-    stop("Dataset '", dataset$name, "' has no Google Earth Engine asset. ",
-         "Set it with sev_dataset(asset = ...).")
+  check = sev_task_check(task, config)
+  if(!check$ok){
+    stop(paste(check$problems, collapse = " "))
   }
 
-  if(!grepl("^[0-9]+$", crsCode)){
-    stop("Exports need an EPSG code for now, and this task uses '", crsCode, "'. ",
-         "Set one with sev_config(crs = ...).")
-  }
-  coordRefSys = paste0("EPSG:", crsCode)
+  fires     = sev_task_fires(task, config)
+  crs       = sev_task_crs(task, config)
+  fireTable = sev_fires_table(fires, crs)
 
-  if(is.null(boundBox)){
-    if(is.null(config$region)){
-      stop("Set the area to export with sev_config(region = ...).")
-    }
-    boundBox = sev_gee_region(config$region)
+  if(nrow(fireTable) == 0){
+    stop("No fires were found for this task.")
   }
 
-  # Get run parameters
-  mainTaskStatus    = sev_task_status(task,taskStep = "main")
-
-  satCode           = sev_sat_code(task)                 # Satellite code
-  procLevel         = sev_proc_level(task)               # Data processing level L1, L2, ..
-  modisProduct      = sev_modis_product(task)            # MODIS product name, eg MOD09A1
-  baseIndex         = sev_base_index(task)               # Base index name, eg NBR
-  severityIndicator = sev_severity_indicator(task)       # Severity indicator name, eg, DELTA
-
-  burntAreaDataset  = sev_ba_dataset(task)               # Burned area dataset name, as in the settings
-  referenceYear     = sev_reference_year(task)           # Reference year for calculations
-
-  minFireSizeHa          = sev_min_fire_size(task)        # Minimum size of the fire (hectares)
-  fixedPreFireWindowSize = sev_pre_fire_ref(task)
-  preFireWindowType      = sev_pre_fire_type(task)
-  postFireWindowEndMonths= sev_post_fire_ref(task)
-  postFireWindowDays     = sev_post_window_days(task)
-
-  refPeriods = paste0(# Pre-fire ref period
-                      ifelse(preFireWindowType %in% c("moving","mov","m"),"R","S"),
-                      sev_pad_number(fixedPreFireWindowSize),
-                      # Post-fire ref period
-                      "P",sev_pad_number(postFireWindowEndMonths))
-
-
-  prodName = sev_product_name(ProjectAccronym   = config$projectCode,
-                              SeverityIndicator = severityIndicator,
-                              BaseIndex         = baseIndex,
-                              SatCode           = satCode,
-                              BurntAreaDataset  = dataset$code,
-                              ReferenceYear  = referenceYear,
-                              RefPeriods     = refPeriods,
-                              CRScode        = crsCode, # CRS code of the task
-                              addCalcDate    = TRUE,
-                              VersionNumber  = config$productVersion)
-
-  # Get the spatial resolution of the data
-  spatialRes <- sev_spatial_resolution(task)
-
-  # Create the burned area feature collection
-  baData = sev_fires_filter(
-    baGEEasset    = baGEEasset,
-    referenceYear = referenceYear,
-    minFireSizeHa = minFireSizeHa,
-    dateField     = dateField,
-    yearField     = yearField,
-    areaField     = areaField,
-    excludeDates  = dataset$excludeDates)
-
-  ## Convert burned area polygons to a list to iterate more easily
-  baList = ee$FeatureCollection$toList(baData, baData$size())
-
-
-  if(satCode != "LTH"){
-
-    # Get the Image Collection object to handle in GEE
-    sits = sev_gee_collection(satCode    = satCode,
-                            procLevel    = procLevel,
-                            modisProduct = modisProduct)
-
-    # Get the cloud mask function
-    cloud_mask_fun = sev_get_mask_fun(satCode, modisProduct)
-
-    # Get the scale data function
-    scale_data_fun = sev_get_scale_fun(satCode, procLevel, modisProduct)
-
-    # Get the spectral index function
-    base_index_fun = sev_get_index_fun(baseIndex, satCode, modisProduct)
-
-  }else{
-
-    # Get inputs adjusted to the Landsat-5,7,8 Harmonized collection
-
-    # LT5
-    lt5_sits           = sev_gee_collection(satCode = "L5TM", procLevel = procLevel)
-    cloud_mask_fun_lt5 = sev_get_mask_fun("L5TM")
-    scale_data_fun_lt5 = sev_get_scale_fun("L5TM", procLevel)
-    base_index_fun_lt5 = sev_get_index_fun(baseIndex, "L5TM")
-
-    # LT7
-    lt7_sits           = sev_gee_collection(satCode = "L7ETM", procLevel = procLevel)
-    cloud_mask_fun_lt7 = sev_get_mask_fun("L7ETM")
-    scale_data_fun_lt7 = sev_get_scale_fun("L7ETM", procLevel)
-    base_index_fun_lt7 = sev_get_index_fun(baseIndex, "L7ETM")
-
-    # LT8
-    lt8_sits           = sev_gee_collection(satCode = "L8OLI",  procLevel = procLevel)
-    cloud_mask_fun_lt8 = sev_get_mask_fun("L8OLI")
-    scale_data_fun_lt8 = sev_get_scale_fun("L8OLI", procLevel)
-    base_index_fun_lt8 = sev_get_index_fun(baseIndex, "L8OLI")
-  }
-
-
-  # Adjust to the proper homologous year depending on the number of days
-  # since fire
-  nyr_sta = ceiling(postFireWindowDays[1]/365)
-  nyr_end = ceiling(postFireWindowDays[2]/365)
-  nr_yrs_to_subtract = -1*max(c(nyr_sta, nyr_end))
-
-  # Set the start and end of the post-fire window
-  timeWindowStart = ee$Number(postFireWindowDays[1])
-  timeWindowEnd   = ee$Number(postFireWindowDays[2])
-
-
-  # Function to iterate through each burned area polygon
-  #
-  #
-  accumulate = function(currentListItem, previousImgResult){
-
-    # Get a single feature from the iterated list
-    selFeat = ee$Feature(currentListItem)
-
-    # Extract the date as string
-    # Fire ignition date
-    dt = ee$String(selFeat$get(dateField))
-
-    fd = ee$Date(dt$slice(0, 11)$trim())
-
-    # Post-fire window:
-    # Start date
-    postfireDate_sta = ee$Date(fd$advance(timeWindowStart,'day'))
-    # End date
-    postfireDate_end = ee$Date(fd$advance(timeWindowEnd,'day'))
-
-    # Pre-fire window by type
-    # Fixed window made n days before the ignition date
-    if(preFireWindowType %in% c("fixed","fix","f")){
-
-      prefireDate_sta = ee$Date(fd$advance(ee$Number((-1)*fixedPreFireWindowSize),'day'))
-      prefireDate_end = fd
-
-      # Moving window referencing the same period one year before
-      # Aka "Homologous year" approach
-    }else if(preFireWindowType %in% c("moving","mov","m")){
-#
-#       prefireDate_sta = postfireDate_sta$advance(-1, 'year')
-#       prefireDate_end = postfireDate_end$advance(-1, 'year')
-
-      prefireDate_sta = postfireDate_sta$advance(
-        ee$Number(nr_yrs_to_subtract), 'year')
-      prefireDate_end = postfireDate_end$advance(
-        ee$Number(nr_yrs_to_subtract), 'year')
-    }
-
-    #### Interpolate images for Landsat-7/ETM ----
-
-    if(satCode == "L7ETM"){
-
-      # Pre-fire reference image
-      preFiltCol = sits %>%
-        ee$ImageCollection$filterDate(prefireDate_sta, prefireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry())
-
-      # Post-fire reference image
-      postFiltCol = sits %>%
-        ee$ImageCollection$filterDate(postfireDate_sta, postfireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry())
-
-      preFiltColSize  = ee$Number(preFiltCol$size())
-      postFiltColSize = ee$Number(postFiltCol$size())
-
-      preFire = ee$Image(ee$Algorithms$If(
-
-        preFiltColSize$eq(0)$Or(postFiltColSize$eq(0)),
-        ee$Image$constant(0),
-        preFiltCol %>%
-          ee$ImageCollection$map(cloud_mask_fun) %>%
-          ee$ImageCollection$map(scale_data_fun) %>%
-          ee$ImageCollection$map(sev_fill_lt7) %>%
-          ee$ImageCollection$map(base_index_fun) %>%
-          ee$ImageCollection$median()
-      ))
-
-
-      postFire = ee$Image(ee$Algorithms$If(
-
-        preFiltColSize$eq(0)$Or(postFiltColSize$eq(0)),
-        ee$Image$constant(0),
-        postFiltCol %>%
-          ee$ImageCollection$map(cloud_mask_fun) %>%
-          ee$ImageCollection$map(scale_data_fun) %>%
-          ee$ImageCollection$map(sev_fill_lt7) %>%
-          ee$ImageCollection$map(base_index_fun) %>%
-          ee$ImageCollection$median()
-      ))
-
-
-    }else if(satCode == "LTH"){
-
-      #### LTH Pre-fire reference image ----
-
-      preFire_lt5 = lt5_sits %>%
-        ee$ImageCollection$filterDate(prefireDate_sta, prefireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
-        ee$ImageCollection$map(cloud_mask_fun_lt5) %>%
-        ee$ImageCollection$map(scale_data_fun_lt5) %>%
-        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
-        ee$ImageCollection$map(base_index_fun_lt5)
-
-      preFire_lt7 = lt7_sits %>%
-        ee$ImageCollection$filterDate(prefireDate_sta, prefireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
-        ee$ImageCollection$map(cloud_mask_fun_lt7) %>%
-        ee$ImageCollection$map(scale_data_fun_lt7) %>%
-        ee$ImageCollection$map(sev_fill_lt7) %>%
-        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
-        ee$ImageCollection$map(base_index_fun_lt7)
-
-      preFire_lt8 = lt8_sits %>%
-        ee$ImageCollection$filterDate(prefireDate_sta, prefireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
-        ee$ImageCollection$map(cloud_mask_fun_lt8) %>%
-        ee$ImageCollection$map(scale_data_fun_lt8) %>%
-        ee$ImageCollection$map(base_index_fun_lt8)
-
-      preFire_combn = ee$ImageCollection$merge(preFire_lt5, preFire_lt7) %>%
-                      ee$ImageCollection$merge(preFire_lt8)
-
-      preFire = ee$Image(ee$Algorithms$If(
-
-        ee$Number(preFire_combn$size())$eq(0),
-        ee$Image$constant(0),
-        preFire_combn %>%
-          ee$ImageCollection$median()
-      ))
-
-
-
-      #### LTH Post-fire reference image ----
-
-      postFire_lt5 = lt5_sits %>%
-        ee$ImageCollection$filterDate(postfireDate_sta, postfireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
-        ee$ImageCollection$map(cloud_mask_fun_lt5) %>%
-        ee$ImageCollection$map(scale_data_fun_lt5) %>%
-        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
-        ee$ImageCollection$map(base_index_fun_lt5)
-
-      postFire_lt7 = lt7_sits %>%
-        ee$ImageCollection$filterDate(postfireDate_sta, postfireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
-        ee$ImageCollection$map(cloud_mask_fun_lt7) %>%
-        ee$ImageCollection$map(scale_data_fun_lt7) %>%
-        ee$ImageCollection$map(sev_fill_lt7) %>%
-        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
-        ee$ImageCollection$map(base_index_fun_lt7)
-
-      postFire_lt8 = lt8_sits %>%
-        ee$ImageCollection$filterDate(postfireDate_sta, postfireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
-        ee$ImageCollection$map(cloud_mask_fun_lt8) %>%
-        ee$ImageCollection$map(scale_data_fun_lt8) %>%
-        ee$ImageCollection$map(base_index_fun_lt8)
-
-      postFire_combn = ee$ImageCollection$merge(postFire_lt5, postFire_lt7) %>%
-                       ee$ImageCollection$merge(postFire_lt8)
-
-      postFire = ee$Image(ee$Algorithms$If(
-
-        ee$Number(postFire_combn$size())$eq(0),
-        ee$Image$constant(0),
-        postFire_combn %>%
-          ee$ImageCollection$median()
-      ))
-
-    }else{
-
-      # Pre-fire reference image
-      preFiltCol = sits %>%
-        ee$ImageCollection$filterDate(prefireDate_sta, prefireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry())
-
-      # Post-fire reference image
-      postFiltCol = sits %>%
-        ee$ImageCollection$filterDate(postfireDate_sta, postfireDate_end) %>%
-        ee$ImageCollection$filterBounds(selFeat$geometry())
-
-      preFiltColSize  = ee$Number(preFiltCol$size())
-      postFiltColSize = ee$Number(postFiltCol$size())
-
-      preFire = ee$Image(ee$Algorithms$If(
-
-        preFiltColSize$eq(0)$Or(postFiltColSize$eq(0)),
-        ee$Image$constant(0),
-        preFiltCol %>%
-          ee$ImageCollection$map(cloud_mask_fun) %>%
-          ee$ImageCollection$map(scale_data_fun) %>%
-          ee$ImageCollection$map(base_index_fun) %>%
-          ee$ImageCollection$median()
-      ))
-
-
-      postFire = ee$Image(ee$Algorithms$If(
-
-        preFiltColSize$eq(0)$Or(postFiltColSize$eq(0)),
-        ee$Image$constant(0),
-        postFiltCol %>%
-          ee$ImageCollection$map(cloud_mask_fun) %>%
-          ee$ImageCollection$map(scale_data_fun) %>%
-          ee$ImageCollection$map(base_index_fun) %>%
-          ee$ImageCollection$median()
-      ))
-    }
-
-
-    if(severityIndicator %in% c("DELTA", "DLT")){
-      # Calculate delta
-      imgDiffClip =
-        ee$Image$subtract(ee$Image(preFire), ee$Image(postFire)) %>%
-        ee$Image$rename(severityIndicator) %>%
-        ee$Image$clip(selFeat$geometry()) %>%
-        ee$Image$multiply(10000) %>%
-        ee$Image$toInt()
-    }
-    else if(severityIndicator == "RBR"){
-      # Calculate the relativized burn ratio
-      # Parks et al (2014) Remote Sensing https://www.mdpi.com/2072-4292/6/3/1827#
-      #  A New Metric for Quantifying Burn Severity: The Relativized Burn Ratio
-
-      imgDiffClip =
-        ee$Image$divide(
-          ee$Image$subtract(ee$Image(preFire), ee$Image(postFire)),
-          ee$Image$add(ee$Image(preFire), 1.001)
-        ) %>%
-        ee$Image$rename(severityIndicator) %>%
-        ee$Image$clip(selFeat$geometry()) %>%
-        ee$Image$multiply(10000) %>%
-        ee$Image$toInt()
-
-    }
-    else if(severityIndicator %in% c("RDELTA","RDT")){
-
-      # Calculate relative difference delta
-      imgDiffClip =
-        ee$Image$divide(
-          ee$Image$subtract(ee$Image(preFire), ee$Image(postFire)),
-          ee$Image$sqrt(ee$Image$abs(ee$Image(preFire)))
-        )%>%
-        ee$Image$rename(severityIndicator) %>%
-        ee$Image$clip(selFeat$geometry()) %>%
-        ee$Image$multiply(10000) %>%
-        ee$Image$toInt()
-
-    }
-    else{
-      stop("Wrong value in severityIndicator for method sev_gee_process_task")
-    }
-
-    imColClip = ee$ImageCollection(list(imgDiffClip))
-
-    imColPrevious = ee$ImageCollection(list(ee$Image(ee$List(previousImgResult)$get(0))))
-
-    added = imColPrevious$merge(imColClip)$sum()$toInt()
-
-    return(ee$List(list(added)))
-  }
-
-
-  ## ----------------------------------------------------------------------------------- ##
-
-  # Default image to start the accumulation
-  imgFirst = ee$List(list(ee$Image$constant(0)$rename(severityIndicator)$toInt()));
-
-  # Iterate through each fire polygon
-  accumRaster = baList$iterate(ee_utils_pyfunc(accumulate), imgFirst);
-
-  # Clip data
-  accumRasterClip = ee$Image(ee$List(accumRaster)$get(0))$clipToCollection(baData);
-
-  ### Process the GEE task to google drive
-
-  if(cog){
-    geeProcTask = ee_image_to_drive(
-      image         = accumRasterClip,
-      description   = prodName,
-      folder        = outFolder,
-      region        = boundBox,
-      scale         = spatialRes,
-      crs           = coordRefSys,
-      maxPixels     = 1E12,
-      # https://developers.google.com/earth-engine/apidocs/export-image-todrive
-      # Export COG
-      fileFormat    = "GeoTIFF",
-      formatOptions = list(
-        cloudOptimized = TRUE
-      )
-    )
-  }else{
-    geeProcTask = ee_image_to_drive(
-      image         = accumRasterClip,
-      description   = prodName,
-      folder        = outFolder,
-      region        = boundBox,
-      scale         = spatialRes,
-      crs           = coordRefSys,
-      maxPixels     = 1E12,
-      fileFormat    = "GeoTIFF"
-    )
-  }
-
-
-  geeProcTask$start()
-
-  return(geeProcTask)
-
+  res    = sev_spatial_resolution(task)
+  region = sev_fires_extent(fireTable, res)
+  name   = sub(paste0("_", config$productVersion, "$"),
+               paste0("_", sev_ymd_date(), "_", config$productVersion),
+               sev_task_filename(task, config))
+
+  sev_gee_export(image      = sev_gee_severity(task, fires, config),
+                 name       = name,
+                 region     = region,
+                 crs        = crs,
+                 resolution = res,
+                 config     = config,
+                 cog        = cog)
 }
 
 
-# Export area as an Earth Engine geometry. Edges follow parallels and meridians, and
-# boxes with xmin > xmax cross the 180 degree meridian.
-sev_gee_region <- function(region){
-  ee$Geometry$BBox(region[["xmin"]], region[["ymin"]], region[["xmax"]], region[["ymax"]])
+## ----------------------------------------------------------------------------------- ##
+## INTERNAL HELPERS ----
+## ----------------------------------------------------------------------------------- ##
+
+
+# Value of pixels without data in the products (the lowest whole number of 32 bits)
+SEV_NODATA <- -2147483648
+
+
+# Fires of a task, as an Earth Engine collection
+sev_task_fires <- function(task, config = sev_config_get()){
+
+  dataset <- sev_dataset_get(sev_ba_dataset(task), config)
+
+  if(is.null(dataset$asset)){
+    stop("Dataset '", dataset$name, "' has no Google Earth Engine asset. ",
+         "Set it with sev_dataset(asset = ...).", call. = FALSE)
+  }
+
+  fires <- sev_fires_filter(
+    baGEEasset    = dataset$asset,
+    referenceYear = sev_reference_year(task),
+    minFireSizeHa = sev_min_fire_size(task),
+    dateField     = dataset$dateField,
+    yearField     = dataset$yearField,
+    areaField     = dataset$areaField,
+    idField       = dataset$idField,
+    dateFormat    = dataset$dateFormat,
+    excludeDates  = dataset$excludeDates,
+    fireYearStart = config$fireYearStart,
+    region        = config$region)
+
+  return(fires)
+}
+
+
+# Coordinate system of a task: EPSG code or, for equal-area projections, WKT
+sev_task_crs <- function(task, config = sev_config_get()){
+  code <- sev_crs_code(task)
+  if(grepl("^[0-9]+$", code)) paste0("EPSG:", code) else sev_crs_resolve(config)$wkt
+}
+
+
+# Coordinate system in a form that Earth Engine reads: EPSG code or the older WKT 1
+sev_crs_gee <- function(crs){
+  if(grepl("^[0-9]+$", crs)) return(paste0("EPSG:", crs))
+  if(grepl("^EPSG:[0-9]+$", crs)) return(crs)
+  return(sf::st_as_text(sf::st_crs(crs)))
+}
+
+
+# Rectangle with straight edges in the coordinate system of the product
+sev_gee_rectangle <- function(region, crs){
+  ee$Geometry$Rectangle(unname(region), ee$Projection(crs), FALSE)
 }

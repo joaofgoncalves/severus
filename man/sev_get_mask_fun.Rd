@@ -4,12 +4,14 @@
 \alias{sev_get_mask_fun}
 \title{Get a specific Cloud Mask Function by satellite name}
 \usage{
-sev_get_mask_fun(satCode, modisProduct = NULL)
+sev_get_mask_fun(satCode, modisProduct = NULL, config = sev_config_get())
 }
 \arguments{
 \item{satCode}{The satellite code (character).}
 
 \item{modisProduct}{The MODIS product (character). Default is NULL.}
+
+\item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}, with the options of the masks.}
 }
 \value{
 The cloud mask function.

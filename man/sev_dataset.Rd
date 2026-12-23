@@ -9,8 +9,10 @@ sev_dataset(
   code,
   asset = NULL,
   dateField = "fire_date",
-  yearField = "fire_year",
-  areaField = "area_ha",
+  yearField = NULL,
+  areaField = NULL,
+  idField = NULL,
+  dateFormat = NULL,
   excludeDates = NULL,
   url = NULL
 )
@@ -22,13 +24,20 @@ sev_dataset(
 
 \item{asset}{Google Earth Engine asset with the polygons.}
 
-\item{dateField}{Field with the ignition date. Dates must start with
-\code{YYYY-MM-DD}.}
+\item{dateField}{Field with the ignition date.}
 
-\item{yearField}{Field with the year of each fire. If your fire year does not start
-in January, this field must hold the fire year: see \code{\link[=sev_fire_year]{sev_fire_year()}}.}
+\item{yearField}{Field with the year of each fire, if there is one. Otherwise the
+year is taken from the ignition date. If your fire year does not start in January,
+this field must hold the fire year: see \code{\link[=sev_fire_year]{sev_fire_year()}}.}
 
-\item{areaField}{Field with the burned area in hectares.}
+\item{areaField}{Field with the burned area in hectares, if there is one. Otherwise
+the area is calculated from the polygons.}
+
+\item{idField}{Field that identifies each fire, if there is one.}
+
+\item{dateFormat}{How dates are written. \code{NULL}: text that starts with \code{YYYY-MM-DD}.
+\code{"time"}: Earth Engine time numbers. Otherwise a pattern, for example
+\code{"dd/MM/yyyy"}.}
 
 \item{excludeDates}{Dates to leave out because the dataset uses them as
 placeholders for unknown dates. Must match the field text exactly; \code{{year}} is

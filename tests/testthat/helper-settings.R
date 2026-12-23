@@ -3,7 +3,8 @@ test_config <- function(...){
 
   args <- list(
     datasets = list(
-      sev_dataset("Alpha", code = "A", asset = "projects/p/assets/alpha"),
+      sev_dataset("Alpha", code = "A", asset = "projects/p/assets/alpha",
+                  yearField = "fire_year", areaField = "area_ha"),
       sev_dataset("Beta", code = "BT", asset = "projects/p/assets/beta",
                   dateField = "ignition", yearField = "season", areaField = "hectares",
                   excludeDates = "{year}-01-01 00:00:00", url = "https://example.org")

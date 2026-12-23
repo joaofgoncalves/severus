@@ -4,10 +4,12 @@
 \alias{sev_mask_clouds_mod09a1}
 \title{Masks clouds, cloud shadows, and cirrus in MOD09A1 imagery}
 \usage{
-sev_mask_clouds_mod09a1(image)
+sev_mask_clouds_mod09a1(image, snow = FALSE)
 }
 \arguments{
 \item{image}{An ee$Image object representing the MOD09A1 imagery.}
+
+\item{snow}{Also mask snow?}
 }
 \value{
 An ee$Image object with clouds, cloud shadows, and cirrus masked out.
