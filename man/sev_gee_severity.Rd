@@ -8,7 +8,8 @@ sev_gee_severity(
   task,
   fires,
   config = sev_config_get(),
-  indicators = sev_severity_indicator(task)
+  indicators = sev_severity_indicator(task),
+  extra = NULL
 )
 }
 \arguments{
@@ -21,6 +22,8 @@ field \code{fire_date} (year-month-day), for example from \code{\link[=sev_fires
 
 \item{indicators}{Severity indicators to calculate from the same images. By default,
 the ones of the task.}
+
+\item{extra}{Also return the spectral index before (\code{"PRE"}) and after (\code{"POST"}) the fire?}
 }
 \value{
 An \code{ee.Image} with one band per indicator and three more: \code{DATE}, the

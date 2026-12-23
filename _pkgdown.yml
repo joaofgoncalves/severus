@@ -15,6 +15,11 @@ reference:
   contents:
   - starts_with("sev_job_")
   - starts_with("sev_eecu_")
+- title: Follow a fire
+  contents:
+  - sev_monitor_fire
+  - sev_control_ring
+  - sev_plot_monitor
 - title: Burned areas
   contents:
   - sev_fires_read

@@ -48,6 +48,8 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 **Burned areas** (`fires.R`): `sev_fires_read()` gives any file or `sf` object the standard fields. A dataset with `file` skips the asset: `sev_task_fires_file()` selects the fires in R and `sev_batch_fires()` sends them with the request. Both routes give the same table to the job engine.
 
+**Monitoring** (`monitor.R`): `sev_monitor_fire()` runs `sev_gee_severity()` for one fire and gets the images directly with `computePixels` (`sev_get_image()`, in tiles). The control is another polygon with the same date. Metrics come from the local rasters. The main rasters must be the same with and without the extras.
+
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected cost from past jobs.
 
 **Sensors and time windows** (`sensors.R`): `sev_sensors()` holds pixel size and dates of each satellite. `sev_window_dates()` gives the windows of one ignition date in R; it must agree with `sev_gee_severity()`. `sev_task_check()` finds tasks without images or bands and windows that have not ended.
@@ -87,6 +89,7 @@ Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid valu
 - QA60 marks most clouds as clear from 2022-01-26 to 2024-02-27, so Cloud Score+ is the default for Sentinel-2.
 - Earth Engine reads coordinate systems as EPSG codes or WKT 1, not WKT 2 or PROJ text: use `sev_crs_gee()`.
 - Exports write 0 in masked pixels even with the `noData` option, so `sev_gee_export()` unmasks with the no-data value first.
+- `clip()` gives pixels at the limit of a polygon a mask between 0 and 1, and `mosaic()` uses the mask as opacity, so fires that touch are mixed. Use `sev_gee_clip()`.
 - More than about 200 fires in one `iterate()` calculation can fail with "Computation is too complex".
 - `test-live.R` is the only test that connects to Google. It runs only with `SEV_LIVE_PROJECT` set, and alone (`filter = "live"`), because the offline Earth Engine stays active in the session.
 

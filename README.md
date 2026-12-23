@@ -87,6 +87,22 @@ Every fire is calculated from its own ignition date, so all fires get the same p
 
 The file name says how the product was made, for example `SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`: indicator, index, satellite, dataset and year, time windows, coordinate system, calculation date and version. A metadata file with the methods is saved next to each product.
 
+## Follow a fire
+
+```r
+fires <- sev_fires_read("my_fire.gpkg", dateField = "date")
+m     <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, step = 3)
+m$rasters   # one severity raster every 3 months
+```
+
+Rasters are the main result. You can also ask for a table of metrics, and for an unburned area to compare with. The rasters stay the same.
+
+```r
+m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, stats = TRUE,
+                      control = sev_control_ring(gap = 100, width = 500))
+sev_plot_monitor(m)
+```
+
 ## Origin
 
 `severus` starts from the code of the [SeverusPT](https://severus.pt) project, which mapped burn severity in mainland Portugal with funding from the Portuguese Foundation for Science and Technology (FCT). That project was led by BIOPOLIS/CIBIO/InBIO, University of Porto, with the Polytechnic Institute of Viana do Castelo. This package is independent of it and is meant for any region.
