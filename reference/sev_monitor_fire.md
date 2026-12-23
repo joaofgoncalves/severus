@@ -31,11 +31,13 @@ sev_monitor_fire(
 
 - fires:
 
-  Fires from [`sev_fires_read()`](sev_fires_read.md).
+  Fires from
+  [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md).
 
 - satCode, modisProduct, procLevel:
 
-  Satellite. See [`sev_sensors()`](sev_sensors.md).
+  Satellite. See
+  [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md).
 
 - baseIndex:
 
@@ -68,8 +70,8 @@ sev_monitor_fire(
 - control:
 
   Unburned area for comparison:
-  [`sev_control_ring()`](sev_control_ring.md), or an `sf` object with
-  your own polygon. If `NULL`, there is none.
+  [`sev_control_ring()`](https://joaofgoncalves.github.io/severus/reference/sev_control_ring.md),
+  or an `sf` object with your own polygon. If `NULL`, there is none.
 
 - adjust:
 
@@ -90,8 +92,10 @@ sev_monitor_fire(
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md). If `crs` is
-  `"auto"`, each fire gets the best projection for its location.
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  If `crs` is `"auto"`, each fire gets the best projection for its
+  location.
 
 ## Value
 
@@ -120,15 +124,20 @@ different results are not mixed in the same folder.
 
 **Metrics.** One row per fire, period, area and layer: `mean`, `median`,
 `sd`, percentiles (`p10`, `p25`, `p75`, `p90`), number of pixels with
-data (`n`) and their share of the area (`valid`). Layers `PRE` and
-`POST` have the spectral index. With a control, `controlMedian` and
-`adjMedian` (median minus the median of the control) are added. All are
-calculated on this computer, at no cost.
+data (`n`) and their share of the area (`valid`, from 0 to 1). Layers
+`PRE` and `POST` have the spectral index. With a control,
+`controlMedian`, `adjMedian` and `adjMean` (median and mean minus the
+median of the control) are added. All are calculated on this computer,
+at no cost.
+
+**Cost.**
+[`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md)
+shows the periods and the expected processing first.
 
 **Control.** It can show changes that are not caused by the fire, such
 as a dry year. It is only as good as its similarity with the burned
 area: check that vegetation and terrain are alike before using adjusted
-values.
+values. There is a warning when it has fewer than 100 pixels with data.
 
 ## Examples
 

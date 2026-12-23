@@ -7,18 +7,21 @@ homologous year), using multi-temporal median composites.
 
 ## Details
 
-Start with [`sev_config()`](sev_config.md) to describe your project and
-[`sev_setup()`](sev_setup.md) to check your computer and Google Earth
-Engine login.
+Start with
+[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md)
+to describe your project and
+[`sev_setup()`](https://joaofgoncalves.github.io/severus/reference/sev_setup.md)
+to check your computer and Google Earth Engine login.
+
+## See also
+
+Useful links:
+
+- <https://github.com/joaofgoncalves/severus>
+
+- Report bugs at <https://github.com/joaofgoncalves/severus/issues>
 
 ## Author
 
-**Maintainer**: Joao Goncalves <joao.goncalves@cibio.up.pt>
-
-Other contributors:
-
-- Duarte Velho \[contributor\]
-
-- Bruno Marcos \[contributor\]
-
-- Ana Paula Portela \[contributor\]
+**Maintainer**: Joao Goncalves <joao.goncalves@cibio.up.pt> (Also wrote
+all the code of SeverusPT, the earlier version)

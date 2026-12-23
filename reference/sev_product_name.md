@@ -40,7 +40,7 @@ sev_product_name(
 - BurntAreaDataset:
 
   Short code of the burned area dataset, as set in
-  [`sev_dataset()`](sev_dataset.md).
+  [`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md).
 
 - ReferenceYear:
 

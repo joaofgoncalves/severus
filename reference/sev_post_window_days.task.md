@@ -32,8 +32,11 @@ days in the post-fire reference.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+tasks  <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR", severityIndicator = "RBR",
+                            burntAreaDataset = "MyFires", referenceYear = 2023,
+                            postFireRef = 6, config = config)
+task   <- sev_task_get(tasks, taskID = 1)
 sev_post_window_days(task)
-} # }
+#> [1]  91 180
 ```

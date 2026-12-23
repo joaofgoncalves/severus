@@ -13,8 +13,9 @@ sev_plot_monitor(x, layer = NULL, fire = NULL, ...)
 
 - x:
 
-  Result of [`sev_monitor_fire()`](sev_monitor_fire.md) with
-  `stats = TRUE`.
+  Result of
+  [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  with `stats = TRUE`.
 
 - layer:
 
@@ -33,3 +34,13 @@ sev_plot_monitor(x, layer = NULL, fire = NULL, ...)
 ## Value
 
 The values in the plot, invisibly.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 24, stats = TRUE,
+                      control = sev_control_ring())
+sev_plot_monitor(m)
+} # }
+```

@@ -21,8 +21,18 @@ sev_gee_download(geeTask, outFolder, config = sev_config_get())
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 ## Value
 
 The paths of the files.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Needs a connection: sev_connect()
+sev_gee_download("my_severity", outFolder = "products")
+} # }
+```

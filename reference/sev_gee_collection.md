@@ -16,7 +16,9 @@ sev_gee_collection(satCode = "S2MSI", procLevel = "L2A", modisProduct = NULL)
   Character. Satellite code specifying the satellite mission. Supported
   values are "S2MSI" (Sentinel-2), "MOD" (MODIS), "MYD" (Aqua/MODIS),
   "MCD" (Combined Aqua/Terra MODIS), "L5TM" (Landsat-5/TM), "L7ETM"
-  (Landsat-7/ETM), "L8OLI" (Landsat-8/OLI) and "L9OLI" (Landsat-9/OLI).
+  (Landsat-7/ETM), "L8OLI" (Landsat-8/OLI), "L9OLI" (Landsat-9/OLI),
+  "HLSL30" and "HLSS30" (Harmonized Landsat Sentinel-2), "VNP13A1"
+  (S-NPP/VIIRS) and "VJ213A1" (NOAA-21/VIIRS).
 
 - procLevel:
 

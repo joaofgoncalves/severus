@@ -11,7 +11,7 @@ at least an approximate one."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,10 +19,21 @@ at least an approximate one."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/severus.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
+    <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
+    <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
+    <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -32,7 +43,7 @@ at least an approximate one."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Read burned area polygons</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/joaofgoncalves/severus/blob/main/R/fires.R" class="external-link"><code>R/fires.R</code></a></small>
       <div class="d-none name"><code>sev_fires_read.Rd</code></div>
     </div>
 
@@ -81,7 +92,8 @@ the ellipsoid, which is valid anywhere.</p></dd>
 
 <dt id="arg-dateformat">dateFormat<a class="anchor" aria-label="anchor" href="#arg-dateformat"></a></dt>
 <dd><p>How dates are written. <code>NULL</code>: dates, or text that starts with
-<code>YYYY-MM-DD</code>. Otherwise a pattern such as <code>"dd/MM/yyyy"</code>.</p></dd>
+<code>YYYY-MM-DD</code>. Otherwise a pattern such as <code>"dd/MM/yyyy"</code>. All the formats are in
+<code><a href="sev_dataset.html">sev_dataset()</a></code>.</p></dd>
 
 
 <dt id="arg-datequality">dateQuality<a class="anchor" aria-label="anchor" href="#arg-datequality"></a></dt>
@@ -104,14 +116,14 @@ example <code>"approximate"</code>. If <code>NULL</code>, <code>"exact"</code>.<
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>sf</code> object in WGS 84 with the fields <code>fire_id</code>, <code>fire_date</code>, <code>fire_year</code>,
-<code>area_ha</code> and <code>date_quality</code>.</p>
+<code>area_ha</code>, <code>date_quality</code> and <code>shape_quality</code> (<code>"valid"</code>, or what was changed).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>To use a file in jobs there is no need to call this function: give the path to
 <code><a href="sev_dataset.html">sev_dataset()</a></code>. It is useful to look at the fires first, with <code><a href="sev_fires_check.html">sev_fires_check()</a></code>.</p>
 <p>Shapes that are not valid are repaired. Lines and points are removed. Shapes that
-cross the 180 degree meridian are split there. Fires without date are kept with an
+cross the 180 degree meridian are split there. <code><a href="sev_fires_check.html">sev_fires_check()</a></code> says which ones. Fires without date are kept with an
 empty date, so <code><a href="sev_fires_check.html">sev_fires_check()</a></code> can report them, but they are never processed.</p>
     </div>
 
@@ -121,14 +133,14 @@ empty date, so <code><a href="sev_fires_check.html">sev_fires_check()</a></code>
 <span class="r-in"><span><span class="va">shapes</span> <span class="op">&lt;-</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/sf.html" class="external-link">st_sf</a></span><span class="op">(</span>day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"15/01/2020"</span>, <span class="st">"03/11/2020"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                    geometry <span class="op">=</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/sfc.html" class="external-link">st_sfc</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/graphics/box.html" class="external-link">box</a></span><span class="op">(</span><span class="fl">148</span>, <span class="op">-</span><span class="fl">36</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/graphics/box.html" class="external-link">box</a></span><span class="op">(</span><span class="fl">149</span>, <span class="op">-</span><span class="fl">36</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">4326</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">sev_fires_read</span><span class="op">(</span><span class="va">shapes</span>, dateField <span class="op">=</span> <span class="st">"day"</span>, dateFormat <span class="op">=</span> <span class="st">"dd/MM/yyyy"</span>, fireYearStart <span class="op">=</span> <span class="fl">7</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Simple feature collection with 2 features and 5 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Simple feature collection with 2 features and 6 fields</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Geometry type: MULTIPOLYGON</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Dimension:     XY</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bounding box:  xmin: 148 ymin: -36 xmax: 149.1 ymax: -35.9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Geodetic CRS:  WGS 84</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   fire_id  fire_date fire_year area_ha date_quality</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1 2020-01-15      2019 10010.7        exact</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       2 2020-11-03      2020 10010.7        exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fire_id  fire_date fire_year area_ha date_quality shape_quality</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1 2020-01-15      2019 10010.7        exact         valid</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       2 2020-11-03      2020 10010.7        exact         valid</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                         geometry</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 MULTIPOLYGON (((148 -36, 14...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 MULTIPOLYGON (((149 -36, 14...</span>

@@ -1,149 +1,298 @@
 # severus
 
-Burn severity mapping with Google Earth Engine, in R.
+Burn severity maps from satellite images, with Google Earth Engine, in
+R.
 
-`severus` calculates burn severity rasters from satellite time series
-for any set of dated burned area polygons, anywhere in the world. Each
-fire is compared with the same period of a year before it, using
-cloud-masked median composites and the ignition date of that fire.
+Give `severus` a set of burned areas with their ignition dates, from
+anywhere in the world. It returns severity rasters: how much each pixel
+changed after its fire. It works for one fire or for a catalogue with
+thousands, from R code or from an app.
 
-> **Status: in development.** Catalogues, monitoring of single fires and
-> the app work for any region. More satellites and full guides come
-> next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
+![Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
+started](reference/figures/severity.png)
 
-## What it covers
+Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
+started
 
-|  | Options |
-|----|----|
-| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or merged), MODIS |
-| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others |
-| Severity indicators | Delta, relativised delta (RdNBR-type) and Relativized Burn Ratio (RBR) |
-| Time windows | Composites ending 3, 6, 9 or 12 months after the fire, or any other number of months |
+*Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
+started. [Example 1](#example-1-follow-one-fire) makes these maps.*
 
-## Install
+- **Every fire has its own dates.** The time windows are counted from
+  the day when each fire started, so all fires are measured after the
+  same time.
+- **Seasons do not look like damage.** Each period is compared with the
+  same time of the year before the fire.
+- **Clouds are removed.** Each map uses the median of all the clear
+  images of the period.
+- **Work is not lost.** Jobs continue after a crash, and nothing that
+  was sent is paid for twice.
+
+## Set up
+
+You do this once. The guide **[Set up Earth Engine, rgee and Google
+Drive](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd)**
+explains every step, the costs, how to keep your account safe, and what
+to do when something fails.
+
+**1. Prepare Google.** With a Google account:
+
+- [Create a Google Cloud
+  project](https://console.cloud.google.com/projectcreate), and write
+  down its **project ID**.
+- [Enable the Earth Engine
+  API](https://console.cloud.google.com/apis/library/earthengine.googleapis.com)
+  in that project.
+- [Register the
+  project](https://console.cloud.google.com/earth-engine/configuration)
+  for Earth Engine. Noncommercial use is free, with a [monthly
+  quota](https://developers.google.com/earth-engine/guides/noncommercial_tiers).
+
+**2. Install the package.** This also installs
+[rgee](https://github.com/r-spatial/rgee), which connects R to Earth
+Engine, and what the app and Google Drive need:
 
 ``` r
 
-# install.packages("pak")
-pak::pak("joaofgoncalves/severus")
+install.packages("pak")
+pak::pak("joaofgoncalves/severus", dependencies = TRUE)
 ```
 
-You also need a Google Earth Engine account and its Python library,
-which
-[`rgee::ee_install()`](https://r-spatial.github.io/rgee/reference/ee_install.html)
-can set up.
+**3. Install Python for rgee.** You do not need to know Python:
 
-## Describe your project
+``` r
 
-Nothing about region, coordinate system or account is built in. You set
-it once:
+reticulate::install_miniconda()   # only on Windows. Then restart R
+rgee::ee_install()                # answer yes, and restart R
+```
+
+If you already have a Python environment called `rgee`, `ee_install()`
+replaces it. The guide says how to use your own.
+
+**4. Log in.** The browser opens for Google Drive and for Earth Engine.
+Tick all the boxes with permissions:
+
+``` r
+
+library(severus)
+config <- sev_config(geeProject = "my-project")   # your project ID
+sev_connect(config)
+```
+
+The login is saved. If R is on a server, or your scripts run without
+you, see [Servers, scripts and other ways to log
+in](https://joaofgoncalves.github.io/severus/vignettes/servers.Rmd).
+
+**5. Check.** This says what is ready and how to fix the rest:
+
+``` r
+
+sev_setup(config)
+```
+
+Results go to a folder in your **Google Drive**, and `severus` downloads
+them. A free account has 15 GB, shared with Gmail. A bucket in **Google
+Cloud Storage** is optional, and it is paid. You do not need the Google
+Cloud command line or a service account key.
+
+## Use the app
+
+``` r
+
+severus::sev_app()
+```
+
+![The Fires page of the app, with example
+shapes](reference/figures/app.jpg)
+
+The Fires page of the app, with example shapes
+
+The app needs no code. A line at the top says what the next step is, and
+the **?** next to each field explains it:
+
+1.  **Setup.** Choose a folder and your Google Cloud project, and
+    connect. You can draw a region on the map.
+2.  **Fires.** Choose a file, a table from the list of your Earth Engine
+    assets, or a public dataset. The app finds the fields with dates,
+    names and areas, and shows how the dates are read. If a file has no
+    dates, choose the day of each fire in a calendar (up to 20 fires).
+    You can check the fires on the map, and take them to the plan.
+3.  **Plan.** Choose satellite, index, years and time windows, up to 10
+    years after the fire. You see at once how many files they make and,
+    if you ask, the expected cost. You can also choose in how many
+    batches the work is divided: [Large catalogues and the
+    quota](https://joaofgoncalves.github.io/severus/vignettes/catalogues.Rmd)
+    compares their cost and time.
+4.  **Jobs.** Run them. A bar shows what is happening, and a window says
+    when the work finished. You can close the app and R, but keep the
+    computer on and connected. To see the jobs again, use
+    `sev_app("my-folder")` with the folder of the project.
+5.  **Products.** See the rasters on the map, with the metadata of each
+    file below it, and open their folder.
+
+The app and R code use the same project folder, so you can change
+between them.
+
+## Example 1: follow one fire
+
+This makes the maps above. The fire comes from GlobFire, a public
+dataset, so you only have to change the name of the project.
 
 ``` r
 
 library(severus)
 
 config <- sev_config(
-  datasets = sev_dataset("MyFires", code = "MF",
-                         asset = "projects/my-project/assets/fires",
-                         dateField = "ignition", yearField = "year", areaField = "area_ha"),
-  region        = c(147, -38, 150, -35),   # xmin, ymin, xmax, ymax in degrees
-  fireYearStart = 7,                       # fire years from July to June
-  geeProject    = "my-project"
+  datasets   = sev_dataset_public("GlobFire"),
+  region     = c(22.5, 37.5, 24.6, 39.2),   # west, south, east, north, in degrees
+  geeProject = "my-project"                 # your Google Cloud project
 )
+sev_connect(config)
 
-sev_config_set(config)
-sev_setup()                                # checks what is missing on this computer
-sev_config_write(config, "severus.yml")    # keep this file private
+fire <- sev_fires_get("GlobFire", 2019, fireID = 23184109, config = config)
+m    <- sev_monitor_fire(fire, satCode = "HLS", months = 24, step = 3, config = config)
+
+m$rasters   # one severity raster for every 3 months
+terra::plot(terra::rast(m$rasters$path[1]) / 10000)
 ```
 
-Burned areas can also be in a file on your computer. Nothing has to be
-uploaded, and the region and coordinate system come from the fires:
+For your own fire, read it from a file, and use the same
+[`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md):
 
 ``` r
 
-fires <- sev_fires_read("fires.gpkg", dateField = "ignition", dateFormat = "dd/MM/yyyy")
-sev_fires_check(fires)   # missing or suspicious dates, repeated fires, overlaps
+fire <- sev_fires_read("my_fire.gpkg", dateField = "day", dateFormat = "dd/MM/yyyy")
+```
+
+To see the periods and the expected cost first, use
+[`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md).
+Run it again after some months to add the new periods. A table of
+metrics and an unburned area for comparison are optional: see the guide
+[Follow a fire over
+time](https://joaofgoncalves.github.io/severus/vignettes/follow.Rmd).
+
+## Example 2: a catalogue of many years
+
+Ten years of large fires in California, with one raster for each year
+and indicator:
+
+``` r
+
+library(severus)
 
 config <- sev_config(
-  datasets   = sev_dataset("MyFires", code = "MF", file = "fires.gpkg",
-                           dateField = "ignition", dateFormat = "dd/MM/yyyy"),
-  geeProject = "my-project"
+  datasets   = sev_dataset_public("MTBS"),
+  region     = c(-124.5, 32.5, -114.1, 42.1),
+  geeProject = "my-project",
+  projectDir = "california",   # folder for jobs and products
+  eecuQuota  = 1000            # EECU-hours per month of your Earth Engine plan
 )
-```
-
-Every fire needs an ignition date, at least an approximate one.
-[`sev_dataset_public()`](reference/sev_dataset_public.md) has ready
-descriptions of GlobFire, MTBS and EFFIS.
-
-## Make a catalogue
-
-This uses Earth Engine processing quota (EECU) from your account.
-
-``` r
-
-tasks <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
-                           severityIndicator = c("DELTA", "RDT", "RBR"),
-                           burntAreaDataset = "MyFires",
-                           referenceYear = 2021:2024, postFireRef = c(3, 6, 9, 12))
-
+sev_config_set(config)
 sev_connect()
-sev_job_plan(tasks, count = TRUE)   # number of fires and expected cost; nothing is run
+
+tasks <- sev_task_generate(
+  satCode           = "L8OLI",                   # Landsat 8
+  baseIndex         = "NBR",
+  severityIndicator = c("DELTA", "RDT", "RBR"),
+  burntAreaDataset  = "MTBS",
+  referenceYear     = 2014:2023,
+  postFireRef       = 12,                        # months 10 to 12 after each fire
+  minFireSize       = 400                        # hectares
+)
+
+sev_job_plan(tasks, count = TRUE)   # 676 fires, about 14 EECU-hours; nothing runs yet
 sev_job_add(tasks)
-sev_job_run()                       # can be stopped, and continues when you run it again
+sev_job_run()                       # stop it at any time, and run it again to continue
+sev_job_products()                  # the files
 ```
 
-Every fire is calculated from its own ignition date, so all fires get
-the same post-fire period. Fires are grouped by location and exported in
-batches, then joined into one raster for each year, time window and
-indicator.
+For your own catalogue, describe your file or Earth Engine asset, and
+the rest is the same:
 
-| To | Use |
+``` r
+
+# A file. Nothing has to be uploaded.
+sev_dataset("MyFires", code = "MF", file = "fires.gpkg",
+            dateField = "day", dateFormat = "dd/MM/yyyy")
+
+# An Earth Engine asset with the fires of many years
+sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
+            dateField = "ignition", areaField = "area_ha")
+```
+
+## Read the results
+
+Rasters have values multiplied by 10000, and no data outside the fires.
+Higher values are more severe for NBR and most indices. The file name
+says how each one was made:
+
+`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif`
+
+| Part              | Meaning                                                 |
+|-------------------|---------------------------------------------------------|
+| `SEV`             | Your code for the project                               |
+| `RBR`, `NBR`      | Severity indicator and spectral index                   |
+| `S2MSI`           | Satellite, here Sentinel-2                              |
+| `MF2024`          | Code of the dataset and fire year                       |
+| `R003P006`        | A window of 3 months that ends 6 months after each fire |
+| `32755`           | Coordinate system (EPSG)                                |
+| `20261223`, `v03` | Day of the calculation and version of the method        |
+
+Next to each product there is a metadata file that says how it was made:
+images, masks, time windows, region, rules for dates and version. To add
+your project, website and contact, use the Setup page of the app or
+[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md):
+see
+[how](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#project-and-contact-details).
+The version is chosen in the [same
+way](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#version-of-the-products).
+
+## What you can choose
+
+|  | Options |
 |----|----|
-| See the jobs, files and messages | [`sev_job_list()`](reference/sev_job_list.md), [`sev_job_products()`](reference/sev_job_list.md), [`sev_job_log()`](reference/sev_job_list.md) |
-| Try a failed job again | [`sev_job_retry()`](reference/sev_job_retry.md), then [`sev_job_run()`](reference/sev_job_run.md) |
-| Stop a job | [`sev_job_cancel()`](reference/sev_job_cancel.md) |
-| See the quota used this month | [`sev_eecu_usage()`](reference/sev_eecu_usage.md) |
+| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or together), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md) |
+| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with [`sev_index()`](https://joaofgoncalves.github.io/severus/reference/sev_index.md) |
+| Severity indicators | Delta (as dNBR), relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) |
+| Time windows | That end 3, 6, 9 or 12 months after the fire, or any other number of months, up to 10 years in the app |
+| Ignition dates | Date fields, or text such as `2024-08-31`, `31/08/2024`, `08/31/2024` and `20240831`. See [all formats](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#ignition-dates) |
+| Fires | Any file that GDAL reads, an Earth Engine asset, or the public datasets GlobFire, MTBS and EFFIS |
 
-The file name says how the product was made, for example
-`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`: indicator,
-index, satellite, dataset and year, time windows, coordinate system,
-calculation date and version. A metadata file with the methods is saved
-next to each product.
+## Guides
 
-## Follow a fire
+- [Set up Earth Engine, rgee and Google
+  Drive](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd)
+- [Get
+  started](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd):
+  from a file with fires to a raster
+- [How severity is
+  calculated](https://joaofgoncalves.github.io/severus/vignettes/methods.Rmd),
+  and its limits
+- [Choose the satellite and the
+  index](https://joaofgoncalves.github.io/severus/vignettes/satellites.Rmd)
+- [Large catalogues and the
+  quota](https://joaofgoncalves.github.io/severus/vignettes/catalogues.Rmd)
+- [Follow a fire over
+  time](https://joaofgoncalves.github.io/severus/vignettes/follow.Rmd)
+- [Servers, scripts and other ways to log
+  in](https://joaofgoncalves.github.io/severus/vignettes/servers.Rmd),
+  for advanced use
 
-``` r
+What changed in each version is in
+[NEWS](https://joaofgoncalves.github.io/severus/NEWS.md). Problems and
+ideas are welcome in the
+[issues](https://github.com/joaofgoncalves/severus/issues).
 
-fires <- sev_fires_read("my_fire.gpkg", dateField = "date")
-m     <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, step = 3)
-m$rasters   # one severity raster every 3 months
-```
+## Good to know
 
-Rasters are the main result. You can also ask for a table of metrics,
-and for an unburned area to compare with. The rasters stay the same.
-
-``` r
-
-m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, stats = TRUE,
-                      control = sev_control_ring(gap = 100, width = 500))
-sev_plot_monitor(m)
-```
-
-## Use the app
-
-``` r
-
-sev_app()
-```
-
-It does the same without code: settings, fires, plan, jobs, quota and
-maps of the products. It uses the same project folder, so you can change
-between the app and R code. Jobs run in the background and go on when
-you close the browser.
-
-The app needs some more packages:
-`install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))`. Log
-in once before with [`sev_connect()`](reference/sev_connect.md).
+- Calculations use the processing quota (EECU) of your Earth Engine
+  account.
+  [`sev_eecu_usage()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_usage.md)
+  shows how much of the month is used.
+- Every fire needs an ignition date. An approximate one works, but the
+  result is then approximate too.
+- `severus.yml` has the ID of your Google Cloud project, and your logins
+  are in the folder `.config/earthengine` of your user. [Keep them
+  private](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd#keep-your-account-safe).
 
 ## Origin
 
@@ -154,268 +303,343 @@ project was led by BIOPOLIS/CIBIO/InBIO, University of Porto, with the
 Polytechnic Institute of Viana do Castelo. This package is independent
 of it and is meant for any region.
 
-Author: João Gonçalves. Contributors: Duarte Velho, Bruno Marcos, Ana
-Paula Portela.
+Author: João Gonçalves, who also wrote all the code of the earlier
+SeverusPT version.
 
 # Package index
 
 ## Settings and setup
 
-- [`sev_config()`](sev_config.md) : Project settings
-- [`sev_dataset()`](sev_dataset.md) : Describe a burned area dataset
-- [`sev_dataset_public()`](sev_dataset_public.md) : Describe a public
-  burned area dataset
-- [`sev_config_get()`](sev_config_get.md)
-  [`sev_config_set()`](sev_config_get.md) : Get or set the active
-  settings
-- [`sev_config_read()`](sev_config_read.md)
-  [`sev_config_write()`](sev_config_read.md) : Save settings to a file,
-  or read them back
-- [`sev_setup()`](sev_setup.md) : Check that this computer is ready
-- [`sev_connect()`](sev_connect.md) : Connect to Google Earth Engine
+- [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md)
+  : Project settings
+- [`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md)
+  : Describe a burned area dataset
+- [`sev_dataset_public()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset_public.md)
+  : Describe a public burned area dataset
+- [`sev_config_get()`](https://joaofgoncalves.github.io/severus/reference/sev_config_get.md)
+  [`sev_config_set()`](https://joaofgoncalves.github.io/severus/reference/sev_config_get.md)
+  : Get or set the active settings
+- [`sev_config_read()`](https://joaofgoncalves.github.io/severus/reference/sev_config_read.md)
+  [`sev_config_write()`](https://joaofgoncalves.github.io/severus/reference/sev_config_read.md)
+  : Save settings to a file, or read them back
+- [`sev_version_check()`](https://joaofgoncalves.github.io/severus/reference/sev_version_check.md)
+  : Check the version number of the products
+- [`sev_setup()`](https://joaofgoncalves.github.io/severus/reference/sev_setup.md)
+  : Check that this computer is ready
+- [`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
+  : Connect to Google Earth Engine
 
 ## App
 
-- [`sev_app()`](sev_app.md) : Open the severus app
+- [`sev_app()`](https://joaofgoncalves.github.io/severus/reference/sev_app.md)
+  : Open the severus app
 
 ## Jobs
 
-- [`sev_job_add()`](sev_job_add.md) : Add jobs
-- [`sev_job_cancel()`](sev_job_cancel.md) : Cancel jobs
-- [`sev_job_edit()`](sev_job_edit.md)
-  [`sev_job_remove()`](sev_job_edit.md) : Change or remove jobs
-- [`sev_job_export()`](sev_job_export.md)
-  [`sev_job_import()`](sev_job_export.md) : Save and read jobs as CSV
-- [`sev_job_list()`](sev_job_list.md)
-  [`sev_job_batches()`](sev_job_list.md)
-  [`sev_job_fires()`](sev_job_list.md)
-  [`sev_job_products()`](sev_job_list.md)
-  [`sev_job_log()`](sev_job_list.md) : List jobs, batches, fires,
-  products and messages
-- [`sev_job_plan()`](sev_job_plan.md) : Preview jobs
-- [`sev_job_retry()`](sev_job_retry.md) : Try a job again
-- [`sev_job_run()`](sev_job_run.md) [`sev_job_sync()`](sev_job_run.md) :
-  Run jobs
-- [`sev_job_run_background()`](sev_job_run_background.md)
-  [`sev_job_running()`](sev_job_run_background.md)
-  [`sev_job_stop()`](sev_job_run_background.md) : Run jobs in the
-  background
-- [`sev_eecu_estimate()`](sev_eecu_estimate.md) : Expected Earth Engine
-  cost
-- [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month
+- [`sev_job_add()`](https://joaofgoncalves.github.io/severus/reference/sev_job_add.md)
+  : Add jobs
+- [`sev_job_cancel()`](https://joaofgoncalves.github.io/severus/reference/sev_job_cancel.md)
+  : Cancel jobs
+- [`sev_job_edit()`](https://joaofgoncalves.github.io/severus/reference/sev_job_edit.md)
+  [`sev_job_remove()`](https://joaofgoncalves.github.io/severus/reference/sev_job_edit.md)
+  : Change or remove jobs
+- [`sev_job_export()`](https://joaofgoncalves.github.io/severus/reference/sev_job_export.md)
+  [`sev_job_import()`](https://joaofgoncalves.github.io/severus/reference/sev_job_export.md)
+  : Save and read jobs as CSV
+- [`sev_job_list()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  [`sev_job_batches()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  [`sev_job_fires()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  [`sev_job_products()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  [`sev_job_log()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  : List jobs, batches, fires, products and messages
+- [`sev_job_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_job_plan.md)
+  : Preview jobs
+- [`sev_job_retry()`](https://joaofgoncalves.github.io/severus/reference/sev_job_retry.md)
+  : Try a job again
+- [`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md)
+  [`sev_job_sync()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md)
+  : Run jobs
+- [`sev_job_run_background()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
+  [`sev_job_running()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
+  [`sev_job_stop()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
+  : Run jobs in the background
+- [`sev_eecu_estimate()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_estimate.md)
+  : Expected Earth Engine cost
+- [`sev_eecu_usage()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_usage.md)
+  : Earth Engine use this month
 
 ## Follow a fire
 
-- [`sev_monitor_fire()`](sev_monitor_fire.md) : Follow burn severity
-  after a fire
-- [`sev_control_ring()`](sev_control_ring.md) : Unburned ring around a
-  fire
-- [`sev_plot_monitor()`](sev_plot_monitor.md) : Plot severity after a
-  fire
+- [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  : Follow burn severity after a fire
+- [`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md)
+  : Periods and cost of following a fire
+- [`sev_control_ring()`](https://joaofgoncalves.github.io/severus/reference/sev_control_ring.md)
+  : Unburned ring around a fire
+- [`sev_plot_monitor()`](https://joaofgoncalves.github.io/severus/reference/sev_plot_monitor.md)
+  : Plot severity after a fire
 
 ## Burned areas
 
-- [`sev_fires_read()`](sev_fires_read.md) : Read burned area polygons
-- [`sev_fires_get()`](sev_fires_get.md) : Get fires from a dataset
-- [`sev_fires_check()`](sev_fires_check.md) : Check burned area polygons
-- [`sev_asset_upload()`](sev_asset_upload.md) : Save fires as an Earth
-  Engine asset
+- [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md)
+  : Read burned area polygons
+- [`sev_fires_get()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_get.md)
+  : Get fires from a dataset
+- [`sev_fires_check()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_check.md)
+  : Check burned area polygons
+- [`sev_asset_upload()`](https://joaofgoncalves.github.io/severus/reference/sev_asset_upload.md)
+  : Save fires as an Earth Engine asset
 
 ## Regions and dates
 
-- [`sev_crs_choose()`](sev_crs_choose.md) : Choose a coordinate system
-  for a region
-- [`sev_fire_year()`](sev_fire_year.md) : Fire year of a date
+- [`sev_crs_choose()`](https://joaofgoncalves.github.io/severus/reference/sev_crs_choose.md)
+  : Choose a coordinate system for a region
+- [`sev_fire_year()`](https://joaofgoncalves.github.io/severus/reference/sev_fire_year.md)
+  : Fire year of a date
 
 ## Tasks
 
-- [`sev_task_check()`](sev_task_check.md) : Check a task before running
-  it
-- [`sev_task_filename()`](sev_task_filename.md) : Generate Task Filename
-- [`sev_task_generate()`](sev_task_generate.md) : Generate Tasks
-- [`sev_task_get()`](sev_task_get.md) : Get a single task by its
-  identifiers
-- [`sev_task_table()`](sev_task_table.md) : Create Tasks Table
-- [`sev_task_to_df()`](sev_task_to_df.md) : Convert Task to Data Frame
-- [`sev_task_values()`](sev_task_values.md) : Valid values of the task
-  parameters
-- [`sev_sat_code()`](task_parameters.md)
-  [`sev_proc_level()`](task_parameters.md)
-  [`sev_modis_product()`](task_parameters.md)
-  [`sev_base_index()`](task_parameters.md)
-  [`sev_severity_indicator()`](task_parameters.md)
-  [`sev_ba_dataset()`](task_parameters.md)
-  [`sev_reference_year()`](task_parameters.md)
-  [`sev_pre_fire_ref()`](task_parameters.md)
-  [`sev_pre_fire_type()`](task_parameters.md)
-  [`sev_post_fire_ref()`](task_parameters.md)
-  [`sev_min_fire_size()`](task_parameters.md)
-  [`sev_crs_code()`](task_parameters.md)
-  [`sev_crs_name()`](task_parameters.md) : Read the parameters of a task
-- [`sev_check_values()`](sev_check_values.md) : Check Validity of
-  Parameter Values
-- [`sev_post_window_days()`](sev_post_window_days.task.md) : Post-Fire
-  Window Days for Task
-- [`sev_spatial_resolution()`](sev_spatial_resolution.task.md) : Spatial
-  Resolution for Task
+- [`sev_task_check()`](https://joaofgoncalves.github.io/severus/reference/sev_task_check.md)
+  : Check a task before running it
+- [`sev_task_filename()`](https://joaofgoncalves.github.io/severus/reference/sev_task_filename.md)
+  : Generate Task Filename
+- [`sev_task_generate()`](https://joaofgoncalves.github.io/severus/reference/sev_task_generate.md)
+  : Generate Tasks
+- [`sev_task_get()`](https://joaofgoncalves.github.io/severus/reference/sev_task_get.md)
+  : Get a single task by its identifiers
+- [`sev_task_table()`](https://joaofgoncalves.github.io/severus/reference/sev_task_table.md)
+  : Create Tasks Table
+- [`sev_task_to_df()`](https://joaofgoncalves.github.io/severus/reference/sev_task_to_df.md)
+  : Convert Task to Data Frame
+- [`sev_task_values()`](https://joaofgoncalves.github.io/severus/reference/sev_task_values.md)
+  : Valid values of the task parameters
+- [`sev_sat_code()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_proc_level()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_modis_product()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_base_index()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_severity_indicator()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_ba_dataset()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_reference_year()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_pre_fire_ref()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_pre_fire_type()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_post_fire_ref()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_min_fire_size()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_crs_code()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  [`sev_crs_name()`](https://joaofgoncalves.github.io/severus/reference/task_parameters.md)
+  : Read the parameters of a task
+- [`sev_check_values()`](https://joaofgoncalves.github.io/severus/reference/sev_check_values.md)
+  : Check Validity of Parameter Values
+- [`sev_post_window_days()`](https://joaofgoncalves.github.io/severus/reference/sev_post_window_days.task.md)
+  : Post-Fire Window Days for Task
+- [`sev_spatial_resolution()`](https://joaofgoncalves.github.io/severus/reference/sev_spatial_resolution.task.md)
+  : Spatial Resolution for Task
 
 ## Earth Engine processing
 
-- [`sev_gee_collection()`](sev_gee_collection.md) : Get an Earth Engine
-  image collection
-- [`sev_gee_download()`](sev_gee_download.md) : Download an export
-- [`sev_gee_export()`](sev_gee_export.md) : Export a severity image
-- [`sev_gee_process_task()`](sev_gee_process_task.md) : Process GEE Task
-- [`sev_gee_severity()`](sev_gee_severity.md) : Severity image of a set
-  of fires
-- [`sev_gee_task_status()`](sev_gee_task_status.md) : State of an export
-- [`sev_gee_task_wait()`](sev_gee_task_wait.md) : Wait for an export
-- [`sev_sensors()`](sev_sensors.md) : Satellites available
-- [`sev_fires_filter()`](sev_fires_filter.md) : Select the fires of a
-  year
-- [`sev_fires_table()`](sev_fires_table.md) : List the fires of a
-  collection
-- [`sev_fires_batch()`](sev_fires_batch.md) : Split fires into batches
-- [`sev_get_index_fun()`](sev_get_index_fun.md) : Gets a Spectral Index
-  Function based on the index name and satellite
-- [`sev_get_mask_fun()`](sev_get_mask_fun.md) : Get a specific Cloud
-  Mask Function by satellite name
-- [`sev_get_scale_fun()`](sev_get_scale_fun.md) : Get a specific Scale
-  Function based on the satellite code and processing level
+- [`sev_gee_collection()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_collection.md)
+  : Get an Earth Engine image collection
+- [`sev_gee_download()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_download.md)
+  : Download an export
+- [`sev_gee_export()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_export.md)
+  : Export a severity image
+- [`sev_gee_process_task()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_process_task.md)
+  : Process GEE Task
+- [`sev_gee_severity()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_severity.md)
+  : Severity image of a set of fires
+- [`sev_gee_task_status()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_task_status.md)
+  : State of an export
+- [`sev_gee_task_wait()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_task_wait.md)
+  : Wait for an export
+- [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md)
+  : Satellites available
+- [`sev_fires_filter()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_filter.md)
+  : Select the fires of a year
+- [`sev_fires_table()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_table.md)
+  : List the fires of a collection
+- [`sev_fires_batch()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_batch.md)
+  : Split fires into batches
+- [`sev_get_index_fun()`](https://joaofgoncalves.github.io/severus/reference/sev_get_index_fun.md)
+  : Gets a Spectral Index Function based on the index name and satellite
+- [`sev_get_mask_fun()`](https://joaofgoncalves.github.io/severus/reference/sev_get_mask_fun.md)
+  : Get a specific Cloud Mask Function by satellite name
+- [`sev_get_scale_fun()`](https://joaofgoncalves.github.io/severus/reference/sev_get_scale_fun.md)
+  : Get a specific Scale Function based on the satellite code and
+  processing level
 
 ## Products and metadata
 
-- [`sev_merge_batches()`](sev_merge_batches.md) : Join batches into
-  products
-- [`sev_product_name()`](sev_product_name.md) : Generate the Product
-  Name
-- [`sev_meta_build()`](sev_meta_build.md) : Metadata of a product
-- [`sev_meta_fill()`](sev_meta_fill.md) : Fill Metadata Template
-- [`sev_meta_template()`](sev_meta_template.md) : Metadata template
-- [`sev_meta_to_md()`](sev_meta_to_md.md) : Convert Data Frame to
-  Markdown Table
-- [`sev_meta_write()`](sev_meta_write.md) : Save product metadata
-- [`sev_meta_write_json()`](sev_meta_write_json.md) : Export Metadata to
-  JSON
-- [`sev_meta_write_md()`](sev_meta_write_md.md) : Export Data Frame to
-  Markdown File
-- [`sev_project()`](sev_project.md) : Project a raster to another
-  coordinate reference system
-- [`sev_raster_zeros_to_na()`](sev_raster_zeros_to_na.md) : Convert
-  Zeros to NA in Raster
-- [`sev_replace_crs_code()`](sev_replace_crs_code.md) : Replace the
-  Coordinate Reference System (CRS Code) in a String
-- [`sev_index_name()`](sev_index_name.md) : Spectral Index Full Name
-- [`sev_index_formula()`](sev_index_formula.md) : Spectral Index Formula
-- [`sev_indicator_formula()`](sev_indicator_formula.md) : Get the
-  Severity Indicator Formula
-- [`sev_sat_name()`](sev_sat_name.md) : Satellite Mission Full Name
-- [`sev_proc_level_name()`](sev_proc_level_name.md) : Processing Levels
-  description
+- [`sev_merge_batches()`](https://joaofgoncalves.github.io/severus/reference/sev_merge_batches.md)
+  : Join batches into products
+- [`sev_product_name()`](https://joaofgoncalves.github.io/severus/reference/sev_product_name.md)
+  : Generate the Product Name
+- [`sev_meta_build()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_build.md)
+  : Metadata of a product
+- [`sev_meta_fill()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_fill.md)
+  : Fill Metadata Template
+- [`sev_meta_template()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_template.md)
+  : Metadata template
+- [`sev_meta_to_md()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_to_md.md)
+  : Convert Data Frame to Markdown Table
+- [`sev_meta_update()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_update.md)
+  : Change the project and contact details of products that exist
+- [`sev_meta_write()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_write.md)
+  : Save product metadata
+- [`sev_meta_write_json()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_write_json.md)
+  : Export Metadata to JSON
+- [`sev_meta_write_md()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_write_md.md)
+  : Export Data Frame to Markdown File
+- [`sev_project()`](https://joaofgoncalves.github.io/severus/reference/sev_project.md)
+  : Project a raster to another coordinate reference system
+- [`sev_raster_zeros_to_na()`](https://joaofgoncalves.github.io/severus/reference/sev_raster_zeros_to_na.md)
+  : Convert Zeros to NA in Raster
+- [`sev_replace_crs_code()`](https://joaofgoncalves.github.io/severus/reference/sev_replace_crs_code.md)
+  : Replace the Coordinate Reference System (CRS Code) in a String
+- [`sev_index_name()`](https://joaofgoncalves.github.io/severus/reference/sev_index_name.md)
+  : Spectral Index Full Name
+- [`sev_index_formula()`](https://joaofgoncalves.github.io/severus/reference/sev_index_formula.md)
+  : Spectral Index Formula
+- [`sev_indicator_formula()`](https://joaofgoncalves.github.io/severus/reference/sev_indicator_formula.md)
+  : Get the Severity Indicator Formula
+- [`sev_sat_name()`](https://joaofgoncalves.github.io/severus/reference/sev_sat_name.md)
+  : Satellite Mission Full Name
+- [`sev_proc_level_name()`](https://joaofgoncalves.github.io/severus/reference/sev_proc_level_name.md)
+  : Processing Levels description
 
 ## Image preparation
 
-- [`sev_mask_clouds_lt5()`](sev_mask_clouds_lt5.md) : Masks clouds in
-  Landsat 5 imagery
-- [`sev_mask_clouds_lt7()`](sev_mask_clouds_lt7.md) : Masks clouds in
-  Landsat-7 imagery
-- [`sev_mask_clouds_lt8()`](sev_mask_clouds_lt8.md) : Masks clouds in
-  Landsat 8 imagery
-- [`sev_mask_clouds_lt9()`](sev_mask_clouds_lt9.md) : Masks clouds in
-  Landsat 9 imagery
-- [`sev_mask_clouds_mod09a1()`](sev_mask_clouds_mod09a1.md) : Masks
-  clouds, cloud shadows, and cirrus in MOD09A1 imagery
-- [`sev_mask_clouds_mod13q1()`](sev_mask_clouds_mod13q1.md) : Masks
-  clouds in MOD13Q1 vegetation index imagery
-- [`sev_mask_clouds_s2()`](sev_mask_clouds_s2.md) : Masks clouds and
-  cirrus from Sentinel-2 imagery
-- [`sev_mask_clouds_s2cs()`](sev_mask_clouds_s2cs.md) : Mask clouds in
-  Sentinel-2 with Cloud Score+
-- [`sev_scale_lt_oli_sr()`](sev_scale_lt_oli_sr.md) : Scales Landsat OLI
-  surface reflectance imagery
-- [`sev_scale_lt_tm_sr()`](sev_scale_lt_tm_sr.md) : Scales Landsat TM
-  surface reflectance imagery in GEE
-- [`sev_scale_lt_toa()`](sev_scale_lt_toa.md) : Scales Landsat
-  top-of-atmosphere (TOA) imagery (placeholder function)
-- [`sev_scale_mod()`](sev_scale_mod.md) : Scales the values of MODIS
-  images
-- [`sev_scale_s2()`](sev_scale_s2.md) : Scales Sentinel-2 imagery data
-- [`sev_adjust_etm_oli()`](sev_adjust_etm_oli.md) : Radiometric
-  corrections between Landsat TM/ETM and OLI sensors
-- [`sev_fill_lt7()`](sev_fill_lt7.md) : Fill the gaps of Landsat-7
-  images
-- [`sev_bitwise_extract()`](sev_bitwise_extract.md) : Extracts bits from
-  a numeric value using bitwise operations
+- [`sev_mask_clouds_hls()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_hls.md)
+  : Masks clouds in Harmonized Landsat Sentinel-2 (HLS) images
+- [`sev_mask_clouds_lt5()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_lt5.md)
+  : Masks clouds in Landsat 5 imagery
+- [`sev_mask_clouds_lt7()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_lt7.md)
+  : Masks clouds in Landsat-7 imagery
+- [`sev_mask_clouds_lt8()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_lt8.md)
+  : Masks clouds in Landsat 8 imagery
+- [`sev_mask_clouds_lt9()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_lt9.md)
+  : Masks clouds in Landsat 9 imagery
+- [`sev_mask_clouds_mod09a1()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_mod09a1.md)
+  : Masks clouds, cloud shadows, and cirrus in MOD09A1 imagery
+- [`sev_mask_clouds_mod13q1()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_mod13q1.md)
+  : Masks clouds in MOD13Q1 vegetation index imagery
+- [`sev_mask_clouds_s2()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_s2.md)
+  : Masks clouds and cirrus from Sentinel-2 imagery
+- [`sev_mask_clouds_s2cs()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_s2cs.md)
+  : Mask clouds in Sentinel-2 with Cloud Score+
+- [`sev_mask_clouds_viirs()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_viirs.md)
+  : Masks clouds in VIIRS vegetation products
+- [`sev_scale_lt_oli_sr()`](https://joaofgoncalves.github.io/severus/reference/sev_scale_lt_oli_sr.md)
+  : Scales Landsat OLI surface reflectance imagery
+- [`sev_scale_lt_tm_sr()`](https://joaofgoncalves.github.io/severus/reference/sev_scale_lt_tm_sr.md)
+  : Scales Landsat TM surface reflectance imagery in GEE
+- [`sev_scale_lt_toa()`](https://joaofgoncalves.github.io/severus/reference/sev_scale_lt_toa.md)
+  : Scales Landsat top-of-atmosphere (TOA) imagery (placeholder
+  function)
+- [`sev_scale_mod()`](https://joaofgoncalves.github.io/severus/reference/sev_scale_mod.md)
+  : Scales the values of MODIS images
+- [`sev_scale_s2()`](https://joaofgoncalves.github.io/severus/reference/sev_scale_s2.md)
+  : Scales Sentinel-2 imagery data
+- [`sev_adjust_etm_oli()`](https://joaofgoncalves.github.io/severus/reference/sev_adjust_etm_oli.md)
+  : Radiometric corrections between Landsat TM/ETM and OLI sensors
+- [`sev_fill_lt7()`](https://joaofgoncalves.github.io/severus/reference/sev_fill_lt7.md)
+  : Fill the gaps of Landsat-7 images
+- [`sev_bitwise_extract()`](https://joaofgoncalves.github.io/severus/reference/sev_bitwise_extract.md)
+  : Extracts bits from a numeric value using bitwise operations
 
 ## Spectral indices
 
-- [`sev_calc_bai()`](sev_calc_bai.md) : Calculate the Burned Area Index
-  (BAI) for an image.
-- [`sev_calc_csi()`](sev_calc_csi.md) : Calculate Char Soil Index (CSI)
-- [`sev_calc_dbsi()`](sev_calc_dbsi.md) : Calculate the Dry Bareness
-  Index (DBSI) for an image.
-- [`sev_calc_evi()`](sev_calc_evi.md) : Calculate Enhanced Vegetation
-  Index (EVI)
-- [`sev_calc_gemi()`](sev_calc_gemi.md) : Calculate the Global
-  Environment Monitoring Index (GEMI) for an image.
-- [`sev_calc_mirbi()`](sev_calc_mirbi.md) : Calculate Mid-Infrared Burn
-  Index (MIRBI)
-- [`sev_calc_msavi()`](sev_calc_msavi.md) : Calculate the Modified
-  Soil-Adjusted Vegetation Index (MSAVI) by Rogan and Yool (2001) for an
+- [`sev_index()`](https://joaofgoncalves.github.io/severus/reference/sev_index.md)
+  : Add your own spectral index
+- [`sev_calc_bai()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_bai.md)
+  : Calculate the Burned Area Index (BAI) for an image.
+- [`sev_calc_csi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_csi.md)
+  : Calculate Char Soil Index (CSI)
+- [`sev_calc_dbsi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_dbsi.md)
+  : Calculate the Dry Bareness Index (DBSI) for an image.
+- [`sev_calc_evi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_evi.md)
+  : Calculate Enhanced Vegetation Index (EVI)
+- [`sev_calc_gemi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_gemi.md)
+  : Calculate the Global Environment Monitoring Index (GEMI) for an
   image.
-- [`sev_calc_nbr()`](sev_calc_nbr.md) : Calculate Normalized Burn Ratio
-  (NBR)
-- [`sev_calc_nbr2()`](sev_calc_nbr2.md) : Calculate the Normalized Burn
-  Ratio 2 (NBR2) for an image
-- [`sev_calc_nbrp()`](sev_calc_nbrp.md) : Adapted NBR+ (Normalized Burn
-  Ratio Plus) that are not Sentinel-2
-- [`sev_calc_nbrp_s2()`](sev_calc_nbrp_s2.md) : Calculate NBR+
-  (Normalized Burn Ratio Plus) for Sentinel-2
-- [`sev_calc_nbrswir()`](sev_calc_nbrswir.md) : Calculate a novel
-  Normalized Burn Ratio (NBR_SWIR)
-- [`sev_calc_ndvi()`](sev_calc_ndvi.md) : Calculate Normalized
-  Difference Vegetation Index (NDVI)
-- [`sev_calc_ndwi()`](sev_calc_ndwi.md) : Calculate the Normalized
-  Difference Water Index (NDWI) for an image.
-- [`sev_calc_savi()`](sev_calc_savi.md) : Calculate the Soil-Adjusted
-  Vegetation Index (SAVI) for an image.
-- [`sev_calc_tctb_l5()`](sev_calc_tctb_l5.md) : Calculate TCTB (Tasseled
-  Cap Transformation Brightness) for Landsat-5
-- [`sev_calc_tctb_l7()`](sev_calc_tctb_l7.md) : Calculate TCTB (Tasseled
-  Cap Transformation Brightness) for Landsat-7
-- [`sev_calc_tctb_l8()`](sev_calc_tctb_l8.md) : Calculate TCTB (Tasseled
-  Cap Transformation Brightness) for Landsat-8 and 9
-- [`sev_calc_tctb_mod09a1()`](sev_calc_tctb_mod09a1.md) : Calculate TCTB
-  (Tasseled Cap Transformation Brightness) for MOD09A1
-- [`sev_calc_tctb_s2()`](sev_calc_tctb_s2.md) : Calculate TCTB (Tasseled
-  Cap Transformation Brightness) for Sentinel-2
-- [`sev_calc_tctg_l5()`](sev_calc_tctg_l5.md) : Calculate TCTG (Tasseled
-  Cap Transformation Greenness) for Landsat-5
-- [`sev_calc_tctg_l7()`](sev_calc_tctg_l7.md) : Calculate TCTG (Tasseled
-  Cap Transformation Greenness) for Landsat-7
-- [`sev_calc_tctg_l8()`](sev_calc_tctg_l8.md) : Calculate TCTG (Tasseled
-  Cap Transformation Greenness) for Landsat-8 and 9
-- [`sev_calc_tctg_mod09a1()`](sev_calc_tctg_mod09a1.md) : Calculate TCTG
-  (Tasseled Cap Transformation Greenness) for MOD09A1
-- [`sev_calc_tctg_s2()`](sev_calc_tctg_s2.md) : Calculate TCTG (Tasseled
-  Cap Transformation Greenness) for Sentinel-2
-- [`sev_calc_tctw_l5()`](sev_calc_tctw_l5.md) : Calculate TCTW (Tasseled
-  Cap Transformation Wetness) for Landsat-5
-- [`sev_calc_tctw_l7()`](sev_calc_tctw_l7.md) : Calculate TCTW (Tasseled
-  Cap Transformation Wetness) for Landsat-7
-- [`sev_calc_tctw_l8()`](sev_calc_tctw_l8.md) : Calculate TCTW (Tasseled
-  Cap Transformation Wetness) for Landsat-8/9
-- [`sev_calc_tctw_mod09a1()`](sev_calc_tctw_mod09a1.md) : Calculate TCTW
-  (Tasseled Cap Transformation Wetness) for MOD09A1
-- [`sev_calc_tctw_s2()`](sev_calc_tctw_s2.md) : Calculate TCTW (Tasseled
-  Cap Transformation Wetness) for Sentinel-2
+- [`sev_calc_mirbi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_mirbi.md)
+  : Calculate Mid-Infrared Burn Index (MIRBI)
+- [`sev_calc_msavi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_msavi.md)
+  : Calculate the Modified Soil-Adjusted Vegetation Index (MSAVI) by
+  Rogan and Yool (2001) for an image.
+- [`sev_calc_nbr()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_nbr.md)
+  : Calculate Normalized Burn Ratio (NBR)
+- [`sev_calc_nbr2()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_nbr2.md)
+  : Calculate the Normalized Burn Ratio 2 (NBR2) for an image
+- [`sev_calc_nbrp()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_nbrp.md)
+  : Adapted NBR+ (Normalized Burn Ratio Plus) that are not Sentinel-2
+- [`sev_calc_nbrp_s2()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_nbrp_s2.md)
+  : Calculate NBR+ (Normalized Burn Ratio Plus) for Sentinel-2
+- [`sev_calc_nbrswir()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_nbrswir.md)
+  : Calculate a novel Normalized Burn Ratio (NBR_SWIR)
+- [`sev_calc_ndvi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_ndvi.md)
+  : Calculate Normalized Difference Vegetation Index (NDVI)
+- [`sev_calc_ndwi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_ndwi.md)
+  : Calculate the Normalized Difference Water Index (NDWI) for an image.
+- [`sev_calc_savi()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_savi.md)
+  : Calculate the Soil-Adjusted Vegetation Index (SAVI) for an image.
+- [`sev_calc_tctb_l5()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctb_l5.md)
+  : Calculate TCTB (Tasseled Cap Transformation Brightness) for
+  Landsat-5
+- [`sev_calc_tctb_l7()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctb_l7.md)
+  : Calculate TCTB (Tasseled Cap Transformation Brightness) for
+  Landsat-7
+- [`sev_calc_tctb_l8()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctb_l8.md)
+  : Calculate TCTB (Tasseled Cap Transformation Brightness) for
+  Landsat-8 and 9
+- [`sev_calc_tctb_mod09a1()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctb_mod09a1.md)
+  : Calculate TCTB (Tasseled Cap Transformation Brightness) for MOD09A1
+- [`sev_calc_tctb_s2()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctb_s2.md)
+  : Calculate TCTB (Tasseled Cap Transformation Brightness) for
+  Sentinel-2
+- [`sev_calc_tctg_l5()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctg_l5.md)
+  : Calculate TCTG (Tasseled Cap Transformation Greenness) for Landsat-5
+- [`sev_calc_tctg_l7()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctg_l7.md)
+  : Calculate TCTG (Tasseled Cap Transformation Greenness) for Landsat-7
+- [`sev_calc_tctg_l8()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctg_l8.md)
+  : Calculate TCTG (Tasseled Cap Transformation Greenness) for Landsat-8
+  and 9
+- [`sev_calc_tctg_mod09a1()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctg_mod09a1.md)
+  : Calculate TCTG (Tasseled Cap Transformation Greenness) for MOD09A1
+- [`sev_calc_tctg_s2()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctg_s2.md)
+  : Calculate TCTG (Tasseled Cap Transformation Greenness) for
+  Sentinel-2
+- [`sev_calc_tctw_l5()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctw_l5.md)
+  : Calculate TCTW (Tasseled Cap Transformation Wetness) for Landsat-5
+- [`sev_calc_tctw_l7()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctw_l7.md)
+  : Calculate TCTW (Tasseled Cap Transformation Wetness) for Landsat-7
+- [`sev_calc_tctw_l8()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctw_l8.md)
+  : Calculate TCTW (Tasseled Cap Transformation Wetness) for Landsat-8/9
+- [`sev_calc_tctw_mod09a1()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctw_mod09a1.md)
+  : Calculate TCTW (Tasseled Cap Transformation Wetness) for MOD09A1
+- [`sev_calc_tctw_s2()`](https://joaofgoncalves.github.io/severus/reference/sev_calc_tctw_s2.md)
+  : Calculate TCTW (Tasseled Cap Transformation Wetness) for Sentinel-2
 
 ## Text helpers
 
-- [`sev_pad_number()`](sev_pad_number.md) : Pad a Number with Leading
-  Zeros
-- [`sev_ymd_date()`](sev_ymd_date.md) : Get the Current Date in YYYYMMDD
-  Format
-- [`sev_current_date_time()`](sev_current_date_time.md) : Get the
-  Current Date and Time
+- [`sev_pad_number()`](https://joaofgoncalves.github.io/severus/reference/sev_pad_number.md)
+  : Pad a Number with Leading Zeros
+- [`sev_ymd_date()`](https://joaofgoncalves.github.io/severus/reference/sev_ymd_date.md)
+  : Get the Current Date in YYYYMMDD Format
+- [`sev_current_date_time()`](https://joaofgoncalves.github.io/severus/reference/sev_current_date_time.md)
+  : Get the Current Date and Time
 
+# Articles
+
+### Guides
+
+- [Set up Earth Engine, rgee and Google
+  Drive](https://joaofgoncalves.github.io/severus/articles/setup.md):
+- [How severity is
+  calculated](https://joaofgoncalves.github.io/severus/articles/methods.md):
+- [Choose the satellite and the
+  index](https://joaofgoncalves.github.io/severus/articles/satellites.md):
+- [Large catalogues and the
+  quota](https://joaofgoncalves.github.io/severus/articles/catalogues.md):
+- [Follow a fire over
+  time](https://joaofgoncalves.github.io/severus/articles/follow.md):
+- [Servers, scripts and other ways to log
+  in](https://joaofgoncalves.github.io/severus/articles/servers.md):

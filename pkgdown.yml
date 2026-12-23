@@ -1,5 +1,15 @@
 pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
-articles: {}
-last_built: 2026-12-23T08:42Z
+articles:
+  catalogues: catalogues.html
+  follow: follow.html
+  methods: methods.html
+  satellites: satellites.html
+  servers: servers.html
+  setup: setup.html
+  severus: severus.html
+last_built: 2026-12-23T22:07Z
+urls:
+  reference: https://joaofgoncalves.github.io/severus/reference
+  article: https://joaofgoncalves.github.io/severus/articles

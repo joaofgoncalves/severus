@@ -1,9 +1,11 @@
 # State of an export
 
 Reads the state of one export of
-[`sev_gee_process_task()`](sev_gee_process_task.md) or
-[`sev_gee_export()`](sev_gee_export.md). Jobs do this by themselves: see
-[`sev_job_run()`](sev_job_run.md).
+[`sev_gee_process_task()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_process_task.md)
+or
+[`sev_gee_export()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_export.md).
+Jobs do this by themselves: see
+[`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md).
 
 ## Usage
 

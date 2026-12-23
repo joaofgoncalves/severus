@@ -8,7 +8,7 @@ those pixels from the image.
 ## Usage
 
 ``` r
-sev_mask_clouds_s2(img)
+sev_mask_clouds_s2(img, snow = FALSE)
 ```
 
 ## Arguments
@@ -16,6 +16,10 @@ sev_mask_clouds_s2(img)
 - img:
 
   An Earth Engine image object representing Sentinel-2 imagery.
+
+- snow:
+
+  Also mask snow? Needs the scene classification of level 2 images.
 
 ## Value
 

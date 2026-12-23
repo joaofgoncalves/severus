@@ -1,9 +1,9 @@
 # Unburned ring around a fire
 
 Describes a control area for
-[`sev_monitor_fire()`](sev_monitor_fire.md): a ring outside the fire. It
-starts at some distance, to avoid mixed pixels and mapping errors at the
-limit of the fire.
+[`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md):
+a ring outside the fire. It starts at some distance, to avoid mixed
+pixels and mapping errors at the limit of the fire.
 
 ## Usage
 
@@ -30,9 +30,10 @@ sev_control_ring(
 
 - exclude:
 
-  Other fires ([`sev_fires_read()`](sev_fires_read.md)), removed from
-  the ring together with the same gap. Only fires from 2 years before
-  the ignition date onwards are used.
+  Other fires
+  ([`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md)),
+  removed from the ring together with the same gap. Only fires from 2
+  years before the ignition date onwards are used.
 
 - mask:
 

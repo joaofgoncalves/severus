@@ -11,7 +11,7 @@ keeps each season together."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,10 +19,21 @@ keeps each season together."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/severus.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
+    <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
+    <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
+    <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -32,7 +43,7 @@ keeps each season together."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Fire year of a date</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/joaofgoncalves/severus/blob/main/R/dates.R" class="external-link"><code>R/dates.R</code></a></small>
       <div class="d-none name"><code>sev_fire_year.Rd</code></div>
     </div>
 

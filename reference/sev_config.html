@@ -11,7 +11,7 @@ package has no built-in region, account or dataset."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,10 +19,21 @@ package has no built-in region, account or dataset."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/severus.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
+    <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
+    <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
+    <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -32,7 +43,7 @@ package has no built-in region, account or dataset."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Project settings</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/joaofgoncalves/severus/blob/main/R/config.R" class="external-link"><code>R/config.R</code></a></small>
       <div class="d-none name"><code>sev_config.Rd</code></div>
     </div>
 
@@ -47,8 +58,9 @@ package has no built-in region, account or dataset.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sev_config</span><span class="op">(</span></span>
 <span>  projectCode <span class="op">=</span> <span class="st">"SEV"</span>,</span>
 <span>  productVersion <span class="op">=</span> <span class="st">"v03"</span>,</span>
-<span>  productVersionFull <span class="op">=</span> <span class="st">"v3.0.0"</span>,</span>
+<span>  productVersionFull <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  datasets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  indices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  crs <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  region <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fireYearStart <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -57,6 +69,7 @@ package has no built-in region, account or dataset.</p>
 <span>  maskDilated <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  maskSnow <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  fireLoop <span class="op">=</span> <span class="st">"iterate"</span>,</span>
+<span>  batches <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  batchFires <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  batchWidth <span class="op">=</span> <span class="fl">150000</span>,</span>
 <span>  extraLayers <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -84,15 +97,21 @@ package has no built-in region, account or dataset.</p>
 
 
 <dt id="arg-productversion">productVersion<a class="anchor" aria-label="anchor" href="#arg-productversion"></a></dt>
-<dd><p>Version label at the end of every product file name.</p></dd>
+<dd><p>Version of the products, at the end of every file name: <code>"v01"</code> to
+<code>"v99"</code>. A number, such as <code>4</code>, is also accepted. See <code><a href="sev_version_check.html">sev_version_check()</a></code> for the rules.</p></dd>
 
 
 <dt id="arg-productversionfull">productVersionFull<a class="anchor" aria-label="anchor" href="#arg-productversionfull"></a></dt>
-<dd><p>Full version number, written to the metadata.</p></dd>
+<dd><p>Full version number for the metadata, as major.minor.patch, for
+example <code>"v3.1.0"</code>. By default, the major version followed by zeros.</p></dd>
 
 
 <dt id="arg-datasets">datasets<a class="anchor" aria-label="anchor" href="#arg-datasets"></a></dt>
 <dd><p>One <code><a href="sev_dataset.html">sev_dataset()</a></code> or a list of them.</p></dd>
+
+
+<dt id="arg-indices">indices<a class="anchor" aria-label="anchor" href="#arg-indices"></a></dt>
+<dd><p>Your own spectral indices: one <code><a href="sev_index.html">sev_index()</a></code> or a list of them.</p></dd>
 
 
 <dt id="arg-crs">crs<a class="anchor" aria-label="anchor" href="#arg-crs"></a></dt>
@@ -127,23 +146,31 @@ which misses most clouds from January 2022 to February 2024.</p></dd>
 
 
 <dt id="arg-masksnow">maskSnow<a class="anchor" aria-label="anchor" href="#arg-masksnow"></a></dt>
-<dd><p>Also mask snow? Useful in cold regions. Not available for MODIS
-vegetation products.</p></dd>
+<dd><p>Also mask snow? Use it where there is snow in some of the time windows,
+because snow before and after a fire can hide it. The masks of VIIRS and of the MODIS
+vegetation products always remove snow.</p></dd>
 
 
 <dt id="arg-fireloop">fireLoop<a class="anchor" aria-label="anchor" href="#arg-fireloop"></a></dt>
 <dd><p>How the fires of a batch are put together: <code>"iterate"</code>, one after
 another, or <code>"map"</code>, side by side. Each fire is calculated in the same way, with its
-own ignition date, and the results are the same. <code>"map"</code> is faster and uses less
-quota for batches of more than about 50 fires.</p></dd>
+own ignition date, and the results are the same. <code>"map"</code> accepts more fires in one batch
+and can be faster, but smaller batches use much less quota than one large batch.</p></dd>
+
+
+<dt id="arg-batches">batches<a class="anchor" aria-label="anchor" href="#arg-batches"></a></dt>
+<dd><p>How the fires of a job are divided. Each batch is one export, and the files
+are joined at the end. <code>"auto"</code> (recommended) uses <code>batchFires</code> and <code>batchWidth</code>; a number
+makes that many batches; <code>1</code> makes one export with all the fires, which can use several
+times more quota. The products are the same. <code><a href="../articles/catalogues.html">vignette("catalogues")</a></code> compares cost and time.</p></dd>
 
 
 <dt id="arg-batchfires">batchFires<a class="anchor" aria-label="anchor" href="#arg-batchfires"></a></dt>
-<dd><p>Most fires that are calculated and exported together.</p></dd>
+<dd><p>With <code>batches = "auto"</code>, most fires in a batch.</p></dd>
 
 
 <dt id="arg-batchwidth">batchWidth<a class="anchor" aria-label="anchor" href="#arg-batchwidth"></a></dt>
-<dd><p>Largest width and height of a group of fires, in metres.</p></dd>
+<dd><p>With <code>batches = "auto"</code>, largest width and height of a batch, in metres.</p></dd>
 
 
 <dt id="arg-extralayers">extraLayers<a class="anchor" aria-label="anchor" href="#arg-extralayers"></a></dt>
@@ -160,7 +187,8 @@ quota for batches of more than about 50 fires.</p></dd>
 
 
 <dt id="arg-geeuser">geeUser<a class="anchor" aria-label="anchor" href="#arg-geeuser"></a></dt>
-<dd><p>Name of the <code>rgee</code> user profile. Optional.</p></dd>
+<dd><p>Name of the login saved on this computer (the <code>user</code> of <code>rgee</code>), not the
+e-mail. Only needed if you use more than one Google account.</p></dd>
 
 
 <dt id="arg-storage">storage<a class="anchor" aria-label="anchor" href="#arg-storage"></a></dt>
@@ -177,12 +205,15 @@ quota for batches of more than about 50 fires.</p></dd>
 
 
 <dt id="arg-eecuquota">eecuQuota<a class="anchor" aria-label="anchor" href="#arg-eecuquota"></a></dt>
-<dd><p>Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
-stored for the usage warnings planned for the job engine.</p></dd>
+<dd><p>Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to stop
+sending work: see <code><a href="sev_job_run.html">sev_job_run()</a></code>.</p></dd>
 
 
 <dt id="arg-projectname-projectwebsite-contactentity-contactaddress-contactemail">projectName, projectWebsite, contactEntity, contactAddress, contactEmail<a class="anchor" aria-label="anchor" href="#arg-projectname-projectwebsite-contactentity-contactaddress-contactemail"></a></dt>
-<dd><p>Project details written to the product metadata.</p></dd>
+<dd><p>Name and website of the project, and who to contact about the products: a person or
+institution, its postal address and email. They are optional, and are written in the
+metadata next to each product, which others can read. See <code><a href="sev_meta_update.html">sev_meta_update()</a></code> for
+products that exist.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -211,6 +242,8 @@ stored for the usage warnings planned for the job engine.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Region         : 147, -38, 150, -35 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Fire year from : July </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Project folder : . </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Project name   : not set </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Contact        : not set </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   GEE project    : not set </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   EECU quota     : not set </span>
 <span class="r-in"><span></span></span>

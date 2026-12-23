@@ -6,7 +6,12 @@ calculation function based on the specified parameters.
 ## Usage
 
 ``` r
-sev_get_index_fun(baseIndex, satCode = NULL, modisProduct = NULL)
+sev_get_index_fun(
+  baseIndex,
+  satCode = NULL,
+  modisProduct = NULL,
+  config = sev_config_get()
+)
 ```
 
 ## Arguments
@@ -22,6 +27,12 @@ sev_get_index_fun(baseIndex, satCode = NULL, modisProduct = NULL)
 - modisProduct:
 
   The MODIS product (character). Default is NULL.
+
+- config:
+
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md),
+  with your own indices.
 
 ## Value
 

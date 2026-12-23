@@ -67,7 +67,9 @@ sev_task_generate(
 
 - postFireRef:
 
-  The end of the post-fire window, in months after the fire.
+  The end of the post-fire window, in months after the fire. It cannot
+  be smaller than `preFireRef`, or the window would start before the
+  fire.
 
 - minFireSize:
 
@@ -75,7 +77,8 @@ sev_task_generate(
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 ## Value
 
@@ -83,7 +86,8 @@ A data frame with one row per task, after the rows of `taskTable`.
 
 ## See also
 
-[`sev_task_values()`](sev_task_values.md) for the values accepted.
+[`sev_task_values()`](https://joaofgoncalves.github.io/severus/reference/sev_task_values.md)
+for the values accepted.
 
 ## Examples
 

@@ -9,7 +9,7 @@ task parameter and the corresponding value."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,10 +17,21 @@ task parameter and the corresponding value."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/severus.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
+    <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
+    <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
+    <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -30,7 +41,7 @@ task parameter and the corresponding value."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Convert Task to Data Frame</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/joaofgoncalves/severus/blob/main/R/task_management.R" class="external-link"><code>R/task_management.R</code></a></small>
       <div class="d-none name"><code>sev_task_to_df.Rd</code></div>
     </div>
 
@@ -60,10 +71,28 @@ and "taskValue" representing the corresponding task values.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="va">task</span> <span class="op">&lt;-</span> <span class="fu"><a href="sev_task_get.html">sev_task_get</a></span><span class="op">(</span>taskID <span class="op">=</span> <span class="fl">1</span>, taskTablePath <span class="op">=</span> <span class="st">"tasks.csv"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="sev_config.html">sev_config</a></span><span class="op">(</span>datasets <span class="op">=</span> <span class="fu"><a href="sev_dataset.html">sev_dataset</a></span><span class="op">(</span><span class="st">"MyFires"</span>, code <span class="op">=</span> <span class="st">"MF"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">32755</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">tasks</span>  <span class="op">&lt;-</span> <span class="fu"><a href="sev_task_generate.html">sev_task_generate</a></span><span class="op">(</span>satCode <span class="op">=</span> <span class="st">"S2MSI"</span>, baseIndex <span class="op">=</span> <span class="st">"NBR"</span>, severityIndicator <span class="op">=</span> <span class="st">"RBR"</span>,</span></span>
+<span class="r-in"><span>                            burntAreaDataset <span class="op">=</span> <span class="st">"MyFires"</span>, referenceYear <span class="op">=</span> <span class="fl">2023</span>,</span></span>
+<span class="r-in"><span>                            postFireRef <span class="op">=</span> <span class="fl">6</span>, config <span class="op">=</span> <span class="va">config</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">task</span>   <span class="op">&lt;-</span> <span class="fu"><a href="sev_task_get.html">sev_task_get</a></span><span class="op">(</span><span class="va">tasks</span>, taskID <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">sev_task_to_df</span><span class="op">(</span><span class="va">task</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            taskParam                            taskValue</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1             taskID                                    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2            taskUID 6476a8fb-0426-4f0c-8b82-5df0a3a32bf3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3            satCode                                S2MSI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4          procLevel                                  L2A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       modisProduct                                   NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6          baseIndex                                  NBR</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  severityIndicator                                  RBR</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   burntAreaDataset                              MyFires</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9      referenceYear                                 2023</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10        preFireRef                                    3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11       preFireType                               moving</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12       postFireRef                                    6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13       minFireSize                                   10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14           crsCode                                32755</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15           crsName   WGS 84 / UTM zone 55S (EPSG:32755)</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

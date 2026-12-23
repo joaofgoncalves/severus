@@ -22,7 +22,8 @@ sev_gee_export(
 
 - image:
 
-  An `ee.Image`, from [`sev_gee_severity()`](sev_gee_severity.md).
+  An `ee.Image`, from
+  [`sev_gee_severity()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_severity.md).
 
 - name:
 
@@ -42,7 +43,8 @@ sev_gee_export(
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 - cog:
 
@@ -60,3 +62,17 @@ The Google Earth Engine export task.
 
 All exports with the same coordinate system and pixel size share one
 pixel grid, so they can be joined without changing any value.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Needs a connection, and uses quota. `task` is from sev_task_get()
+fires  <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023)
+image  <- sev_gee_severity(task, fires)
+export <- sev_gee_export(image, name = "my_severity", crs = 32755, resolution = 20,
+                         region = c(600000, 6000000, 620000, 6020000))
+sev_gee_task_wait(export)
+sev_gee_download(export, outFolder = "products")
+} # }
+```

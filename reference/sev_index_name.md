@@ -6,7 +6,7 @@ acronym.
 ## Usage
 
 ``` r
-sev_index_name(spiAcronym)
+sev_index_name(spiAcronym, config = sev_config_get())
 ```
 
 ## Arguments
@@ -14,6 +14,12 @@ sev_index_name(spiAcronym)
 - spiAcronym:
 
   The acronym of the spectral index.
+
+- config:
+
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md),
+  with your own indices.
 
 ## Value
 

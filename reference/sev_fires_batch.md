@@ -7,14 +7,15 @@ each fire is kept and fires of any date can be in the same batch.
 ## Usage
 
 ``` r
-sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000)
+sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000, n = NULL)
 ```
 
 ## Arguments
 
 - fireTable:
 
-  A data frame from [`sev_fires_table()`](sev_fires_table.md).
+  A data frame from
+  [`sev_fires_table()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_table.md).
 
 - maxFires:
 
@@ -24,6 +25,11 @@ sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000)
 
   Largest width and height of a batch, in the units of the coordinate
   system (metres). A fire that is larger gets its own batch.
+
+- n:
+
+  Number of batches, instead of the two limits: `1` puts all fires
+  together. There is at least one fire in each batch.
 
 ## Value
 
@@ -40,4 +46,6 @@ times as needed. Fires that are close together stay in the same batch.
 fires <- data.frame(xmin = c(0, 100, 90000), ymin = 0, xmax = c(50, 150, 90050), ymax = 50)
 sev_fires_batch(fires, maxFires = 2)
 #> [1] 1 1 2
+sev_fires_batch(fires, n = 1)
+#> [1] 1 1 1
 ```

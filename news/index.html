@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,10 +15,21 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/severus.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
+    <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
+    <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
+    <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
+  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -28,9 +39,110 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-
+      <small>Source: <a href="https://github.com/joaofgoncalves/severus/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.0.0" id="severus-100">severus 1.0.0<a class="anchor" aria-label="anchor" href="#severus-100"></a></h2>
+<p>First stable version. It also includes what <code>NEWS.md</code> lists under 0.5.0 and 0.4.0, which were not released: harmonized Landsat and Sentinel-2 images (HLS), VIIRS, your own spectral indices, and the corrections of a review of the calculation and of the jobs.</p>
+<p>Guides and help:</p>
+<ul><li>Seven guides: set up Earth Engine, <code>rgee</code> and Google Drive, get started, how severity is calculated, choose the satellite and the index, large catalogues and the quota, follow a fire over time, and work on servers and in scripts.</li>
+<li>Examples in the help pages of the main functions. Those of jobs run without a Google account.</li>
+<li>All formats of ignition dates are listed in <code><a href="../articles/severus.html">vignette("severus")</a></code> and <code><a href="../reference/sev_dataset.html">?sev_dataset</a></code>.</li>
+</ul><p>Login:</p>
+<ul><li>The login of <code><a href="../reference/sev_connect.html">sev_connect()</a></code> no longer expires after 7 days, and there is no code to copy. On servers, where that login cannot work, it still uses the one with a code. <code>auth_mode</code> chooses another one.</li>
+<li>An expired login is replaced by <code><a href="../reference/sev_connect.html">sev_connect()</a></code>. Scripts, jobs in the background and the app stop and say so. The app could freeze, waiting for a code in the console.</li>
+<li>
+<code>sev_connect(credentials = )</code> works for service accounts without the login of a person, and Google Drive is only asked for when it is used.</li>
+<li>
+<code><a href="../reference/sev_connect.html">sev_connect()</a></code> has its own message. The one of <code>rgee</code> showed an asset as if it were the account.</li>
+<li>
+<code><a href="../reference/sev_setup.html">sev_setup()</a></code> finds the Python installed by <code><a href="https://r-spatial.github.io/rgee/reference/ee_install.html" class="external-link">rgee::ee_install()</a></code>. It said that it was missing.</li>
+</ul><p>Products and jobs:</p>
+<ul><li>The version of the products follows the rules of SeverusPT. <code><a href="../reference/sev_config.html">sev_config()</a></code> now only accepts <code>v01</code> to <code>v99</code> in <code>productVersion</code>, and major.minor.patch in <code>productVersionFull</code>, with the same first number. <code><a href="../reference/sev_version_check.html">sev_version_check()</a></code> compares it with the products that the project has.</li>
+<li>
+<code><a href="../reference/sev_meta_update.html">sev_meta_update()</a></code> writes the project and contact details of the settings in the metadata of products that exist.</li>
+<li>The metadata has more of what was used: the collections of images, the region, the months of the fire year, how ignition dates were read, the rule for fires that overlap, whether snow was removed, and the unburned area of a followed fire. The files with dates and numbers of images also have it.</li>
+<li>
+<code>excludeDates</code> works with any date format, written as <code>"{year}-01-01"</code>. In files with other formats, and in assets with Earth Engine times, nothing was left out.</li>
+<li>
+<code><a href="../reference/sev_fires_check.html">sev_fires_check()</a></code> reports shapes that were repaired and shapes that cross the 180 degree meridian. The quality of the dates is also read from Earth Engine assets.</li>
+<li>
+<code><a href="../reference/sev_monitor_plan.html">sev_monitor_plan()</a></code> shows the periods and the expected cost of following a fire. A small unburned area is now reported also without <code>stats = TRUE</code>.</li>
+<li>
+<code><a href="../reference/sev_project.html">sev_project()</a></code> accepts coordinate systems without an EPSG code, and <code><a href="../reference/sev_gee_process_task.html">sev_gee_process_task()</a></code> shows the warnings of <code><a href="../reference/sev_task_check.html">sev_task_check()</a></code>.</li>
+<li>
+<code><a href="../reference/sev_setup.html">sev_setup()</a></code> checks the bucket and not Google Drive when <code>storage = "gcs"</code>.</li>
+<li>The number of batches can be chosen with <code>sev_config(batches = )</code>: automatic, one, or any number. The products are the same. In a test, one batch used 3 to 14 times as much quota as several, and was not clearly faster or slower: see <code><a href="../articles/catalogues.html">vignette("catalogues")</a></code>.</li>
+<li>
+<code>sev_job_plan(count = TRUE)</code> gives no number of fires and no cost to jobs that cannot be calculated. They had the values of the first job, and the total cost was too high.</li>
+<li>
+<code><a href="../reference/sev_fires_get.html">sev_fires_get()</a></code>, the map and the count of fires leave out broken polygons that cover the whole world, as jobs already did. Three in GlobFire 2020 hid the map and gave an infinite area.</li>
+</ul><p>App, <code><a href="../reference/sev_app.html">sev_app()</a></code>:</p>
+<ul><li>A line at the top says what the next step is, and all fields have help.</li>
+<li>
+<strong>Setup:</strong> a window chooses the project folder. <code>sev_app("my-folder")</code> opens a project, to see its jobs again after closing the app. The region can be drawn on a map, and the page says which coordinate system it gets. The Google logins saved on this computer are in a list. The version of the products, and the project and contact details for the metadata, can be written here.</li>
+<li>
+<strong>Fires:</strong> the burned areas come from a file, a list of your Earth Engine assets or a public dataset. The fields with the date, the name and the area of each fire are found, and the page shows how the dates are read. Files without dates can be used, with a calendar to choose the day of each fire. KML files, and shapefiles without a zip, can be used. <strong>Plan these fires</strong> takes the dataset, the year and the smallest size to the plan.</li>
+<li>The app warns when many fires are on 1 January, which can mean that the day is not known, and can leave them out. If a dataset has the start and the end of each fire, it suggests the start.</li>
+<li>
+<strong>Plan:</strong> only years with fires are listed, with the number of fires. The plan is updated while you choose. Time windows go up to 10 years after the fire, with their real dates, and the plan says how many jobs must wait for their windows to end.</li>
+<li>
+<strong>Jobs:</strong> a window says that the work started, a bar on every page shows the step and how much is ready, and a window says when it ended and what can be closed. The table has pages, a search, and buttons to select all jobs or none. <strong>Remove all finished</strong> takes the jobs that are done out of the list, after a question.</li>
+<li>
+<strong>Follow a fire</strong> shows the expected cost, and can leave other fires and water out of the unburned ring.</li>
+<li>
+<strong>Products:</strong> the file metadata is below the map, in groups. Products of jobs that were removed from the list stay here. A click on a fire in the map is enough to follow it.</li>
+<li>Saving never replaces the settings of another project, and there is a warning about changes that are not saved.</li>
+<li>Corrected: dates such as <code>2024/08/31</code>, and dates with a time in other formats, were shown as correct but failed in Earth Engine assets.</li>
+<li>Corrected: the raster disappeared when the background of the map changed to <strong>Images</strong>.</li>
+</ul><p>João Gonçalves is the only author of the package, and also wrote all the code of SeverusPT, the earlier version.</p>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.0" id="severus-050">severus 0.5.0<a class="anchor" aria-label="anchor" href="#severus-050"></a></h2>
+<p>Corrections from an independent review of the calculation and of the job engine. The review also confirmed that each fire is calculated from its own ignition date, whatever other fires are in the same batch, year or job.</p>
+<p>Results:</p>
+<ul><li>The post-fire window cannot start before the fire: <code>postFireRef</code> smaller than <code>preFireRef</code> is refused.</li>
+<li>MODIS and VIIRS composites join 8 or 16 days. Those of the pre-fire window now end before the ignition date: when needed, the window moves back by up to 15 days and keeps its length. This affects windows that end 12 or 24 months after the fire, and <code>preFireType = "fixed"</code>.</li>
+<li>
+<code>region</code> follows the parallels for fires of a file, as it already did for assets. Fires near the north and south limits of a wide region could be lost.</li>
+<li>Files with longitudes from 0 to 360 are read correctly.</li>
+<li>Dates with time in files keep the day that is written, in any time zone. East of UTC, the day before could be used.</li>
+<li>
+<code>modisProduct</code> is ignored for other satellites, which could get repeated tasks.</li>
+<li>
+<code>excludeDates = "{year}-01-01"</code> works for fire years that start in another month.</li>
+<li>
+<code>maskSnow</code> also works with <code>s2CloudMask = "qa60"</code>.</li>
+<li>Very large values, possible with BAI, no longer become no-data.</li>
+<li>
+<code><a href="../reference/sev_monitor_fire.html">sev_monitor_fire()</a></code> does not reuse files of another MODIS product or processing level.</li>
+</ul><p>Jobs:</p>
+<ul><li>A job that starts again from the list of fires never uses its older exports.</li>
+<li>Jobs whose products would have the same file name keep separate files, also after one of them is removed.</li>
+<li>Products stay provisional if they were calculated before the time windows ended.</li>
+<li>An export that ended just before it was cancelled is kept, one that could not be cancelled is used, and one with no answer from Google is not sent as a new one, so nothing is paid twice.</li>
+<li>The end of the time windows is decided in UTC, like the dates of the images.</li>
+<li>Exports of jobs that were not selected in <code><a href="../reference/sev_job_run.html">sev_job_run()</a></code> no longer block the others.</li>
+<li>An export with missing files is not accepted.</li>
+<li>
+<code><a href="../reference/sev_job_list.html">sev_job_fires()</a></code> has the identifier of each fire in the dataset (<code>fireID</code>).</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="severus-040">severus 0.4.0<a class="anchor" aria-label="anchor" href="#severus-040"></a></h2>
+<ul><li>Harmonized Landsat Sentinel-2 can be used: <code>HLS</code>, or its parts <code>HLSL30</code> and <code>HLSS30</code>. It joins Landsat 8 and 9 and Sentinel-2, with an image every few days at 30 m.</li>
+<li>VIIRS can be used: <code>VIIRS</code>, or its satellites <code>VNP13A1</code> (S-NPP) and <code>VJ213A1</code> (NOAA-21). It continues the MODIS series at 500 m, because Terra stopped in December 2026.</li>
+<li>
+<code><a href="../reference/sev_index.html">sev_index()</a></code> adds your own spectral index, as a formula.</li>
+<li>
+<code><a href="../reference/sev_sensors.html">sev_sensors()</a></code> lists the bands of each satellite, and <code><a href="../reference/sev_task_check.html">sev_task_check()</a></code> uses them to say which bands an index lacks.</li>
+<li>Dates of an Earth Engine asset that are not written as <code>YYYY-MM-DD</code>, and have no <code>dateFormat</code>, now stop with a message before anything is sent.</li>
+<li>Tasselled cap in merged Landsat (<code>LTH</code>) uses the coefficients of OLI for all images, because TM and ETM+ reflectance is adjusted to OLI before.</li>
+<li>Index formulas in the metadata are now the same as the calculated ones. The minus sign of NBRSWIR, MIRBI and NBRP was not written.</li>
+<li>Jobs and <code><a href="../reference/sev_monitor_fire.html">sev_monitor_fire()</a></code> warn when fires are at more than 45 degrees of latitude and snow is not masked. In a fire in Canada, snow lowered the RBR of months 10 to 12 from 0.35 to 0.01.</li>
+<li>
+<code><a href="../reference/sev_plot_monitor.html">sev_plot_monitor()</a></code> uses colours that people with colour blindness can tell apart.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="severus-030">severus 0.3.0<a class="anchor" aria-label="anchor" href="#severus-030"></a></h2>
 <p>First release. It includes everything listed under 0.2.0 and 0.1.0, which were not released.</p>

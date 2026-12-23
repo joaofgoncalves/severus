@@ -2,7 +2,8 @@
 
 Checks what the package needs to work with Google Earth Engine and says
 how to fix what is missing. It does not connect to Google or change
-anything.
+anything. All the steps are in
+[`vignette("setup")`](https://joaofgoncalves.github.io/severus/articles/setup.md).
 
 ## Usage
 
@@ -14,7 +15,8 @@ sev_setup(config = sev_config_get(), quiet = FALSE)
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 - quiet:
 

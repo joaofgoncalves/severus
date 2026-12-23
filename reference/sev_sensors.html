@@ -9,7 +9,7 @@ with data in Google Earth Engine."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,10 +17,21 @@ with data in Google Earth Engine."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/severus.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
+    <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
+    <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
+    <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -30,7 +41,7 @@ with data in Google Earth Engine."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Satellites available</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/joaofgoncalves/severus/blob/main/R/sensors.R" class="external-link"><code>R/sensors.R</code></a></small>
       <div class="d-none name"><code>sev_sensors.Rd</code></div>
     </div>
 
@@ -48,41 +59,58 @@ with data in Google Earth Engine.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with one row per satellite code and MODIS product: <code>satCode</code>,
 <code>modisProduct</code>, <code>name</code>, <code>resolution</code> (metres), <code>start</code> and <code>end</code> (<code>NA</code> while the
-satellite is active), and <code>lagDays</code>, the usual wait until images are available.</p>
+satellite is active), <code>lagDays</code>, the usual wait until images are available, and <code>bands</code>,
+the bands that a spectral index can use. All satellites have the same band names.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>lagDays</code> is an approximate value, used to decide when a time window is complete.
 Landsat images take longest because the final version (Tier 1) is published some
 weeks after the image is taken.</p>
-<p><code>LTH</code> joins all Landsat satellites.</p>
+<p><code>LTH</code> joins all Landsat satellites, <code>HLS</code> the two parts of NASA's Harmonized Landsat
+Sentinel-2, and <code>VIIRS</code> the satellites S-NPP and NOAA-21.</p>
+<p><code>HLS</code> has an image every few days, with Sentinel-2 adjusted to Landsat 8. <code>VIIRS</code>
+(vegetation products of 16 days) continues the MODIS series: Terra stopped in December
+2026. Its bands are wider than those of MODIS, so do not mix the two in one series.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">sev_sensors</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    satCode modisProduct                            name resolution      start</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    S2MSI         &lt;NA&gt;             Sentinel-2a/b/c/MSI         20 2017-03-28</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     L5TM         &lt;NA&gt;                    Landsat-5/TM         30 1984-03-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    L7ETM         &lt;NA&gt;                  Landsat-7/ETM+         30 1999-05-28</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    L8OLI         &lt;NA&gt;                   Landsat-8/OLI         30 2013-03-18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    L9OLI         &lt;NA&gt;                   Landsat-9/OLI         30 2021-10-31</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      LTH         &lt;NA&gt; Landsat Harmonized (LT-5,7,8,9)         30 1984-03-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7      MOD      MOD09A1                     Terra/MODIS        500 2000-02-18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8      MOD      MOD13Q1                     Terra/MODIS        250 2000-02-18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9      MYD      MYD09A1                      Aqua/MODIS        500 2002-07-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10     MYD      MYD13Q1                      Aqua/MODIS        250 2002-07-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           end lagDays</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        &lt;NA&gt;       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2012-05-05      30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  2024-01-19      30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4        &lt;NA&gt;      30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        &lt;NA&gt;      30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6        &lt;NA&gt;      30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  2026-12-01      20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  2026-12-01      30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9        &lt;NA&gt;      20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10       &lt;NA&gt;      30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    satCode modisProduct                                        name resolution</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    S2MSI         &lt;NA&gt;                         Sentinel-2a/b/c/MSI         20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     L5TM         &lt;NA&gt;                                Landsat-5/TM         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    L7ETM         &lt;NA&gt;                              Landsat-7/ETM+         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    L8OLI         &lt;NA&gt;                               Landsat-8/OLI         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    L9OLI         &lt;NA&gt;                               Landsat-9/OLI         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      LTH         &lt;NA&gt;             Landsat Harmonized (LT-5,7,8,9)         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7      HLS         &lt;NA&gt; Harmonized Landsat Sentinel-2 (L30 and S30)         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   HLSL30         &lt;NA&gt;                          Landsat-8/9 of HLS         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   HLSS30         &lt;NA&gt;                           Sentinel-2 of HLS         30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10     MOD      MOD09A1                                 Terra/MODIS        500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11     MOD      MOD13Q1                                 Terra/MODIS        250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12     MYD      MYD09A1                                  Aqua/MODIS        500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13     MYD      MYD13Q1                                  Aqua/MODIS        250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14   VIIRS         &lt;NA&gt;                  VIIRS of S-NPP and NOAA-21        500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 VNP13A1         &lt;NA&gt;                                 S-NPP/VIIRS        500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 VJ213A1         &lt;NA&gt;                               NOAA-21/VIIRS        500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         start        end lagDays                                          bands</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  2017-03-28       &lt;NA&gt;       5 Blue Green Red RE1 RE2 RE3 NIR RE4 SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1984-03-16 2012-05-05      30                 Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1999-05-28 2024-01-19      30                 Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  2013-03-18       &lt;NA&gt;      30         Coastal Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  2021-10-31       &lt;NA&gt;      30         Coastal Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  1984-03-16       &lt;NA&gt;      30                 Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  2013-04-11       &lt;NA&gt;       5                 Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  2013-04-11       &lt;NA&gt;       5                 Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  2015-11-28       &lt;NA&gt;       5                 Blue Green Red NIR SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 2000-02-18 2026-12-01      20            Blue Green Red NIR NIR2 SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 2000-02-18 2026-12-01      30                             Blue Red NIR SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 2002-07-04       &lt;NA&gt;      20            Blue Green Red NIR NIR2 SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 2002-07-04       &lt;NA&gt;      30                             Blue Red NIR SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 2012-01-17       &lt;NA&gt;      60            Blue Green Red NIR NIR2 SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 2012-01-17       &lt;NA&gt;      60            Blue Green Red NIR NIR2 SWIR1 SWIR2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 2023-02-10       &lt;NA&gt;      30            Blue Green Red NIR NIR2 SWIR1 SWIR2</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

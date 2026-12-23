@@ -14,7 +14,7 @@ sev_task_get(taskTable, taskID = NULL, taskUID = NULL)
 - taskTable:
 
   A data frame with the task table, from
-  [`sev_task_generate()`](sev_task_generate.md).
+  [`sev_task_generate()`](https://joaofgoncalves.github.io/severus/reference/sev_task_generate.md).
 
 - taskID:
 

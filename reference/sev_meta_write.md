@@ -13,7 +13,8 @@ sev_meta_write(meta, rasterPath)
 
 - meta:
 
-  Metadata from [`sev_meta_build()`](sev_meta_build.md).
+  Metadata from
+  [`sev_meta_build()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_build.md).
 
 - rasterPath:
 

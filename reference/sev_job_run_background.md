@@ -1,9 +1,12 @@
 # Run jobs in the background
 
-Same as [`sev_job_run()`](sev_job_run.md), but in another R process, so
-this session stays free. It goes on after this session is closed. Follow
-it with [`sev_job_list()`](sev_job_list.md) and
-[`sev_job_log()`](sev_job_list.md).
+Same as
+[`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md),
+but in another R process, so this session stays free. It goes on after
+this session is closed. Follow it with
+[`sev_job_list()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+and
+[`sev_job_log()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md).
 
 ## Usage
 
@@ -19,11 +22,14 @@ sev_job_stop(config = sev_config_get())
 
 - ...:
 
-  Arguments of [`sev_job_run()`](sev_job_run.md), such as `maxShare`.
+  Arguments of
+  [`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md),
+  such as `maxShare`.
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 ## Value
 
@@ -35,10 +41,14 @@ when jobs run again.
 
 ## Details
 
-You need a saved login: use [`sev_connect()`](sev_connect.md) once
-before. What the process writes is in `work/background.log` in the
-project folder. Restarting the computer stops the process, but nothing
-is lost: run it again.
+You need a saved login: use
+[`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
+once before. What the process writes is in `work/background.log` in the
+project folder.
+
+R can be closed, but the computer must stay on, awake and connected to
+the internet. If it stops, exports that were already sent continue in
+Google, and nothing is lost or paid twice: run it again.
 
 ## Examples
 

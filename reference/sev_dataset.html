@@ -9,7 +9,7 @@ so any set of dated polygons can be used."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,10 +17,21 @@ so any set of dated polygons can be used."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/severus.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
+    <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
+    <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
+    <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -30,7 +41,7 @@ so any set of dated polygons can be used."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Describe a burned area dataset</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/joaofgoncalves/severus/blob/main/R/config.R" class="external-link"><code>R/config.R</code></a></small>
       <div class="d-none name"><code>sev_dataset.Rd</code></div>
     </div>
 
@@ -81,7 +92,8 @@ so any set of dated polygons can be used.</p>
 <dt id="arg-yearfield">yearField<a class="anchor" aria-label="anchor" href="#arg-yearfield"></a></dt>
 <dd><p>Field with the year of each fire, if there is one. Otherwise the
 year is taken from the ignition date. If your fire year does not start in January,
-this field must hold the fire year: see <code><a href="sev_fire_year.html">sev_fire_year()</a></code>.</p></dd>
+this field must hold the fire year: see <code><a href="sev_fire_year.html">sev_fire_year()</a></code>. Only for assets: with a file,
+the year always comes from the ignition date.</p></dd>
 
 
 <dt id="arg-areafield">areaField<a class="anchor" aria-label="anchor" href="#arg-areafield"></a></dt>
@@ -96,13 +108,15 @@ the area is calculated from the polygons.</p></dd>
 <dt id="arg-dateformat">dateFormat<a class="anchor" aria-label="anchor" href="#arg-dateformat"></a></dt>
 <dd><p>How dates are written. <code>NULL</code>: text that starts with <code>YYYY-MM-DD</code>.
 <code>"time"</code>: Earth Engine time numbers. Otherwise a pattern, for example
-<code>"dd/MM/yyyy"</code>.</p></dd>
+<code>"dd/MM/yyyy"</code>. See <em>Ignition dates</em> below.</p></dd>
 
 
 <dt id="arg-excludedates">excludeDates<a class="anchor" aria-label="anchor" href="#arg-excludedates"></a></dt>
-<dd><p>Dates to leave out because the dataset uses them as
-placeholders for unknown dates. Must match the field text exactly; <code>{year}</code> is
-replaced by the reference year. For example <code>"{year}-01-01 00:00:00"</code>.</p></dd>
+<dd><p>Dates to leave out, because the dataset uses them when the day is not
+known. Write them as year-month-day, whatever the format of the dataset is, or as they are
+in the field. <code>{year}</code> is replaced by the reference year. For example <code>"{year}-01-01"</code>. In
+an asset, a date with a time, such as <code>"{year}-01-01 00:00:00"</code>, only leaves out the fires with
+exactly that text, so fires with a real time on that day are kept.</p></dd>
 
 
 <dt id="arg-url">url<a class="anchor" aria-label="anchor" href="#arg-url"></a></dt>
@@ -119,13 +133,19 @@ path can be relative to the project folder.</p></dd>
 
 
 <dt id="arg-datequality">dateQuality<a class="anchor" aria-label="anchor" href="#arg-datequality"></a></dt>
-<dd><p>For files, field with the quality of the dates, or one value for all
-fires, such as <code>"approximate"</code>.</p></dd>
+<dd><p>Field with the quality of the dates, or one value for all fires, such as
+<code>"approximate"</code>. <code><a href="sev_fires_check.html">sev_fires_check()</a></code> reports the dates that are not <code>"exact"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list of class <code>sev_dataset</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="ignition-dates">Ignition dates<a class="anchor" aria-label="anchor" href="#ignition-dates"></a></h2>
+
+<table class="table table"><tr><td>Accepted</td><td>Example</td><td><code>dateFormat</code></td></tr><tr><td>Field of type date, or date and time (files)</td><td></td><td><code>NULL</code></td></tr><tr><td>Text, year first</td><td><code>2024-08-31</code>, <code>2024-08-31 14:30</code></td><td><code>NULL</code></td></tr><tr><td>Text, year first, with slashes</td><td><code>2024/08/31</code></td><td><code>"yyyy/MM/dd"</code></td></tr><tr><td>Text, day first</td><td><code>31/08/2024</code>, <code>31-08-2024</code>, <code>31.08.2024</code></td><td><code>"dd/MM/yyyy"</code>, <code>"dd-MM-yyyy"</code>, <code>"dd.MM.yyyy"</code></td></tr><tr><td>Text, month first</td><td><code>08/31/2024</code></td><td><code>"MM/dd/yyyy"</code></td></tr><tr><td>Text or number, without separators</td><td><code>20240831</code></td><td><code>"yyyyMMdd"</code></td></tr><tr><td>Earth Engine time, in milliseconds (assets)</td><td><code>1725062400000</code></td><td><code>"time"</code></td></tr></table><p>A time after the date is ignored. Years with two digits, names of months, and a year or a
+month alone are not accepted.</p>
     </div>
 
     <div class="section level2">

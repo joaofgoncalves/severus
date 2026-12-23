@@ -18,7 +18,10 @@ sev_project(x, crs, writeData = TRUE, outPath = NULL, COG = FALSE, ...)
 
 - crs:
 
-  EPSG code of the new coordinate reference system.
+  EPSG code of the new coordinate reference system, or any other that
+  [`sf::st_crs()`](https://r-spatial.github.io/sf/reference/st_crs.html)
+  reads, such as WKT or PROJ text. Without an EPSG code, `outPath` is
+  needed to write a file.
 
 - writeData:
 

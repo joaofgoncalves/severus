@@ -18,6 +18,10 @@ sev_meta_write_json(x, outFilePath)
 
   The file path for the JSON output file.
 
+## Value
+
+Nothing. The file is saved.
+
 ## Examples
 
 ``` r

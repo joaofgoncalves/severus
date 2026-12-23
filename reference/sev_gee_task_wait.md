@@ -24,4 +24,5 @@ sev_gee_task_wait(geeTask, sleep = 60, verbose = FALSE)
 
 ## Value
 
-The last state, as in [`sev_gee_task_status()`](sev_gee_task_status.md).
+The last state, as in
+[`sev_gee_task_status()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_task_status.md).

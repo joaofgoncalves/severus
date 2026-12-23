@@ -6,7 +6,7 @@ acronym and satellite code.
 ## Usage
 
 ``` r
-sev_index_formula(spiAcronym, satCode)
+sev_index_formula(spiAcronym, satCode, config = sev_config_get())
 ```
 
 ## Arguments
@@ -18,6 +18,12 @@ sev_index_formula(spiAcronym, satCode)
 - satCode:
 
   The satellite code.
+
+- config:
+
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md),
+  with your own indices.
 
 ## Value
 

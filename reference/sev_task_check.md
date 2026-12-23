@@ -12,7 +12,7 @@ sev_task_check(
   task,
   config = sev_config_get(),
   fireDates = NULL,
-  today = Sys.Date()
+  today = sev_today()
 )
 ```
 
@@ -20,11 +20,13 @@ sev_task_check(
 
 - task:
 
-  An object of class `task`, from [`sev_task_get()`](sev_task_get.md).
+  An object of class `task`, from
+  [`sev_task_get()`](https://joaofgoncalves.github.io/severus/reference/sev_task_get.md).
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 - fireDates:
 

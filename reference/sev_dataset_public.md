@@ -1,8 +1,9 @@
 # Describe a public burned area dataset
 
 Gives the description of some well-known datasets, ready for
-[`sev_config()`](sev_config.md). They have no special treatment: any
-other dataset can be described with [`sev_dataset()`](sev_dataset.md).
+[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+They have no special treatment: any other dataset can be described with
+[`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md).
 
 ## Usage
 

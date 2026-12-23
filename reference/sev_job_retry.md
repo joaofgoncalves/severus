@@ -27,9 +27,25 @@ sev_job_retry(
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 ## Value
 
-The job numbers, invisibly. Use [`sev_job_run()`](sev_job_run.md) to run
-them.
+The job numbers, invisibly. Use
+[`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md)
+to run them.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# After a failure
+sev_job_retry(3)
+sev_job_run()
+
+# The export was fine, but the files were lost
+sev_job_retry(3, from = "download")
+sev_job_run()
+} # }
+```

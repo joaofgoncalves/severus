@@ -27,7 +27,8 @@ sev_job_log(jobID = NULL, n = 50, config = sev_config_get())
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 - jobID:
 
@@ -40,7 +41,9 @@ sev_job_log(jobID = NULL, n = 50, config = sev_config_get())
 ## Value
 
 A data frame. In `sev_job_list()`, `progress` is the share of batches
-that were downloaded and costs are in EECU-hours. Times are in UTC.
+that were downloaded and costs are in EECU-hours. In `sev_job_fires()`,
+`fireID` is the identifier in the dataset, and `id` the one that Earth
+Engine uses. Times are in UTC.
 
 ## Examples
 

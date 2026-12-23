@@ -19,7 +19,8 @@ sev_config_write(config, path, overwrite = FALSE)
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 - overwrite:
 
@@ -43,6 +44,8 @@ sev_config_read(path)
 #>   Region         : not set 
 #>   Fire year from : January 
 #>   Project folder : . 
+#>   Project name   : not set 
+#>   Contact        : not set 
 #>   GEE project    : not set 
 #>   EECU quota     : not set 
 ```

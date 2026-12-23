@@ -1,393 +1,68 @@
-# severus: roadmap for a general burn severity R package
+# Roadmap
 
-## Context
+`severus` 1.0.0 is complete. This page says where the package is and
+what could come next. How it got here, with the decisions and their
+reasons, is in
+[`dev/roadmap-1.0.md`](https://joaofgoncalves.github.io/severus/dev/roadmap-1.0.md).
 
-`severus` is a new, general R package for mapping burn severity with
-Google Earth Engine (GEE). It must work for **any geography, any burned
-area dataset and any scale**, from one fire to a continental catalogue.
-It starts from the SeverusPT code but is not tied to that project:
-Portugal is only one possible use case.
+## Aim
 
-Two uses:
+Burn severity maps for **any geography, any burned area dataset and any
+scale**: one fire followed for years, or catalogues with thousands of
+fires.
 
-1.  **Catalogues**: severity products for many fires, grouped by year or
-    fire season.
-2.  **Single-fire monitoring**: long-term severity rasters for polygons
-    supplied by the user (new).
-
-The scientific core stays: homologous-year delta, median composites, one
-computation per fire date.
-
-## Design principles (these come first)
+## Principles
 
 1.  **No geography in the code.** Region, projection, dataset, dates and
-    naming come from the user’s data or settings. The package never
-    assumes a country.
-2.  **Any dated polygons work.** Named datasets are optional helpers,
-    not special cases in the core.
-3.  **Any size.** The same call works for 1 or 100,000 fires; the
-    package splits the work into batches.
-4.  **Any user and computer.** Windows, macOS and Linux; personal or
-    service account; any GEE project and quota. No fixed paths, accounts
-    or buckets.
+    names come from the user.
+2.  **Any dated polygons work.** Named datasets are helpers, not special
+    cases.
+3.  **Any size.** The same call works for 1 or 100,000 fires.
+4.  **Any user and computer.** No fixed paths, accounts or buckets.
 5.  **Any fire regime.** Both hemispheres, seasons that cross the new
-    year, cloudy tropics, snowy or dark high latitudes.
-6.  **Defaults are choices, not limits.** Every method setting can be
-    changed and is recorded in the metadata.
+    year, clouds and snow.
+6.  **Each fire has its own dates.** All fires have the same period
+    after their own ignition date.
+7.  **Rasters come first.** Tables, plots and controls are optional and
+    do not change them.
 
-### What is tied to Portugal today, and its replacement
+## What is ready
 
-| Today | In `severus` |
-|----|----|
-| Fixed bounding box of mainland Portugal | Calculated from the fires in each batch |
-| Export in UTM 29N, then ETRS89/PT-TM06, always two files | One CRS, chosen by the user or automatically: local UTM for compact areas, an equal-area projection for large ones. Extra CRS copies are optional |
-| Only `ICNF` and `EFFIS` accepted, with personal assets | Any asset, file or `sf` object, with user-set date, year and area fields and a free dataset code |
-| 1 January dates always removed for EFFIS | A date-quality rule the user can switch on for any dataset |
-| Calendar year only | Fire year with a configurable start month (e.g. July to June) |
-| Metadata with SeverusPT contacts and Lisbon time | User-set project details and UTC time |
-| Fixed settings: 10 ha, 3-month windows, median | Same values as defaults, all adjustable |
-| `SPT` names in code and files | `sev_` functions; configurable project code, default `SEV` |
+| Part                                                        | State |
+|-------------------------------------------------------------|-------|
+| Settings, setup and login                                   | Done  |
+| Calculation, with one export for all indicators, in batches | Done  |
+| Job engine, with recovery and quota                         | Done  |
+| Burned areas from files, assets and public datasets         | Done  |
+| Following single fires, with metrics and an unburned area   | Done  |
+| App                                                         | Done  |
+| HLS and VIIRS, and indices of the user                      | Done  |
+| Guides, help and website                                    | Done  |
 
-## Decisions already made
+## Known limits
 
-SQLite job database with CSV import/export; DELTA, RDT and RBR computed
-in one GEE job; corrected methods as default with product version `v03`
-(also a setting); new repo in this folder with a clean start; monitoring
-is centred on rasters, with optional tables and unburned control; job
-engine before polygon import, monitoring and Shiny. Development budget:
-1,000 EECU-hours per month (GEE Contributor tier).
+- The Landsat 5 and 7 adjustment (`LTH`) uses one equation for each
+  band, made with images of the United States.
+- Composites are always medians.
+- Google Cloud Storage was tested only with stand-ins, never with a real
+  bucket.
+- Severity was compared between satellites, not with measurements in the
+  field.
+- The tests on GitHub do not connect to Google. `test-live.R` does, only
+  on request.
 
-## What I found in the current code
+## Possible next steps
 
-**Calculation errors to fix**
+Nothing here is decided. Each one needs the agreement of the author
+before work starts, and changes of the core calculation need a design
+note first.
 
-- **LTH treats missing images as 0**, so severity becomes the pre-fire
-  value. Confirmed in existing 2024 products.
-- **Sentinel-2 cloud band QA60 misses most clouds** from 2022-01-26 to
-  2024-02-27. Checked on cloudy images at four sites: in Portugal,
-  Australia and Zambia it marked 0 to 11% of the area as cloud where 47
-  to 80% was cloudy. Parts of California are filled.
-- **The Landsat 7 filter smooths the whole image**, not only the
-  scan-line gaps.
-- **LTH is now only Landsat 8**: Landsat 7 data end in January 2024 and
-  Landsat 9 is missing. LTH and L8 DELTA for 2025 are identical in every
-  pixel.
-- **Products can be computed before their time window has closed**, and
-  nothing marks them as incomplete.
-
-**Data sources**
-
-- Collection IDs, scale and offset values match the current GEE
-  catalogue for Sentinel-2, Landsat 5/7/8/9 (L2) and MODIS.
-- **Terra stopped collecting data on 1 December 2026.** Aqua is expected
-  to follow around September 2027; VIIRS is the successor.
-
-**Scale, cost and recovery**
-
-- **The per-fire calculation is right and stays.** Each fire has its own
-  start date, so images are searched and composites are made for each
-  polygon separately, and every fire gets the same post-fire period
-  counted from its own start date. This is a key design element of the
-  annual products.
-- What limits scale is only how the results are put together: all fires
-  of a year are added, one after another, into a single image that is
-  exported for the whole region at once. The size of that single job
-  grows with the number of fires. Batches (M2) split the fires by
-  location, never by date, so each fire keeps its own dates.
-- **How this was checked** (December 2026, GlobFire fires, Landsat 8 and
-  MODIS):
-  - Six fires in Australia with ignition dates from February to December
-    2019 gave **exactly the same values in one group and one by one**,
-    for the windows ending 3 and 12 months after fire. A separate
-    calculation, written only for this check, gave the same severity,
-    apart from differences of 1 in 10,000 in one case. One of the 12
-    cases had no clear images, in all three ways. So the loop does not
-    mix the dates of the fires.
-  - The number of fires in one calculation has a limit. In one area of
-    Zambia, 200 fires took 76 seconds, 400 did not finish in 100 seconds
-    and 800 failed with “Computation is too complex”.
-  - The same per-fire function run side by side (`map()`) instead of one
-    after another (`iterate()`) gave the same values, handled 800 fires
-    in 20 seconds and used half the quota at 200 fires (142 against 302
-    EECU-seconds).
-- **What was decided:** `iterate()` stays the default, in batches of up
-  to 50 fires, where both ways cost about the same.
-  `sev_config(fireLoop = "map")` is there for larger batches.
-- Median cost per product, from 84 past jobs over Portugal: Sentinel-2
-  27.6, LTH 14.2, L8 13.1, MODIS 0.3 EECU-hours. The three indicators
-  repeat the same work.
-- Jobs cannot resume: the GEE task exists only in the R session,
-  download failures are hidden, one error stops the loop, and cancelled
-  tasks count as finished.
-
-## Roadmap
-
-Each milestone ends with a pull request, passing checks and your review.
-
-### M0. New repository (done)
-
-- Start git here with a clean first commit, without outputs, live task
-  tables or personal details (emails, service accounts, buckets, project
-  IDs).
-- Save this roadmap as `ROADMAP.md` and rewrite `CLAUDE.md` for the
-  general package.
-- **Needs your OK:** creating the GitHub repo, and public or private.
-
-### M1. General package foundation (done)
-
-- **Settings:** [`sev_config()`](reference/sev_config.md) replaces
-  `globvars.r`. It holds the GEE project, storage, region, CRS,
-  fire-year start, naming, project details and quota, and can be saved
-  per project as a readable file. Paths are relative to a project folder
-  the user picks.
-- **Setup:** [`sev_setup()`](reference/sev_setup.md) checks Python, the
-  Earth Engine login and storage access, and explains what is missing.
-- **Structure:** correct `DESCRIPTION` and roxygen tags; no
-  [`setwd()`](https://rdrr.io/r/base/getwd.html),
-  [`library()`](https://rdrr.io/r/base/library.html) or `<<-` in package
-  code. Old scripts are not carried into the package.
-- **Names:** `spt_` becomes `sev_`, grouped by topic (`sev_calc_*`,
-  `sev_mask_*`, `sev_gee_*`, `sev_job_*`, `sev_fires_*`). I provide an
-  old-to-new table.
-- **Dependencies:** drop `tidyverse`, `raster`, `crayon`, `clisymbols`
-  and `rgee:::` internals. Shiny packages are optional.
-- **Tests and CI:** testthat, with GitHub Actions for checks on three
-  systems, coverage, website and releases.
-- **Done when:** `R CMD check --as-cran` has 0 errors and 0 warnings,
-  notes are explained, and no country, CRS or account is fixed in `R/`.
-
-### M2. Corrected and scalable calculation (done)
-
-Main files: `R/gee_calc.R`, `gee_data.R`, `gee_prepare.R`,
-`post_proc.R`.
-
-- **General input:** the calculation accepts any fire collection with
-  the standard fields, instead of branching on `ICNF` or `EFFIS`.
-- **Batches:** fires are grouped by location into batches with their own
-  export area, then merged locally. The per-fire calculation, with the
-  start date of each fire, stays as it is. Batch size is set from
-  measurements. Tests must show that a fire gives the same values alone
-  or in a batch with fires of other dates.
-- **Combined indicators:** one multi-band export, split locally into the
-  usual single-indicator files.
-- **Missing data:** no-data if either side is empty, for all sensors,
-  with a real no-data value. An optional layer gives the number of clear
-  observations per pixel.
-- **Masks:** Cloud Score+ for Sentinel-2 (adjustable threshold, default
-  0.60, available from 2015); dilated clouds for Landsat; optional snow
-  mask.
-- **Landsat:** fill only the gaps in Landsat 7; enable Landsat 9 and add
-  it to LTH.
-- **Checks before submitting:** sensor data exist for both windows, the
-  index suits the sensor, and the window has closed. Otherwise the job
-  waits or is marked provisional.
-- **CRS:** [`sev_project()`](reference/sev_project.md) replaces
-  `spt_project_to_pttm06()`, for any CRS. To confirm: GEE accepts custom
-  equal-area projections.
-- **Needs your OK:** before/after comparisons, and the rule for
-  overlapping fires (now summed; I propose the most recent).
-
-### M3. Job engine and EECU tracking (done)
-
-The design and its reasons are in `dev/job-engine.md`. Two names
-changed: running again always continues, so there is no
-`sev_job_resume()`, and the CSV functions are
-[`sev_job_export()`](reference/sev_job_export.md) and
-[`sev_job_import()`](reference/sev_job_export.md).
-
-- **Co-design first:** a short design note on tables, states and
-  functions, agreed with you before coding.
-- **Stages:** submit, GEE export, download, post-process, merge batches,
-  metadata. Each stores status, attempts, times and last error; the GEE
-  operation ID is saved, so any later session can continue.
-
-| Task | Proposed functions |
-|----|----|
-| Plan | [`sev_job_plan()`](reference/sev_job_plan.md) (preview with cost), [`sev_job_add()`](reference/sev_job_add.md), [`sev_job_edit()`](reference/sev_job_edit.md), [`sev_job_remove()`](reference/sev_job_edit.md) |
-| Run | [`sev_job_run()`](reference/sev_job_run.md), [`sev_job_sync()`](reference/sev_job_run.md) |
-| Recover | `sev_job_resume()`, `sev_job_retry(from = "download")`, [`sev_job_cancel()`](reference/sev_job_cancel.md) |
-| Inspect | [`sev_job_list()`](reference/sev_job_list.md), [`sev_job_log()`](reference/sev_job_list.md), `sev_job_export_csv()`, `sev_job_import_csv()` |
-
-- **Running:** several jobs run at once and are checked together. A
-  failed batch is retried alone, without repeating the others. After a
-  crash, submissions are matched to GEE by name, so nothing is paid for
-  twice.
-- **Storage:** Google Drive or Google Cloud Storage. Large exports that
-  GEE splits into several files are handled.
-- **EECU:** [`sev_eecu_usage()`](reference/sev_eecu_usage.md) reuses
-  `scripts/gee_eecu_monthly.R`;
-  [`sev_eecu_estimate()`](reference/sev_eecu_estimate.md) predicts cost
-  from sensor, number of fires, burned area and past jobs. Warnings at
-  50, 80 and 100% of whatever quota the user sets.
-- **Release 0.1.0**: catalogues for any region. Released together with
-  M5 and M6 as 0.3.0.
-
-**Large test (23 December 2026).** GlobFire 2020 in western Iberia: 135
-fires, 85,500 ha, three indicators, post-fire months 1 to 3, in 8
-batches per satellite. Both jobs took 28 minutes together.
-
-|                                                    | Landsat 8  | Sentinel-2 |
-|----------------------------------------------------|------------|------------|
-| Cost of the three indicators together (EECU-hours) | 0.74       | 1.62       |
-| Fires with data                                    | 135 of 135 | 135 of 135 |
-
-- Past SeverusPT products cost a median of 13.1 (Landsat 8) and 27.6
-  (Sentinel-2) for **one** indicator, but with other fires, so this is
-  not a strict comparison.
-- Five fires were calculated again alone. All pixels with their date
-  were the same, except on the line between two fires that touch each
-  other, where values and dates of both were mixed. This was an error of
-  the new joining step, not of the original code. It is corrected and
-  has its own test.
-
-### M4. Burned area data (done)
-
-Files are used directly in jobs: the fires of each batch travel with the
-request, simplified by less than half a pixel if they are too large.
-This works for almost any catalogue, so an asset is optional and Cloud
-Storage is not needed.
-
-- [`sev_fires_read()`](reference/sev_fires_read.md) accepts files, `sf`
-  objects or GEE assets, with field mapping for any column names and
-  date formats.
-- [`sev_fires_check()`](reference/sev_fires_check.md) requires an
-  ignition date and reports missing, future or suspicious dates, invalid
-  shapes, duplicates, overlaps and shapes crossing the 180° meridian.
-  Approximate dates are allowed but flagged.
-- Standard fields: `fire_id`, `fire_date`, `fire_year`, `area_ha`,
-  `date_quality`. Area is calculated on the ellipsoid, so it is valid
-  anywhere.
-- **Transfer chosen by size:** with the request, as an asset without a
-  bucket, or through Cloud Storage.
-- [`sev_asset_upload()`](reference/sev_asset_upload.md) previews,
-  validates, shows progress and verifies. It never overwrites or shares
-  unless asked. It reuses the checks in
-  `tasks/update_effis_asset_corrigido.R`.
-- **Optional source helpers**, all giving the same standard fields:
-  EFFIS (any covered country), MTBS (USA, in GEE to 2024) and GlobFire
-  (global, in GEE only to the start of 2021). Others can be added
-  without touching the core.
-
-### M5. Single-fire monitoring (done)
-
-Images are downloaded directly for fires of any size, in tiles when they
-are large, so the job engine is not needed here. The default ring starts
-at 100 m and is 500 m wide.
-
-**Core output: rasters.**
-[`sev_monitor_fire()`](reference/sev_monitor_fire.md) takes dated
-polygons, sensor, index, indicators, time step and end date, and returns
-one severity raster per period.
-
-- It uses the M2 calculation in the fire’s own area and projection. The
-  baseline stays the last pre-fire year.
-- Small fires download directly; large ones use the job engine.
-  Rerunning adds only new periods.
-
-**Optional extras, all off by default.** They never change the main
-rasters.
-
-| Extra | How to ask for it | What it gives |
+| Idea | Why | Uses quota? |
 |----|----|----|
-| Metrics table | `stats = TRUE` | One row per fire, period and indicator: mean, median, spread, percentiles, valid area (%) and, if the user sets class breaks, area per severity class. Also pre- and post-fire index values |
-| Unburned control | `control = sev_control_ring(gap, width)` | The same rasters and metrics for a ring outside the perimeter |
-| Control-adjusted severity | `adjust = TRUE` (needs a control) | Severity minus the median change in the control, as extra columns and separate, clearly named rasters |
-| Plots | [`sev_plot_monitor()`](reference/sev_plot_monitor.md) | Burned area and control over time |
-
-How the control works:
-
-- **Ring:** starts after a `gap`, which avoids mixed edge pixels and
-  mapping errors, and extends outward by `width`. Distances are in
-  metres, measured in a local projection.
-- **Same method:** the ring is processed as another polygon with the
-  same fire date, so the core calculation does not change.
-- **Exclusions:** other known fires are removed when a fire catalogue is
-  supplied; water and a user-supplied mask are optional.
-- **Own control:** the user can supply a control polygon instead of a
-  ring.
-- **Warnings:** the result reports control size and valid pixels, and
-  warns if the control is too small. A ring may differ from the fire in
-  vegetation or terrain, so the guide explains when to trust it.
-
-Metrics are calculated locally from the downloaded rasters, so they add
-no GEE cost. A control does add cost, because it covers more area; the
-estimate shows it before running.
-
-- **Needs your OK:** default gap and width, and the list of metrics.
-- **Release 0.2.0.** Released together with M6 as 0.3.0.
-
-### M6. Shiny app (done)
-
-[`sev_app()`](reference/sev_app.md), a thin layer over the same
-functions: **Setup**, **Fires** (upload, world map, validation),
-**Plan** (options, monitoring extras and estimated cost), **Jobs**
-(status, errors, retry, resume, cancel), **Usage** (EECU spent,
-remaining, warnings) and **Products** (map, files, metadata). Jobs run
-in the background, so closing the browser does not stop them. **Release
-0.3.0.**
-
-**Test with only the app (23 December 2026).** A file with three fires
-in Australia was uploaded, planned and run. A project that does not
-exist was used to force a failure: the reason was shown and nothing was
-lost. After correcting it, the same job finished and its raster was on
-the map. One fire was also followed for 9 months with metrics and
-control.
-
-### M7. More satellites and indices
-
-- One table describes each sensor (collection, bands, scale, mask,
-  resolution, dates), so adding one no longer means editing five files.
-  Users can register their own index.
-- **HLS** first, then **VIIRS** as the MODIS successor. The catalogue
-  lists no scale factors for either, so real pixel values are checked
-  first.
-
-### M8. Documentation and 1.0.0
-
-Complete help pages, guides with examples from different continents,
-README, website and a final CRAN-style check. Help pages are kept
-correct along the way; this is the full pass.
-
-## Testing
-
-| Level | What | When | Cost |
-|----|----|----|----|
-| Offline | Settings, names, windows, CRS choice, fire years, 180° meridian, database, recovery, small rasters; GEE and storage replaced by stand-ins that can fail on purpose | Every push | 0 |
-| Live, small | One small fire at a time from a fixed set: Mediterranean, southern hemisphere, tropical, boreal | On request | Target under 1 EECU-hour per run |
-| Live, large | One large catalogue to test batches and cost | M2 and before releases, with your OK | About 15 to 40 EECU-hours |
-
-I propose a cap of **150 EECU-hours per month** for development. CI does
-not use GEE by default.
-
-## Risks
-
-- **Very large catalogues:** batches should handle them without
-  redesigning your core. If tests show the per-fire loop is still the
-  limit, I bring you a separate proposal.
-- **Method validity elsewhere:** default thresholds and the Landsat
-  sensor adjustment were not validated for every region. They stay
-  adjustable, are documented, and appear in the metadata.
-- **rgee and Python versions:** GEE calls go through a few functions, so
-  rgee could be replaced.
-- **Changes in Google quotas and services:** limits are settings, not
-  fixed values.
-
-## Verification
-
-- **M1:** installs from GitHub on a clean library; tests and checks pass
-  on Windows, macOS and Linux; a search of `R/` finds no fixed region,
-  CRS or account.
-- **M2:** each fire uses its own start date, whatever else is in its
-  batch; the four regional test fires give sensible results in their own
-  CRS; batched and unbatched results match; combined and separate
-  exports match; an empty window gives no-data.
-- **M3:** R is stopped at each stage and the job resumes without a
-  second export; two sessions never take the same job.
-- **M4:** three datasets with different column names and date formats
-  load without code changes; bad files give clear messages.
-- **M5:** one fire followed for 24 months or more; its first 12 months
-  match the catalogue product. The main rasters are identical with and
-  without the extras, and table values match statistics calculated
-  separately from the rasters.
-- **M6:** a job goes from upload to raster using only the app, including
-  one forced failure and retry.
+| Compare with field data, such as CBI plots, in several regions | Shows how well the values say what happened on the ground | Yes |
+| Test Google Cloud Storage with a real bucket | The only route without a live test | Yes, a little, and storage costs |
+| Test the Landsat adjustment in more regions, or let users give their own | Long series join sensors | Yes |
+| Tables of severity for all fires of a catalogue | They exist now only for followed fires | No |
+| Other composites, such as the mean or the clearest image | Some regions have few images. Changes the core | Yes |
+| Send the package to CRAN | Easier to install | No |
+| Use the Earth Engine library of Python directly | Less dependence on `rgee` | A little |

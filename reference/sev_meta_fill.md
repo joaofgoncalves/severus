@@ -45,29 +45,34 @@ sev_meta_fill(sev_meta_template(), list(ReferenceYear = 2025))
 #> 15        ProcessingUsed                   
 #> 16      BurntAreaDataset                   
 #> 17   BurntAreaDatasetURL                   
-#> 18         ReferenceYear               2025
-#> 19         NumberOfFires                   
-#> 20         FirstFireDate                   
-#> 21          LastFireDate                   
-#> 22           MinFireSize                   
-#> 23     SatCollectionData                   
-#> 24          SatProcLevel                   
-#> 25         SatColVersion                   
-#> 26         CloudMaskUsed                   
-#> 27       CloudMaskMethod                   
-#> 28      OtherCorrections                   
-#> 29             BaseIndex                   
-#> 30      BaseIndexFormula                   
-#> 31     SeverityIndicator                   
-#> 32 SeverityIndicatorForm                   
-#> 33        CompAggMeasure                   
-#> 34           PreFireType                   
-#> 35      PreFireRefPeriod                   
-#> 36          PostFireType                   
-#> 37     PostFireRefPeriod                   
-#> 38           ScaleFactor Multiply by 0.0001
-#> 39           NoDataValue                   
-#> 40     WindowsCompleteOn                   
-#> 41         VersionNumber                   
-#> 42     VersionFullNumber                   
+#> 18         IgnitionDates                   
+#> 19                Region                   
+#> 20              FireYear                   
+#> 21         ReferenceYear               2025
+#> 22         NumberOfFires                   
+#> 23         FirstFireDate                   
+#> 24          LastFireDate                   
+#> 25           MinFireSize                   
+#> 26      OverlappingFires                   
+#> 27     SatCollectionData                   
+#> 28          SatProcLevel                   
+#> 29         SatColVersion                   
+#> 30         CloudMaskUsed                   
+#> 31       CloudMaskMethod                   
+#> 32      OtherCorrections                   
+#> 33             BaseIndex                   
+#> 34      BaseIndexFormula                   
+#> 35     SeverityIndicator                   
+#> 36 SeverityIndicatorForm                   
+#> 37        CompAggMeasure                   
+#> 38           PreFireType                   
+#> 39      PreFireRefPeriod                   
+#> 40          PostFireType                   
+#> 41     PostFireRefPeriod                   
+#> 42           ControlArea                   
+#> 43           ScaleFactor Multiply by 0.0001
+#> 44           NoDataValue                   
+#> 45     WindowsCompleteOn                   
+#> 46         VersionNumber                   
+#> 47     VersionFullNumber                   
 ```

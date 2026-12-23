@@ -17,7 +17,8 @@ sev_fires_filter(
   dateFormat = NULL,
   excludeDates = NULL,
   fireYearStart = 1,
-  region = NULL
+  region = NULL,
+  dateQuality = NULL
 )
 ```
 
@@ -61,7 +62,8 @@ sev_fires_filter(
 
 - excludeDates:
 
-  Dates that mean "unknown" in the dataset, as they are written there.
+  Dates that mean "unknown" in the dataset: see
+  [`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md).
   `{year}` is replaced by the year, for example `"{year}-01-01"`.
 
 - fireYearStart:
@@ -73,7 +75,25 @@ sev_fires_filter(
   Keep only fires that touch this area: `c(xmin, ymin, xmax, ymax)` in
   degrees. If `NULL`, all fires are used.
 
+- dateQuality:
+
+  Field with the quality of the dates, or one value for all fires. If
+  `NULL`, it is not in the result.
+
 ## Value
 
 An `ee.FeatureCollection` with the fields `fire_id`, `fire_date`
-(year-month-day, as text) and `area_ha`.
+(year-month-day, as text) and `area_ha`, and `date_quality` when
+`dateQuality` is given.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Needs a connection: sev_connect()
+fires <- sev_fires_filter("projects/my-project/assets/fires", referenceYear = 2023,
+                          minFireSizeHa = 10, dateField = "ignition",
+                          dateFormat = "dd/MM/yyyy", excludeDates = "{year}-01-01")
+fires$size()$getInfo()
+} # }
+```

@@ -16,7 +16,8 @@ sev_eecu_estimate(satCode, nFires, areaHa, config = sev_config_get())
 
 - satCode:
 
-  Satellite code. See [`sev_sensors()`](sev_sensors.md).
+  Satellite code. See
+  [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md).
 
 - nFires:
 
@@ -28,7 +29,8 @@ sev_eecu_estimate(satCode, nFires, areaHa, config = sev_config_get())
 
 - config:
 
-  Settings created with [`sev_config()`](sev_config.md).
+  Settings created with
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
 
 ## Value
 
@@ -41,7 +43,7 @@ A list with `eecu` (EECU-hours) and `basis`: the number of past jobs, or
 sev_eecu_estimate("S2MSI", nFires = 40, areaHa = 5000,
                   config = sev_config(projectDir = tempdir()))
 #> $eecu
-#> [1] 0.825
+#> [1] 0.495
 #> 
 #> $basis
 #> [1] "general value"

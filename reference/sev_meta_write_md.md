@@ -18,6 +18,10 @@ sev_meta_write_md(df, filename)
 
   A character string representing the name of the Markdown file.
 
+## Value
+
+Nothing. The file is saved.
+
 ## Examples
 
 ``` r

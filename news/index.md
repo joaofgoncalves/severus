@@ -1,35 +1,251 @@
 # Changelog
 
+## severus 1.0.0
+
+First stable version. It also includes what `NEWS.md` lists under 0.5.0
+and 0.4.0, which were not released: harmonized Landsat and Sentinel-2
+images (HLS), VIIRS, your own spectral indices, and the corrections of a
+review of the calculation and of the jobs.
+
+Guides and help:
+
+- Seven guides: set up Earth Engine, `rgee` and Google Drive, get
+  started, how severity is calculated, choose the satellite and the
+  index, large catalogues and the quota, follow a fire over time, and
+  work on servers and in scripts.
+- Examples in the help pages of the main functions. Those of jobs run
+  without a Google account.
+- All formats of ignition dates are listed in
+  [`vignette("severus")`](https://joaofgoncalves.github.io/severus/articles/severus.md)
+  and
+  [`?sev_dataset`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md).
+
+Login:
+
+- The login of
+  [`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
+  no longer expires after 7 days, and there is no code to copy. On
+  servers, where that login cannot work, it still uses the one with a
+  code. `auth_mode` chooses another one.
+- An expired login is replaced by
+  [`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md).
+  Scripts, jobs in the background and the app stop and say so. The app
+  could freeze, waiting for a code in the console.
+- `sev_connect(credentials = )` works for service accounts without the
+  login of a person, and Google Drive is only asked for when it is used.
+- [`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
+  has its own message. The one of `rgee` showed an asset as if it were
+  the account.
+- [`sev_setup()`](https://joaofgoncalves.github.io/severus/reference/sev_setup.md)
+  finds the Python installed by
+  [`rgee::ee_install()`](https://r-spatial.github.io/rgee/reference/ee_install.html).
+  It said that it was missing.
+
+Products and jobs:
+
+- The version of the products follows the rules of SeverusPT.
+  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md)
+  now only accepts `v01` to `v99` in `productVersion`, and
+  major.minor.patch in `productVersionFull`, with the same first number.
+  [`sev_version_check()`](https://joaofgoncalves.github.io/severus/reference/sev_version_check.md)
+  compares it with the products that the project has.
+- [`sev_meta_update()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_update.md)
+  writes the project and contact details of the settings in the metadata
+  of products that exist.
+- The metadata has more of what was used: the collections of images, the
+  region, the months of the fire year, how ignition dates were read, the
+  rule for fires that overlap, whether snow was removed, and the
+  unburned area of a followed fire. The files with dates and numbers of
+  images also have it.
+- `excludeDates` works with any date format, written as
+  `"{year}-01-01"`. In files with other formats, and in assets with
+  Earth Engine times, nothing was left out.
+- [`sev_fires_check()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_check.md)
+  reports shapes that were repaired and shapes that cross the 180 degree
+  meridian. The quality of the dates is also read from Earth Engine
+  assets.
+- [`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md)
+  shows the periods and the expected cost of following a fire. A small
+  unburned area is now reported also without `stats = TRUE`.
+- [`sev_project()`](https://joaofgoncalves.github.io/severus/reference/sev_project.md)
+  accepts coordinate systems without an EPSG code, and
+  [`sev_gee_process_task()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_process_task.md)
+  shows the warnings of
+  [`sev_task_check()`](https://joaofgoncalves.github.io/severus/reference/sev_task_check.md).
+- [`sev_setup()`](https://joaofgoncalves.github.io/severus/reference/sev_setup.md)
+  checks the bucket and not Google Drive when `storage = "gcs"`.
+- The number of batches can be chosen with `sev_config(batches = )`:
+  automatic, one, or any number. The products are the same. In a test,
+  one batch used 3 to 14 times as much quota as several, and was not
+  clearly faster or slower: see
+  [`vignette("catalogues")`](https://joaofgoncalves.github.io/severus/articles/catalogues.md).
+- `sev_job_plan(count = TRUE)` gives no number of fires and no cost to
+  jobs that cannot be calculated. They had the values of the first job,
+  and the total cost was too high.
+- [`sev_fires_get()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_get.md),
+  the map and the count of fires leave out broken polygons that cover
+  the whole world, as jobs already did. Three in GlobFire 2020 hid the
+  map and gave an infinite area.
+
+App,
+[`sev_app()`](https://joaofgoncalves.github.io/severus/reference/sev_app.md):
+
+- A line at the top says what the next step is, and all fields have
+  help.
+- **Setup:** a window chooses the project folder. `sev_app("my-folder")`
+  opens a project, to see its jobs again after closing the app. The
+  region can be drawn on a map, and the page says which coordinate
+  system it gets. The Google logins saved on this computer are in a
+  list. The version of the products, and the project and contact details
+  for the metadata, can be written here.
+- **Fires:** the burned areas come from a file, a list of your Earth
+  Engine assets or a public dataset. The fields with the date, the name
+  and the area of each fire are found, and the page shows how the dates
+  are read. Files without dates can be used, with a calendar to choose
+  the day of each fire. KML files, and shapefiles without a zip, can be
+  used. **Plan these fires** takes the dataset, the year and the
+  smallest size to the plan.
+- The app warns when many fires are on 1 January, which can mean that
+  the day is not known, and can leave them out. If a dataset has the
+  start and the end of each fire, it suggests the start.
+- **Plan:** only years with fires are listed, with the number of fires.
+  The plan is updated while you choose. Time windows go up to 10 years
+  after the fire, with their real dates, and the plan says how many jobs
+  must wait for their windows to end.
+- **Jobs:** a window says that the work started, a bar on every page
+  shows the step and how much is ready, and a window says when it ended
+  and what can be closed. The table has pages, a search, and buttons to
+  select all jobs or none. **Remove all finished** takes the jobs that
+  are done out of the list, after a question.
+- **Follow a fire** shows the expected cost, and can leave other fires
+  and water out of the unburned ring.
+- **Products:** the file metadata is below the map, in groups. Products
+  of jobs that were removed from the list stay here. A click on a fire
+  in the map is enough to follow it.
+- Saving never replaces the settings of another project, and there is a
+  warning about changes that are not saved.
+- Corrected: dates such as `2024/08/31`, and dates with a time in other
+  formats, were shown as correct but failed in Earth Engine assets.
+- Corrected: the raster disappeared when the background of the map
+  changed to **Images**.
+
+João Gonçalves is the only author of the package, and also wrote all the
+code of SeverusPT, the earlier version.
+
+## severus 0.5.0
+
+Corrections from an independent review of the calculation and of the job
+engine. The review also confirmed that each fire is calculated from its
+own ignition date, whatever other fires are in the same batch, year or
+job.
+
+Results:
+
+- The post-fire window cannot start before the fire: `postFireRef`
+  smaller than `preFireRef` is refused.
+- MODIS and VIIRS composites join 8 or 16 days. Those of the pre-fire
+  window now end before the ignition date: when needed, the window moves
+  back by up to 15 days and keeps its length. This affects windows that
+  end 12 or 24 months after the fire, and `preFireType = "fixed"`.
+- `region` follows the parallels for fires of a file, as it already did
+  for assets. Fires near the north and south limits of a wide region
+  could be lost.
+- Files with longitudes from 0 to 360 are read correctly.
+- Dates with time in files keep the day that is written, in any time
+  zone. East of UTC, the day before could be used.
+- `modisProduct` is ignored for other satellites, which could get
+  repeated tasks.
+- `excludeDates = "{year}-01-01"` works for fire years that start in
+  another month.
+- `maskSnow` also works with `s2CloudMask = "qa60"`.
+- Very large values, possible with BAI, no longer become no-data.
+- [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  does not reuse files of another MODIS product or processing level.
+
+Jobs:
+
+- A job that starts again from the list of fires never uses its older
+  exports.
+- Jobs whose products would have the same file name keep separate files,
+  also after one of them is removed.
+- Products stay provisional if they were calculated before the time
+  windows ended.
+- An export that ended just before it was cancelled is kept, one that
+  could not be cancelled is used, and one with no answer from Google is
+  not sent as a new one, so nothing is paid twice.
+- The end of the time windows is decided in UTC, like the dates of the
+  images.
+- Exports of jobs that were not selected in
+  [`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md)
+  no longer block the others.
+- An export with missing files is not accepted.
+- [`sev_job_fires()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  has the identifier of each fire in the dataset (`fireID`).
+
+## severus 0.4.0
+
+- Harmonized Landsat Sentinel-2 can be used: `HLS`, or its parts
+  `HLSL30` and `HLSS30`. It joins Landsat 8 and 9 and Sentinel-2, with
+  an image every few days at 30 m.
+- VIIRS can be used: `VIIRS`, or its satellites `VNP13A1` (S-NPP) and
+  `VJ213A1` (NOAA-21). It continues the MODIS series at 500 m, because
+  Terra stopped in December 2026.
+- [`sev_index()`](https://joaofgoncalves.github.io/severus/reference/sev_index.md)
+  adds your own spectral index, as a formula.
+- [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md)
+  lists the bands of each satellite, and
+  [`sev_task_check()`](https://joaofgoncalves.github.io/severus/reference/sev_task_check.md)
+  uses them to say which bands an index lacks.
+- Dates of an Earth Engine asset that are not written as `YYYY-MM-DD`,
+  and have no `dateFormat`, now stop with a message before anything is
+  sent.
+- Tasselled cap in merged Landsat (`LTH`) uses the coefficients of OLI
+  for all images, because TM and ETM+ reflectance is adjusted to OLI
+  before.
+- Index formulas in the metadata are now the same as the calculated
+  ones. The minus sign of NBRSWIR, MIRBI and NBRP was not written.
+- Jobs and
+  [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  warn when fires are at more than 45 degrees of latitude and snow is
+  not masked. In a fire in Canada, snow lowered the RBR of months 10 to
+  12 from 0.35 to 0.01.
+- [`sev_plot_monitor()`](https://joaofgoncalves.github.io/severus/reference/sev_plot_monitor.md)
+  uses colours that people with colour blindness can tell apart.
+
 ## severus 0.3.0
 
 First release. It includes everything listed under 0.2.0 and 0.1.0,
 which were not released.
 
-- [`sev_app()`](../reference/sev_app.md) opens an app in the browser to
-  choose the settings, read and check fires, plan and run jobs, follow
-  fires, see the quota used, and see the products on a map.
-- [`sev_job_run_background()`](../reference/sev_job_run_background.md)
+- [`sev_app()`](https://joaofgoncalves.github.io/severus/reference/sev_app.md)
+  opens an app in the browser to choose the settings, read and check
+  fires, plan and run jobs, follow fires, see the quota used, and see
+  the products on a map.
+- [`sev_job_run_background()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
   runs the jobs in another R process, which goes on after the session is
-  closed. [`sev_job_running()`](../reference/sev_job_run_background.md)
-  and [`sev_job_stop()`](../reference/sev_job_run_background.md) control
-  it.
-- [`sev_fires_read()`](../reference/sev_fires_read.md) stops when no
-  date can be read, and suggests a `dateFormat` when only one is
-  possible. Dates need years with four digits, so they are never
+  closed.
+  [`sev_job_running()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
+  and
+  [`sev_job_stop()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
+  control it.
+- [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md)
+  stops when no date can be read, and suggests a `dateFormat` when only
+  one is possible. Dates need years with four digits, so they are never
   guessed.
-- [`sev_connect()`](../reference/sev_connect.md) says why Google refused
-  the connection.
+- [`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
+  says why Google refused the connection.
 
 ## severus 0.2.0
 
-- [`sev_monitor_fire()`](../reference/sev_monitor_fire.md) follows fires
-  over time, with a severity raster for each period after the ignition
-  date. Images come directly, without exports.
+- [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  follows fires over time, with a severity raster for each period after
+  the ignition date. Images come directly, without exports.
 - Optional extras, which do not change these rasters: a table of
   metrics, an unburned control
-  ([`sev_control_ring()`](../reference/sev_control_ring.md) or your own
-  polygon), rasters with the change of the control subtracted, and a
-  plot ([`sev_plot_monitor()`](../reference/sev_plot_monitor.md)).
+  ([`sev_control_ring()`](https://joaofgoncalves.github.io/severus/reference/sev_control_ring.md)
+  or your own polygon), rasters with the change of the control
+  subtracted, and a plot
+  ([`sev_plot_monitor()`](https://joaofgoncalves.github.io/severus/reference/sev_plot_monitor.md)).
 - `sev_gee_severity(extra = c("PRE", "POST"))` also gives the index
   before and after the fire.
 
@@ -39,31 +255,35 @@ First version as an R package, from the SeverusPT code.
 
 - All functions now start with `sev_`. The old names are listed in
   `dev/function-names.md`.
-- [`sev_config()`](../reference/sev_config.md) and
-  [`sev_dataset()`](../reference/sev_dataset.md) replace the global
-  variables. Region, coordinate system, datasets, account, naming and
-  project details are settings of the user.
-- [`sev_setup()`](../reference/sev_setup.md) checks Python, the Earth
-  Engine login and the settings.
+- [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md)
+  and
+  [`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md)
+  replace the global variables. Region, coordinate system, datasets,
+  account, naming and project details are settings of the user.
+- [`sev_setup()`](https://joaofgoncalves.github.io/severus/reference/sev_setup.md)
+  checks Python, the Earth Engine login and the settings.
 - Any burned area dataset can be used, with any field names.
 - Products have one coordinate system, set by the user or chosen from
-  the region with [`sev_crs_choose()`](../reference/sev_crs_choose.md).
-  [`sev_project()`](../reference/sev_project.md) projects to any other.
-- [`sev_fire_year()`](../reference/sev_fire_year.md) groups fires in
-  years that start in any month.
-- [`sev_meta_build()`](../reference/sev_meta_build.md) and
-  [`sev_meta_write()`](../reference/sev_meta_write.md) create the
-  product metadata, with times in UTC.
-- [`sev_task_generate()`](../reference/sev_task_generate.md) accepts
-  values held in variables.
-- [`sev_task_get()`](../reference/sev_task_get.md) finds tasks by any
-  identifier, and stops if there is not exactly one.
+  the region with
+  [`sev_crs_choose()`](https://joaofgoncalves.github.io/severus/reference/sev_crs_choose.md).
+  [`sev_project()`](https://joaofgoncalves.github.io/severus/reference/sev_project.md)
+  projects to any other.
+- [`sev_fire_year()`](https://joaofgoncalves.github.io/severus/reference/sev_fire_year.md)
+  groups fires in years that start in any month.
+- [`sev_meta_build()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_build.md)
+  and
+  [`sev_meta_write()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_write.md)
+  create the product metadata, with times in UTC.
+- [`sev_task_generate()`](https://joaofgoncalves.github.io/severus/reference/sev_task_generate.md)
+  accepts values held in variables.
+- [`sev_task_get()`](https://joaofgoncalves.github.io/severus/reference/sev_task_get.md)
+  finds tasks by any identifier, and stops if there is not exactly one.
 
 ### Calculation (product version v03)
 
-- [`sev_gee_severity()`](../reference/sev_gee_severity.md) describes the
-  calculation. As before, each fire uses its own ignition date, so all
-  fires have the same post-fire period.
+- [`sev_gee_severity()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_severity.md)
+  describes the calculation. As before, each fire uses its own ignition
+  date, so all fires have the same post-fire period.
 - Several indicators are calculated in one export, with the ignition
   date and the number of clear observations before and after the fire.
 - Pixels without clear images before or after the fire have no data. In
@@ -80,44 +300,53 @@ First version as an R package, from the SeverusPT code.
 - Where fires overlap, the most recent one is kept. They were added.
   This includes the pixels on the line between two fires that touch each
   other.
-- [`sev_task_check()`](../reference/sev_task_check.md) finds tasks
-  without images or bands and time windows that are still open.
+- [`sev_task_check()`](https://joaofgoncalves.github.io/severus/reference/sev_task_check.md)
+  finds tasks without images or bands and time windows that are still
+  open.
 - Fires can be split into batches by location with
-  [`sev_fires_batch()`](../reference/sev_fires_batch.md) and joined with
-  [`sev_merge_batches()`](../reference/sev_merge_batches.md).
+  [`sev_fires_batch()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_batch.md)
+  and joined with
+  [`sev_merge_batches()`](https://joaofgoncalves.github.io/severus/reference/sev_merge_batches.md).
 - Equal-area projections can be exported.
 - Dates can be text in any format or Earth Engine times. Year and area
   fields are optional.
 
 ### Jobs
 
-- [`sev_job_add()`](../reference/sev_job_add.md) and
-  [`sev_job_run()`](../reference/sev_job_run.md) make whole catalogues:
-  they list the fires, export them in batches, download and join the
-  files, and write the metadata.
+- [`sev_job_add()`](https://joaofgoncalves.github.io/severus/reference/sev_job_add.md)
+  and
+  [`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md)
+  make whole catalogues: they list the fires, export them in batches,
+  download and join the files, and write the metadata.
 - A run can be stopped at any time, also by a crash. The next run
   continues, and exports that were already sent are found and not
   repeated.
-- [`sev_job_plan()`](../reference/sev_job_plan.md) shows the number of
-  fires and the expected cost before running.
-- [`sev_job_list()`](../reference/sev_job_list.md),
-  [`sev_job_batches()`](../reference/sev_job_list.md),
-  [`sev_job_fires()`](../reference/sev_job_list.md),
-  [`sev_job_products()`](../reference/sev_job_list.md) and
-  [`sev_job_log()`](../reference/sev_job_list.md) show the state.
-  [`sev_job_edit()`](../reference/sev_job_edit.md),
-  [`sev_job_retry()`](../reference/sev_job_retry.md),
-  [`sev_job_cancel()`](../reference/sev_job_cancel.md) and
-  [`sev_job_remove()`](../reference/sev_job_edit.md) change it.
-  [`sev_job_export()`](../reference/sev_job_export.md) and
-  [`sev_job_import()`](../reference/sev_job_export.md) use CSV files.
+- [`sev_job_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_job_plan.md)
+  shows the number of fires and the expected cost before running.
+- [`sev_job_list()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md),
+  [`sev_job_batches()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md),
+  [`sev_job_fires()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md),
+  [`sev_job_products()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  and
+  [`sev_job_log()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+  show the state.
+  [`sev_job_edit()`](https://joaofgoncalves.github.io/severus/reference/sev_job_edit.md),
+  [`sev_job_retry()`](https://joaofgoncalves.github.io/severus/reference/sev_job_retry.md),
+  [`sev_job_cancel()`](https://joaofgoncalves.github.io/severus/reference/sev_job_cancel.md)
+  and
+  [`sev_job_remove()`](https://joaofgoncalves.github.io/severus/reference/sev_job_edit.md)
+  change it.
+  [`sev_job_export()`](https://joaofgoncalves.github.io/severus/reference/sev_job_export.md)
+  and
+  [`sev_job_import()`](https://joaofgoncalves.github.io/severus/reference/sev_job_export.md)
+  use CSV files.
 - Jobs wait until the time windows of all fires have ended. Provisional
   products are possible and are marked in the metadata.
-- [`sev_eecu_usage()`](../reference/sev_eecu_usage.md) gets the
-  processing quota used this month and
-  [`sev_eecu_estimate()`](../reference/sev_eecu_estimate.md) the
-  expected cost. Runs warn at 50, 80 and 100% of the quota and stop at
-  the limit you set.
+- [`sev_eecu_usage()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_usage.md)
+  gets the processing quota used this month and
+  [`sev_eecu_estimate()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_estimate.md)
+  the expected cost. Runs warn at 50, 80 and 100% of the quota and stop
+  at the limit you set.
 - Files can go through Google Drive or Google Cloud Storage. Large
   exports that Earth Engine splits are joined.
 - Broken polygons are skipped and reported.
@@ -128,15 +357,15 @@ First version as an R package, from the SeverusPT code.
 
 - A dataset can be a file: `sev_dataset(file = "fires.gpkg")`. Fires are
   sent with each request, so no asset or bucket is needed.
-- [`sev_fires_read()`](../reference/sev_fires_read.md) reads any vector
-  file or `sf` object, with any field names and date format, repairs the
-  shapes and calculates the area.
-- [`sev_fires_check()`](../reference/sev_fires_check.md) reports
-  missing, future and suspicious dates, repeated fires and overlaps,
-  before any quota is used.
-- [`sev_fires_get()`](../reference/sev_fires_get.md) brings the fires of
-  a year from an asset or a file.
-- [`sev_dataset_public()`](../reference/sev_dataset_public.md) describes
-  GlobFire, MTBS and EFFIS.
-- [`sev_asset_upload()`](../reference/sev_asset_upload.md) saves fires
-  as an Earth Engine asset, without a bucket.
+- [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md)
+  reads any vector file or `sf` object, with any field names and date
+  format, repairs the shapes and calculates the area.
+- [`sev_fires_check()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_check.md)
+  reports missing, future and suspicious dates, repeated fires and
+  overlaps, before any quota is used.
+- [`sev_fires_get()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_get.md)
+  brings the fires of a year from an asset or a file.
+- [`sev_dataset_public()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset_public.md)
+  describes GlobFire, MTBS and EFFIS.
+- [`sev_asset_upload()`](https://joaofgoncalves.github.io/severus/reference/sev_asset_upload.md)
+  saves fires as an Earth Engine asset, without a bucket.

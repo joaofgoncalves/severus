@@ -1,149 +1,298 @@
 # severus
 
-Burn severity mapping with Google Earth Engine, in R.
+Burn severity maps from satellite images, with Google Earth Engine, in
+R.
 
-`severus` calculates burn severity rasters from satellite time series
-for any set of dated burned area polygons, anywhere in the world. Each
-fire is compared with the same period of a year before it, using
-cloud-masked median composites and the ignition date of that fire.
+Give `severus` a set of burned areas with their ignition dates, from
+anywhere in the world. It returns severity rasters: how much each pixel
+changed after its fire. It works for one fire or for a catalogue with
+thousands, from R code or from an app.
 
-> **Status: in development.** Catalogues, monitoring of single fires and
-> the app work for any region. More satellites and full guides come
-> next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
+![Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
+started](reference/figures/severity.png)
 
-## What it covers
+Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
+started
 
-|  | Options |
-|----|----|
-| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or merged), MODIS |
-| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others |
-| Severity indicators | Delta, relativised delta (RdNBR-type) and Relativized Burn Ratio (RBR) |
-| Time windows | Composites ending 3, 6, 9 or 12 months after the fire, or any other number of months |
+*Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
+started. [Example 1](#example-1-follow-one-fire) makes these maps.*
 
-## Install
+- **Every fire has its own dates.** The time windows are counted from
+  the day when each fire started, so all fires are measured after the
+  same time.
+- **Seasons do not look like damage.** Each period is compared with the
+  same time of the year before the fire.
+- **Clouds are removed.** Each map uses the median of all the clear
+  images of the period.
+- **Work is not lost.** Jobs continue after a crash, and nothing that
+  was sent is paid for twice.
+
+## Set up
+
+You do this once. The guide **[Set up Earth Engine, rgee and Google
+Drive](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd)**
+explains every step, the costs, how to keep your account safe, and what
+to do when something fails.
+
+**1. Prepare Google.** With a Google account:
+
+- [Create a Google Cloud
+  project](https://console.cloud.google.com/projectcreate), and write
+  down its **project ID**.
+- [Enable the Earth Engine
+  API](https://console.cloud.google.com/apis/library/earthengine.googleapis.com)
+  in that project.
+- [Register the
+  project](https://console.cloud.google.com/earth-engine/configuration)
+  for Earth Engine. Noncommercial use is free, with a [monthly
+  quota](https://developers.google.com/earth-engine/guides/noncommercial_tiers).
+
+**2. Install the package.** This also installs
+[rgee](https://github.com/r-spatial/rgee), which connects R to Earth
+Engine, and what the app and Google Drive need:
 
 ``` r
 
-# install.packages("pak")
-pak::pak("joaofgoncalves/severus")
+install.packages("pak")
+pak::pak("joaofgoncalves/severus", dependencies = TRUE)
 ```
 
-You also need a Google Earth Engine account and its Python library,
-which
-[`rgee::ee_install()`](https://r-spatial.github.io/rgee/reference/ee_install.html)
-can set up.
+**3. Install Python for rgee.** You do not need to know Python:
 
-## Describe your project
+``` r
 
-Nothing about region, coordinate system or account is built in. You set
-it once:
+reticulate::install_miniconda()   # only on Windows. Then restart R
+rgee::ee_install()                # answer yes, and restart R
+```
+
+If you already have a Python environment called `rgee`, `ee_install()`
+replaces it. The guide says how to use your own.
+
+**4. Log in.** The browser opens for Google Drive and for Earth Engine.
+Tick all the boxes with permissions:
+
+``` r
+
+library(severus)
+config <- sev_config(geeProject = "my-project")   # your project ID
+sev_connect(config)
+```
+
+The login is saved. If R is on a server, or your scripts run without
+you, see [Servers, scripts and other ways to log
+in](https://joaofgoncalves.github.io/severus/vignettes/servers.Rmd).
+
+**5. Check.** This says what is ready and how to fix the rest:
+
+``` r
+
+sev_setup(config)
+```
+
+Results go to a folder in your **Google Drive**, and `severus` downloads
+them. A free account has 15 GB, shared with Gmail. A bucket in **Google
+Cloud Storage** is optional, and it is paid. You do not need the Google
+Cloud command line or a service account key.
+
+## Use the app
+
+``` r
+
+severus::sev_app()
+```
+
+![The Fires page of the app, with example
+shapes](reference/figures/app.jpg)
+
+The Fires page of the app, with example shapes
+
+The app needs no code. A line at the top says what the next step is, and
+the **?** next to each field explains it:
+
+1.  **Setup.** Choose a folder and your Google Cloud project, and
+    connect. You can draw a region on the map.
+2.  **Fires.** Choose a file, a table from the list of your Earth Engine
+    assets, or a public dataset. The app finds the fields with dates,
+    names and areas, and shows how the dates are read. If a file has no
+    dates, choose the day of each fire in a calendar (up to 20 fires).
+    You can check the fires on the map, and take them to the plan.
+3.  **Plan.** Choose satellite, index, years and time windows, up to 10
+    years after the fire. You see at once how many files they make and,
+    if you ask, the expected cost. You can also choose in how many
+    batches the work is divided: [Large catalogues and the
+    quota](https://joaofgoncalves.github.io/severus/vignettes/catalogues.Rmd)
+    compares their cost and time.
+4.  **Jobs.** Run them. A bar shows what is happening, and a window says
+    when the work finished. You can close the app and R, but keep the
+    computer on and connected. To see the jobs again, use
+    `sev_app("my-folder")` with the folder of the project.
+5.  **Products.** See the rasters on the map, with the metadata of each
+    file below it, and open their folder.
+
+The app and R code use the same project folder, so you can change
+between them.
+
+## Example 1: follow one fire
+
+This makes the maps above. The fire comes from GlobFire, a public
+dataset, so you only have to change the name of the project.
 
 ``` r
 
 library(severus)
 
 config <- sev_config(
-  datasets = sev_dataset("MyFires", code = "MF",
-                         asset = "projects/my-project/assets/fires",
-                         dateField = "ignition", yearField = "year", areaField = "area_ha"),
-  region        = c(147, -38, 150, -35),   # xmin, ymin, xmax, ymax in degrees
-  fireYearStart = 7,                       # fire years from July to June
-  geeProject    = "my-project"
+  datasets   = sev_dataset_public("GlobFire"),
+  region     = c(22.5, 37.5, 24.6, 39.2),   # west, south, east, north, in degrees
+  geeProject = "my-project"                 # your Google Cloud project
 )
+sev_connect(config)
 
-sev_config_set(config)
-sev_setup()                                # checks what is missing on this computer
-sev_config_write(config, "severus.yml")    # keep this file private
+fire <- sev_fires_get("GlobFire", 2019, fireID = 23184109, config = config)
+m    <- sev_monitor_fire(fire, satCode = "HLS", months = 24, step = 3, config = config)
+
+m$rasters   # one severity raster for every 3 months
+terra::plot(terra::rast(m$rasters$path[1]) / 10000)
 ```
 
-Burned areas can also be in a file on your computer. Nothing has to be
-uploaded, and the region and coordinate system come from the fires:
+For your own fire, read it from a file, and use the same
+[`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md):
 
 ``` r
 
-fires <- sev_fires_read("fires.gpkg", dateField = "ignition", dateFormat = "dd/MM/yyyy")
-sev_fires_check(fires)   # missing or suspicious dates, repeated fires, overlaps
+fire <- sev_fires_read("my_fire.gpkg", dateField = "day", dateFormat = "dd/MM/yyyy")
+```
+
+To see the periods and the expected cost first, use
+[`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md).
+Run it again after some months to add the new periods. A table of
+metrics and an unburned area for comparison are optional: see the guide
+[Follow a fire over
+time](https://joaofgoncalves.github.io/severus/vignettes/follow.Rmd).
+
+## Example 2: a catalogue of many years
+
+Ten years of large fires in California, with one raster for each year
+and indicator:
+
+``` r
+
+library(severus)
 
 config <- sev_config(
-  datasets   = sev_dataset("MyFires", code = "MF", file = "fires.gpkg",
-                           dateField = "ignition", dateFormat = "dd/MM/yyyy"),
-  geeProject = "my-project"
+  datasets   = sev_dataset_public("MTBS"),
+  region     = c(-124.5, 32.5, -114.1, 42.1),
+  geeProject = "my-project",
+  projectDir = "california",   # folder for jobs and products
+  eecuQuota  = 1000            # EECU-hours per month of your Earth Engine plan
 )
-```
-
-Every fire needs an ignition date, at least an approximate one.
-[`sev_dataset_public()`](reference/sev_dataset_public.md) has ready
-descriptions of GlobFire, MTBS and EFFIS.
-
-## Make a catalogue
-
-This uses Earth Engine processing quota (EECU) from your account.
-
-``` r
-
-tasks <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
-                           severityIndicator = c("DELTA", "RDT", "RBR"),
-                           burntAreaDataset = "MyFires",
-                           referenceYear = 2021:2024, postFireRef = c(3, 6, 9, 12))
-
+sev_config_set(config)
 sev_connect()
-sev_job_plan(tasks, count = TRUE)   # number of fires and expected cost; nothing is run
+
+tasks <- sev_task_generate(
+  satCode           = "L8OLI",                   # Landsat 8
+  baseIndex         = "NBR",
+  severityIndicator = c("DELTA", "RDT", "RBR"),
+  burntAreaDataset  = "MTBS",
+  referenceYear     = 2014:2023,
+  postFireRef       = 12,                        # months 10 to 12 after each fire
+  minFireSize       = 400                        # hectares
+)
+
+sev_job_plan(tasks, count = TRUE)   # 676 fires, about 14 EECU-hours; nothing runs yet
 sev_job_add(tasks)
-sev_job_run()                       # can be stopped, and continues when you run it again
+sev_job_run()                       # stop it at any time, and run it again to continue
+sev_job_products()                  # the files
 ```
 
-Every fire is calculated from its own ignition date, so all fires get
-the same post-fire period. Fires are grouped by location and exported in
-batches, then joined into one raster for each year, time window and
-indicator.
+For your own catalogue, describe your file or Earth Engine asset, and
+the rest is the same:
 
-| To | Use |
+``` r
+
+# A file. Nothing has to be uploaded.
+sev_dataset("MyFires", code = "MF", file = "fires.gpkg",
+            dateField = "day", dateFormat = "dd/MM/yyyy")
+
+# An Earth Engine asset with the fires of many years
+sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
+            dateField = "ignition", areaField = "area_ha")
+```
+
+## Read the results
+
+Rasters have values multiplied by 10000, and no data outside the fires.
+Higher values are more severe for NBR and most indices. The file name
+says how each one was made:
+
+`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif`
+
+| Part              | Meaning                                                 |
+|-------------------|---------------------------------------------------------|
+| `SEV`             | Your code for the project                               |
+| `RBR`, `NBR`      | Severity indicator and spectral index                   |
+| `S2MSI`           | Satellite, here Sentinel-2                              |
+| `MF2024`          | Code of the dataset and fire year                       |
+| `R003P006`        | A window of 3 months that ends 6 months after each fire |
+| `32755`           | Coordinate system (EPSG)                                |
+| `20261223`, `v03` | Day of the calculation and version of the method        |
+
+Next to each product there is a metadata file that says how it was made:
+images, masks, time windows, region, rules for dates and version. To add
+your project, website and contact, use the Setup page of the app or
+[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md):
+see
+[how](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#project-and-contact-details).
+The version is chosen in the [same
+way](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#version-of-the-products).
+
+## What you can choose
+
+|  | Options |
 |----|----|
-| See the jobs, files and messages | [`sev_job_list()`](reference/sev_job_list.md), [`sev_job_products()`](reference/sev_job_list.md), [`sev_job_log()`](reference/sev_job_list.md) |
-| Try a failed job again | [`sev_job_retry()`](reference/sev_job_retry.md), then [`sev_job_run()`](reference/sev_job_run.md) |
-| Stop a job | [`sev_job_cancel()`](reference/sev_job_cancel.md) |
-| See the quota used this month | [`sev_eecu_usage()`](reference/sev_eecu_usage.md) |
+| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or together), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md) |
+| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with [`sev_index()`](https://joaofgoncalves.github.io/severus/reference/sev_index.md) |
+| Severity indicators | Delta (as dNBR), relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) |
+| Time windows | That end 3, 6, 9 or 12 months after the fire, or any other number of months, up to 10 years in the app |
+| Ignition dates | Date fields, or text such as `2024-08-31`, `31/08/2024`, `08/31/2024` and `20240831`. See [all formats](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#ignition-dates) |
+| Fires | Any file that GDAL reads, an Earth Engine asset, or the public datasets GlobFire, MTBS and EFFIS |
 
-The file name says how the product was made, for example
-`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`: indicator,
-index, satellite, dataset and year, time windows, coordinate system,
-calculation date and version. A metadata file with the methods is saved
-next to each product.
+## Guides
 
-## Follow a fire
+- [Set up Earth Engine, rgee and Google
+  Drive](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd)
+- [Get
+  started](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd):
+  from a file with fires to a raster
+- [How severity is
+  calculated](https://joaofgoncalves.github.io/severus/vignettes/methods.Rmd),
+  and its limits
+- [Choose the satellite and the
+  index](https://joaofgoncalves.github.io/severus/vignettes/satellites.Rmd)
+- [Large catalogues and the
+  quota](https://joaofgoncalves.github.io/severus/vignettes/catalogues.Rmd)
+- [Follow a fire over
+  time](https://joaofgoncalves.github.io/severus/vignettes/follow.Rmd)
+- [Servers, scripts and other ways to log
+  in](https://joaofgoncalves.github.io/severus/vignettes/servers.Rmd),
+  for advanced use
 
-``` r
+What changed in each version is in
+[NEWS](https://joaofgoncalves.github.io/severus/NEWS.md). Problems and
+ideas are welcome in the
+[issues](https://github.com/joaofgoncalves/severus/issues).
 
-fires <- sev_fires_read("my_fire.gpkg", dateField = "date")
-m     <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, step = 3)
-m$rasters   # one severity raster every 3 months
-```
+## Good to know
 
-Rasters are the main result. You can also ask for a table of metrics,
-and for an unburned area to compare with. The rasters stay the same.
-
-``` r
-
-m <- sev_monitor_fire(fires, satCode = "S2MSI", months = 36, stats = TRUE,
-                      control = sev_control_ring(gap = 100, width = 500))
-sev_plot_monitor(m)
-```
-
-## Use the app
-
-``` r
-
-sev_app()
-```
-
-It does the same without code: settings, fires, plan, jobs, quota and
-maps of the products. It uses the same project folder, so you can change
-between the app and R code. Jobs run in the background and go on when
-you close the browser.
-
-The app needs some more packages:
-`install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))`. Log
-in once before with [`sev_connect()`](reference/sev_connect.md).
+- Calculations use the processing quota (EECU) of your Earth Engine
+  account.
+  [`sev_eecu_usage()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_usage.md)
+  shows how much of the month is used.
+- Every fire needs an ignition date. An approximate one works, but the
+  result is then approximate too.
+- `severus.yml` has the ID of your Google Cloud project, and your logins
+  are in the folder `.config/earthengine` of your user. [Keep them
+  private](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd#keep-your-account-safe).
 
 ## Origin
 
@@ -154,5 +303,5 @@ project was led by BIOPOLIS/CIBIO/InBIO, University of Porto, with the
 Polytechnic Institute of Viana do Castelo. This package is independent
 of it and is meant for any region.
 
-Author: João Gonçalves. Contributors: Duarte Velho, Bruno Marcos, Ana
-Paula Portela.
+Author: João Gonçalves, who also wrote all the code of the earlier
+SeverusPT version.
