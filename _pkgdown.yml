@@ -1,0 +1,55 @@
+template:
+  bootstrap: 5
+
+reference:
+- title: Settings and setup
+  contents:
+  - sev_config
+  - sev_dataset
+  - sev_config_get
+  - sev_config_read
+  - sev_setup
+  - sev_connect
+- title: Regions and dates
+  contents:
+  - sev_crs_choose
+  - sev_fire_year
+- title: Tasks
+  contents:
+  - starts_with("sev_task_")
+  - task_parameters
+  - sev_check_values
+  - sev_post_window_days.task
+  - sev_spatial_resolution.task
+- title: Earth Engine processing
+  contents:
+  - starts_with("sev_gee_")
+  - sev_fires_filter
+  - starts_with("sev_get_")
+- title: Products and metadata
+  contents:
+  - sev_product_name
+  - starts_with("sev_meta_")
+  - sev_project
+  - sev_raster_zeros_to_na
+  - sev_replace_crs_code
+  - sev_index_name
+  - sev_index_formula
+  - sev_indicator_formula
+  - sev_sat_name
+  - sev_proc_level_name
+- title: Image preparation
+  contents:
+  - starts_with("sev_mask_")
+  - starts_with("sev_scale_")
+  - sev_adjust_etm_oli
+  - sev_fill_lt7
+  - sev_bitwise_extract
+- title: Spectral indices
+  contents:
+  - starts_with("sev_calc_")
+- title: Text helpers
+  contents:
+  - sev_pad_number
+  - sev_ymd_date
+  - sev_current_date_time

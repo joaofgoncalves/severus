@@ -54,7 +54,8 @@ SQLite job database with CSV import/export; DELTA, RDT and RBR computed in one G
 
 **Scale, cost and recovery**
 
-- All fires go through one `iterate()` loop over one country-wide export. This cannot be relied on for much larger catalogues.
+- **The per-fire calculation is right and stays.** Each fire has its own start date, so images are searched and composites are made for each polygon separately, and every fire gets the same post-fire period counted from its own start date. This is a key design element of the annual products.
+- What limits scale is only how the results are put together: all fires of a year are added, one after another, into a single image that is exported for the whole region at once. The size of that single job grows with the number of fires. Batches (M2) split the fires by location, never by date, so each fire keeps its own dates.
 - Median cost per product, from 84 past jobs over Portugal: Sentinel-2 27.6, LTH 14.2, L8 13.1, MODIS 0.3 EECU-hours. The three indicators repeat the same work.
 - Jobs cannot resume: the GEE task exists only in the R session, download failures are hidden, one error stops the loop, and cancelled tasks count as finished.
 
@@ -62,13 +63,13 @@ SQLite job database with CSV import/export; DELTA, RDT and RBR computed in one G
 
 Each milestone ends with a pull request, passing checks and your review.
 
-### M0. New repository
+### M0. New repository (done locally)
 
 - Start git here with a clean first commit, without outputs, live task tables or personal details (emails, service accounts, buckets, project IDs).
 - Save this roadmap as `ROADMAP.md` and rewrite `CLAUDE.md` for the general package.
 - **Needs your OK:** creating the GitHub repo, and public or private.
 
-### M1. General package foundation
+### M1. General package foundation (done locally; GitHub checks pending)
 
 - **Settings:** `sev_config()` replaces `globvars.r`. It holds the GEE project, storage, region, CRS, fire-year start, naming, project details and quota, and can be saved per project as a readable file. Paths are relative to a project folder the user picks.
 - **Setup:** `sev_setup()` checks Python, the Earth Engine login and storage access, and explains what is missing.
@@ -83,7 +84,7 @@ Each milestone ends with a pull request, passing checks and your review.
 Main files: `R/gee_calc.R`, `gee_data.R`, `gee_prepare.R`, `post_proc.R`.
 
 - **General input:** the calculation accepts any fire collection with the standard fields, instead of branching on `ICNF` or `EFFIS`.
-- **Batches:** fires are grouped by location into batches with their own export area, then merged locally. Your per-fire calculation stays as it is. Batch size is set from measurements.
+- **Batches:** fires are grouped by location into batches with their own export area, then merged locally. The per-fire calculation, with the start date of each fire, stays as it is. Batch size is set from measurements. Tests must show that a fire gives the same values alone or in a batch with fires of other dates.
 - **Combined indicators:** one multi-band export, split locally into the usual single-indicator files.
 - **Missing data:** no-data if either side is empty, for all sensors, with a real no-data value. An optional layer gives the number of clear observations per pixel.
 - **Masks:** Cloud Score+ for Sentinel-2 (adjustable threshold, default 0.60, available from 2015); dilated clouds for Landsat; optional snow mask.
@@ -180,7 +181,7 @@ I propose a cap of **150 EECU-hours per month** for development. CI does not use
 ## Verification
 
 - **M1:** installs from GitHub on a clean library; tests and checks pass on Windows, macOS and Linux; a search of `R/` finds no fixed region, CRS or account.
-- **M2:** the four regional test fires give sensible results in their own CRS; batched and unbatched results match; combined and separate exports match; an empty window gives no-data.
+- **M2:** each fire uses its own start date, whatever else is in its batch; the four regional test fires give sensible results in their own CRS; batched and unbatched results match; combined and separate exports match; an empty window gives no-data.
 - **M3:** R is stopped at each stage and the job resumes without a second export; two sessions never take the same job.
 - **M4:** three datasets with different column names and date formats load without code changes; bad files give clear messages.
 - **M5:** one fire followed for 24 months or more; its first 12 months match the catalogue product. The main rasters are identical with and without the extras, and table values match statistics calculated separately from the rasters.

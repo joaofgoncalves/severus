@@ -11,7 +11,7 @@
 #' @export
 #'
 
-spt_spectral_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
+sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
 
   if((baseIndex %in% c("TCTB","TCTG","TCTW","NBRP")) && is.null(satCode)){
     stop("The spectral index is specific to a satellite which has not been defined. Check satCode")
@@ -26,61 +26,61 @@ spt_spectral_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
   indexFunctions <- list(
 
     # General indices
-    NBR     = spt_calc_nbr,
-    NDVI    = spt_calc_ndvi,
-    EVI     = spt_calc_evi,
-    NBRSWIR = spt_calc_nbrswir,
-    MIRBI   = spt_calc_mirbi,
-    CSI     = spt_calc_csi,
+    NBR     = sev_calc_nbr,
+    NDVI    = sev_calc_ndvi,
+    EVI     = sev_calc_evi,
+    NBRSWIR = sev_calc_nbrswir,
+    MIRBI   = sev_calc_mirbi,
+    CSI     = sev_calc_csi,
 
     # New indices added from Duarte Velho contributed code:
-    BAI   = spt_calc_bai,
-    DBSI  = spt_calc_dbsi,
-    NBR2  = spt_calc_nbr2,
-    GEMI  = spt_calc_gemi,
-    SAVI  = spt_calc_savi,
-    MSAVI = spt_calc_msavi,
-    NDWI  = spt_calc_ndwi,
+    BAI   = sev_calc_bai,
+    DBSI  = sev_calc_dbsi,
+    NBR2  = sev_calc_nbr2,
+    GEMI  = sev_calc_gemi,
+    SAVI  = sev_calc_savi,
+    MSAVI = sev_calc_msavi,
+    NDWI  = sev_calc_ndwi,
 
     # Satellite specific indices
     NBRP = list(
-      S2MSI = spt_calc_nbrp_s2,
-      L5TM  = spt_calc_nbrp,
-      L7ETM = spt_calc_nbrp,
-      L8OLI = spt_calc_nbrp,
-      L9OLI = spt_calc_nbrp,
-      MOD   = spt_calc_nbrp,
-      MYD   = spt_calc_nbrp
+      S2MSI = sev_calc_nbrp_s2,
+      L5TM  = sev_calc_nbrp,
+      L7ETM = sev_calc_nbrp,
+      L8OLI = sev_calc_nbrp,
+      L9OLI = sev_calc_nbrp,
+      MOD   = sev_calc_nbrp,
+      MYD   = sev_calc_nbrp
     ),
 
     TCTB = list(
-      S2MSI = spt_calc_tctb_s2,
-      L5TM  = spt_calc_tctb_l5,
-      L7ETM = spt_calc_tctb_l7,
-      L8OLI = spt_calc_tctb_l8,
-      L9OLI = spt_calc_tctb_l8,
-      MOD   = spt_calc_tctb_mod09a1,
-      MYD   = spt_calc_tctb_mod09a1
+      S2MSI = sev_calc_tctb_s2,
+      L5TM  = sev_calc_tctb_l5,
+      L7ETM = sev_calc_tctb_l7,
+      L8OLI = sev_calc_tctb_l8,
+      L9OLI = sev_calc_tctb_l8,
+      MOD   = sev_calc_tctb_mod09a1,
+      MYD   = sev_calc_tctb_mod09a1
     ),
 
     TCTG = list(
-      S2MSI = spt_calc_tctg_s2,
-      L5TM  = spt_calc_tctg_l5,
-      L7ETM = spt_calc_tctg_l7,
-      L8OLI = spt_calc_tctg_l8,
-      L9OLI = spt_calc_tctg_l8,
-      MOD   = spt_calc_tctg_mod09a1,
-      MYD   = spt_calc_tctg_mod09a1
+      S2MSI = sev_calc_tctg_s2,
+      L5TM  = sev_calc_tctg_l5,
+      L7ETM = sev_calc_tctg_l7,
+      L8OLI = sev_calc_tctg_l8,
+      L9OLI = sev_calc_tctg_l8,
+      MOD   = sev_calc_tctg_mod09a1,
+      MYD   = sev_calc_tctg_mod09a1
     ),
 
     TCTW = list(
-      S2MSI = spt_calc_tctw_s2,
-      L5TM  = spt_calc_tctw_l5,
-      L7ETM = spt_calc_tctw_l7,
-      L8OLI = spt_calc_tctw_l8,
-      L9OLI = spt_calc_tctw_l8,
-      MOD   = spt_calc_tctw_mod09a1,
-      MYD   = spt_calc_tctw_mod09a1
+      S2MSI = sev_calc_tctw_s2,
+      L5TM  = sev_calc_tctw_l5,
+      L7ETM = sev_calc_tctw_l7,
+      L8OLI = sev_calc_tctw_l8,
+      L9OLI = sev_calc_tctw_l8,
+      MOD   = sev_calc_tctw_mod09a1,
+      MYD   = sev_calc_tctw_mod09a1
     )
   )
 
@@ -102,7 +102,7 @@ spt_spectral_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
 #' @export
 #'
 
-spt_cloud_mask_fun <- function(satCode, modisProduct=NULL){
+sev_get_mask_fun <- function(satCode, modisProduct=NULL){
 
 
   if((satCode %in% c("MOD","MYD")) && is.null(modisProduct)){
@@ -111,19 +111,19 @@ spt_cloud_mask_fun <- function(satCode, modisProduct=NULL){
 
   maskFuns <- list(
 
-    S2MSI = spt_mask_clouds_s2,
-    L5TM  = spt_mask_clouds_lt5,
-    L7ETM = spt_mask_clouds_lt7,
-    L8OLI = spt_mask_clouds_lt8,
-    L9OLI = spt_mask_clouds_lt9,
+    S2MSI = sev_mask_clouds_s2,
+    L5TM  = sev_mask_clouds_lt5,
+    L7ETM = sev_mask_clouds_lt7,
+    L8OLI = sev_mask_clouds_lt8,
+    L9OLI = sev_mask_clouds_lt9,
 
     MOD   = list(
-      MOD09A1 = spt_mask_clouds_mod09a1,
-      MOD13Q1 = spt_mask_clouds_mod13q1
+      MOD09A1 = sev_mask_clouds_mod09a1,
+      MOD13Q1 = sev_mask_clouds_mod13q1
     ),
     MYD   = list(
-      MYD09A1 = spt_mask_clouds_mod09a1,
-      MYD13Q1 = spt_mask_clouds_mod13q1
+      MYD09A1 = sev_mask_clouds_mod09a1,
+      MYD13Q1 = sev_mask_clouds_mod13q1
     )
   )
 
@@ -147,7 +147,7 @@ spt_cloud_mask_fun <- function(satCode, modisProduct=NULL){
 #' @export
 #'
 
-spt_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
+sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 
 
   if((satCode %in% c("MOD","MYD")) && is.null(modisProduct)){
@@ -160,44 +160,44 @@ spt_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 
   scaleFuns <- list(
 
-    S2MSI = spt_scale_s2,
+    S2MSI = sev_scale_s2,
 
     L5TM  = list(
-      L1  = spt_scale_lt_toa,
-      L1C = spt_scale_lt_toa,
-      L2  = spt_scale_lt_tm_sr,
-      L2A = spt_scale_lt_tm_sr
+      L1  = sev_scale_lt_toa,
+      L1C = sev_scale_lt_toa,
+      L2  = sev_scale_lt_tm_sr,
+      L2A = sev_scale_lt_tm_sr
     ),
 
     L7ETM = list(
-      L1  = spt_scale_lt_toa,
-      L1C = spt_scale_lt_toa,
-      L2  = spt_scale_lt_tm_sr,
-      L2A = spt_scale_lt_tm_sr
+      L1  = sev_scale_lt_toa,
+      L1C = sev_scale_lt_toa,
+      L2  = sev_scale_lt_tm_sr,
+      L2A = sev_scale_lt_tm_sr
     ),
 
     L8OLI = list(
-      L1  = spt_scale_lt_toa,
-      L1C = spt_scale_lt_toa,
-      L2  = spt_scale_lt_oli_sr,
-      L2A = spt_scale_lt_oli_sr
+      L1  = sev_scale_lt_toa,
+      L1C = sev_scale_lt_toa,
+      L2  = sev_scale_lt_oli_sr,
+      L2A = sev_scale_lt_oli_sr
     ),
 
     L9OLI = list(
-      L1  = spt_scale_lt_toa,
-      L1C = spt_scale_lt_toa,
-      L2  = spt_scale_lt_oli_sr,
-      L2A = spt_scale_lt_oli_sr
+      L1  = sev_scale_lt_toa,
+      L1C = sev_scale_lt_toa,
+      L2  = sev_scale_lt_oli_sr,
+      L2A = sev_scale_lt_oli_sr
     ),
 
     MOD   = list(
-      MOD09A1 = spt_scale_mod,
-      MOD13Q1 = spt_scale_mod
+      MOD09A1 = sev_scale_mod,
+      MOD13Q1 = sev_scale_mod
     ),
 
     MYD   = list(
-      MYD09A1 = spt_scale_mod,
-      MYD13Q1 = spt_scale_mod
+      MYD09A1 = sev_scale_mod,
+      MYD13Q1 = sev_scale_mod
     )
   )
 
@@ -215,77 +215,108 @@ spt_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 
 #' Process GEE Task
 #'
-#' This function processes a GEE task by performing various calculations and operations
-#' on satellite imagery and burned area data.
+#' Calculates one severity product in Google Earth Engine and starts its export to
+#' Google Drive. This uses processing quota (EECU) of the connected account.
 #'
-#' @param task An object representing the GEE task.
-#' @param boundBox A bounding box specifying the spatial extent of the analysis.
-#' @param coordRefSys The coordinate reference system (CRS) code for the analysis.
-#' @param baGEEasset The GEE asset containing the burned area data.
-#' @param dateField The name of the field in the burned area data representing the date.
-#' @param yearField The name of the field in the burned area data representing the year.
-#' @param areaField The name of the field in the burned area data representing the area.
-#' @param outFolder The output folder where the processed data will be saved.
+#' For each fire, median composites of the post-fire window and of the same period
+#' before the fire are compared, using the ignition date of that fire.
+#'
+#' @param task An object of class `task`, from [sev_task_get()].
+#' @param config Settings created with [sev_config()]. They provide the burned area
+#' dataset, region, product name and Google Drive folder.
+#' @param boundBox Area to export, as an `ee.Geometry`. By default, the region in the
+#' settings.
 #' @param cog Make Cloud optimized GeoTIFF? (default: FALSE)
 #'
-#' @return None.
+#' @return The Google Earth Engine export task.
+#'
+#' @examples
+#' \dontrun{
+#' geeTask <- sev_gee_process_task(task)
+#' sev_gee_task_wait(geeTask, verbose = TRUE)
+#' }
 #'
 #' @export
 #'
 
-spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
-                                 dateField, yearField, areaField, outFolder,
+sev_gee_process_task <- function(task, config = sev_config_get(), boundBox = NULL,
                                  cog = FALSE){
 
+  # Get the project settings
+  dataset     = sev_dataset_get(sev_ba_dataset(task), config)
+  baGEEasset  = dataset$asset
+  dateField   = dataset$dateField
+  yearField   = dataset$yearField
+  areaField   = dataset$areaField
+  outFolder   = config$driveFolder
+  crsCode     = sev_crs_code(task)
+
+  if(is.null(baGEEasset)){
+    stop("Dataset '", dataset$name, "' has no Google Earth Engine asset. ",
+         "Set it with sev_dataset(asset = ...).")
+  }
+
+  if(!grepl("^[0-9]+$", crsCode)){
+    stop("Exports need an EPSG code for now, and this task uses '", crsCode, "'. ",
+         "Set one with sev_config(crs = ...).")
+  }
+  coordRefSys = paste0("EPSG:", crsCode)
+
+  if(is.null(boundBox)){
+    if(is.null(config$region)){
+      stop("Set the area to export with sev_config(region = ...).")
+    }
+    boundBox = sev_gee_region(config$region)
+  }
+
   # Get run parameters
-  mainTaskStatus    = spt_get_taskStatus(task,taskStep = "main")
+  mainTaskStatus    = sev_task_status(task,taskStep = "main")
 
-  satCode           = spt_sat_code(task)                 # Satellite code
-  procLevel         = spt_proc_level(task)               # Data processing level L1, L2, ..
-  modisProduct      = spt_modis_product(task)            # MODIS product name, eg MOD09A1
-  baseIndex         = spt_base_index(task)               # Base index name, eg NBR
-  severityIndicator = spt_severity_indicator(task)       # Severity indicator name, eg, DELTA
+  satCode           = sev_sat_code(task)                 # Satellite code
+  procLevel         = sev_proc_level(task)               # Data processing level L1, L2, ..
+  modisProduct      = sev_modis_product(task)            # MODIS product name, eg MOD09A1
+  baseIndex         = sev_base_index(task)               # Base index name, eg NBR
+  severityIndicator = sev_severity_indicator(task)       # Severity indicator name, eg, DELTA
 
-  burntAreaDataset  = spt_ba_dataset(task)               # Burned area dataset used in calculations eg, ICNF, EFFIS
-  referenceYear     = spt_reference_year(task)           # Reference year for calculations
+  burntAreaDataset  = sev_ba_dataset(task)               # Burned area dataset name, as in the settings
+  referenceYear     = sev_reference_year(task)           # Reference year for calculations
 
-  minFireSizeHa          = spt_min_fire_size(task)        # Minimum size of the fire (hectares)
-  fixedPreFireWindowSize = spt_pre_fire_ref(task)
-  preFireWindowType      = spt_pre_fire_type(task)
-  postFireWindowEndMonths= spt_post_fire_ref(task)
-  postFireWindowDays     = spt_post_window_days(task)
-  crsCode                = spt_secondary_crs_code(task) # Added primary CRS code
+  minFireSizeHa          = sev_min_fire_size(task)        # Minimum size of the fire (hectares)
+  fixedPreFireWindowSize = sev_pre_fire_ref(task)
+  preFireWindowType      = sev_pre_fire_type(task)
+  postFireWindowEndMonths= sev_post_fire_ref(task)
+  postFireWindowDays     = sev_post_window_days(task)
 
   refPeriods = paste0(# Pre-fire ref period
                       ifelse(preFireWindowType %in% c("moving","mov","m"),"R","S"),
-                      spt_pad_number(fixedPreFireWindowSize),
+                      sev_pad_number(fixedPreFireWindowSize),
                       # Post-fire ref period
-                      "P",spt_pad_number(postFireWindowEndMonths))
+                      "P",sev_pad_number(postFireWindowEndMonths))
 
 
-  prodName = spt_product_name(ProjectAccronym   = SPT_PROJ_ACRONYM,
+  prodName = sev_product_name(ProjectAccronym   = config$projectCode,
                               SeverityIndicator = severityIndicator,
                               BaseIndex         = baseIndex,
                               SatCode           = satCode,
-                              BurntAreaDataset  = burntAreaDataset,
+                              BurntAreaDataset  = dataset$code,
                               ReferenceYear  = referenceYear,
                               RefPeriods     = refPeriods,
-                              CRScode        = crsCode, # Added secondary CRS code
+                              CRScode        = crsCode, # CRS code of the task
                               addCalcDate    = TRUE,
-                              VersionNumber  = SPT_VERSION)
+                              VersionNumber  = config$productVersion)
 
   # Get the spatial resolution of the data
-  spatialRes <- spt_spatial_resolution(task)
+  spatialRes <- sev_spatial_resolution(task)
 
   # Create the burned area feature collection
-  baData = spt_get_ba_dataset(
-    baDataset     = burntAreaDataset,
+  baData = sev_fires_filter(
     baGEEasset    = baGEEasset,
     referenceYear = referenceYear,
     minFireSizeHa = minFireSizeHa,
     dateField     = dateField,
     yearField     = yearField,
-    areaField     = areaField)
+    areaField     = areaField,
+    excludeDates  = dataset$excludeDates)
 
   ## Convert burned area polygons to a list to iterate more easily
   baList = ee$FeatureCollection$toList(baData, baData$size())
@@ -294,40 +325,40 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
   if(satCode != "LTH"){
 
     # Get the Image Collection object to handle in GEE
-    sits = spt_get_sat_imgcol(satCode    = satCode,
+    sits = sev_gee_collection(satCode    = satCode,
                             procLevel    = procLevel,
                             modisProduct = modisProduct)
 
     # Get the cloud mask function
-    cloud_mask_fun = spt_cloud_mask_fun(satCode, modisProduct)
+    cloud_mask_fun = sev_get_mask_fun(satCode, modisProduct)
 
     # Get the scale data function
-    scale_data_fun = spt_scale_fun(satCode, procLevel, modisProduct)
+    scale_data_fun = sev_get_scale_fun(satCode, procLevel, modisProduct)
 
     # Get the spectral index function
-    base_index_fun = spt_spectral_index_fun(baseIndex, satCode, modisProduct)
+    base_index_fun = sev_get_index_fun(baseIndex, satCode, modisProduct)
 
   }else{
 
     # Get inputs adjusted to the Landsat-5,7,8 Harmonized collection
 
     # LT5
-    lt5_sits           = spt_get_sat_imgcol(satCode = "L5TM", procLevel = procLevel)
-    cloud_mask_fun_lt5 = spt_cloud_mask_fun("L5TM")
-    scale_data_fun_lt5 = spt_scale_fun("L5TM", procLevel)
-    base_index_fun_lt5 = spt_spectral_index_fun(baseIndex, "L5TM")
+    lt5_sits           = sev_gee_collection(satCode = "L5TM", procLevel = procLevel)
+    cloud_mask_fun_lt5 = sev_get_mask_fun("L5TM")
+    scale_data_fun_lt5 = sev_get_scale_fun("L5TM", procLevel)
+    base_index_fun_lt5 = sev_get_index_fun(baseIndex, "L5TM")
 
     # LT7
-    lt7_sits           = spt_get_sat_imgcol(satCode = "L7ETM", procLevel = procLevel)
-    cloud_mask_fun_lt7 = spt_cloud_mask_fun("L7ETM")
-    scale_data_fun_lt7 = spt_scale_fun("L7ETM", procLevel)
-    base_index_fun_lt7 = spt_spectral_index_fun(baseIndex, "L7ETM")
+    lt7_sits           = sev_gee_collection(satCode = "L7ETM", procLevel = procLevel)
+    cloud_mask_fun_lt7 = sev_get_mask_fun("L7ETM")
+    scale_data_fun_lt7 = sev_get_scale_fun("L7ETM", procLevel)
+    base_index_fun_lt7 = sev_get_index_fun(baseIndex, "L7ETM")
 
     # LT8
-    lt8_sits           = spt_get_sat_imgcol(satCode = "L8OLI",  procLevel = procLevel)
-    cloud_mask_fun_lt8 = spt_cloud_mask_fun("L8OLI")
-    scale_data_fun_lt8 = spt_scale_fun("L8OLI", procLevel)
-    base_index_fun_lt8 = spt_spectral_index_fun(baseIndex, "L8OLI")
+    lt8_sits           = sev_gee_collection(satCode = "L8OLI",  procLevel = procLevel)
+    cloud_mask_fun_lt8 = sev_get_mask_fun("L8OLI")
+    scale_data_fun_lt8 = sev_get_scale_fun("L8OLI", procLevel)
+    base_index_fun_lt8 = sev_get_index_fun(baseIndex, "L8OLI")
   }
 
 
@@ -406,7 +437,7 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
         preFiltCol %>%
           ee$ImageCollection$map(cloud_mask_fun) %>%
           ee$ImageCollection$map(scale_data_fun) %>%
-          ee$ImageCollection$map(spt_lt7_interpolate) %>%
+          ee$ImageCollection$map(sev_fill_lt7) %>%
           ee$ImageCollection$map(base_index_fun) %>%
           ee$ImageCollection$median()
       ))
@@ -419,7 +450,7 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
         postFiltCol %>%
           ee$ImageCollection$map(cloud_mask_fun) %>%
           ee$ImageCollection$map(scale_data_fun) %>%
-          ee$ImageCollection$map(spt_lt7_interpolate) %>%
+          ee$ImageCollection$map(sev_fill_lt7) %>%
           ee$ImageCollection$map(base_index_fun) %>%
           ee$ImageCollection$median()
       ))
@@ -434,7 +465,7 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
         ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
         ee$ImageCollection$map(cloud_mask_fun_lt5) %>%
         ee$ImageCollection$map(scale_data_fun_lt5) %>%
-        ee$ImageCollection$map(spt_etm_to_oli) %>%
+        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
         ee$ImageCollection$map(base_index_fun_lt5)
 
       preFire_lt7 = lt7_sits %>%
@@ -442,8 +473,8 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
         ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
         ee$ImageCollection$map(cloud_mask_fun_lt7) %>%
         ee$ImageCollection$map(scale_data_fun_lt7) %>%
-        ee$ImageCollection$map(spt_lt7_interpolate) %>%
-        ee$ImageCollection$map(spt_etm_to_oli) %>%
+        ee$ImageCollection$map(sev_fill_lt7) %>%
+        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
         ee$ImageCollection$map(base_index_fun_lt7)
 
       preFire_lt8 = lt8_sits %>%
@@ -473,7 +504,7 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
         ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
         ee$ImageCollection$map(cloud_mask_fun_lt5) %>%
         ee$ImageCollection$map(scale_data_fun_lt5) %>%
-        ee$ImageCollection$map(spt_etm_to_oli) %>%
+        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
         ee$ImageCollection$map(base_index_fun_lt5)
 
       postFire_lt7 = lt7_sits %>%
@@ -481,8 +512,8 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
         ee$ImageCollection$filterBounds(selFeat$geometry()) %>%
         ee$ImageCollection$map(cloud_mask_fun_lt7) %>%
         ee$ImageCollection$map(scale_data_fun_lt7) %>%
-        ee$ImageCollection$map(spt_lt7_interpolate) %>%
-        ee$ImageCollection$map(spt_etm_to_oli) %>%
+        ee$ImageCollection$map(sev_fill_lt7) %>%
+        ee$ImageCollection$map(sev_adjust_etm_oli) %>%
         ee$ImageCollection$map(base_index_fun_lt7)
 
       postFire_lt8 = lt8_sits %>%
@@ -583,7 +614,7 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
 
     }
     else{
-      stop("Wrong value in severityIndicator for method spt_process_gee_task")
+      stop("Wrong value in severityIndicator for method sev_gee_process_task")
     }
 
     imColClip = ee$ImageCollection(list(imgDiffClip))
@@ -645,3 +676,9 @@ spt_process_gee_task <- function(task,boundBox, coordRefSys, baGEEasset,
 
 }
 
+
+# Export area as an Earth Engine geometry. Edges follow parallels and meridians, and
+# boxes with xmin > xmax cross the 180 degree meridian.
+sev_gee_region <- function(region){
+  ee$Geometry$BBox(region[["xmin"]], region[["ymin"]], region[["xmax"]], region[["ymax"]])
+}

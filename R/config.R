@@ -1,0 +1,351 @@
+
+## ----------------------------------------------------------------------------------- ##
+## PROJECT SETTINGS ----
+## ----------------------------------------------------------------------------------- ##
+
+
+#' Describe a burned area dataset
+#'
+#' Tells the package where a burned area dataset is and what its fields are called,
+#' so any set of dated polygons can be used.
+#'
+#' @param name Name used to refer to the dataset, for example in a task table.
+#' @param code Short code (letters only) used in product file names.
+#' @param asset Google Earth Engine asset with the polygons.
+#' @param dateField Field with the ignition date. Dates must start with
+#' `YYYY-MM-DD`.
+#' @param yearField Field with the year of each fire. If your fire year does not start
+#' in January, this field must hold the fire year: see [sev_fire_year()].
+#' @param areaField Field with the burned area in hectares.
+#' @param excludeDates Dates to leave out because the dataset uses them as
+#' placeholders for unknown dates. Must match the field text exactly; `{year}` is
+#' replaced by the reference year. For example `"{year}-01-01 00:00:00"`.
+#' @param url Web page of the dataset, written to the product metadata.
+#'
+#' @return A list of class `sev_dataset`.
+#'
+#' @examples
+#' sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
+#'             dateField = "ignition")
+#'
+#' @export
+#'
+
+sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
+                        yearField = "fire_year", areaField = "area_ha",
+                        excludeDates = NULL, url = NULL){
+
+  sev_check_string(name, "name")
+  sev_check_string(code, "code")
+  sev_check_string(dateField, "dateField")
+  sev_check_string(yearField, "yearField")
+  sev_check_string(areaField, "areaField")
+  sev_check_string(asset, "asset", nullOk = TRUE)
+  sev_check_string(url, "url", nullOk = TRUE)
+
+  if(!grepl("^[A-Za-z]+$", code)){
+    stop("code must have letters only, because it is joined to the year in file names.")
+  }
+
+  out <- list(
+    name          = name,
+    code          = code,
+    asset         = asset,
+    dateField    = dateField,
+    yearField    = yearField,
+    areaField    = areaField,
+    excludeDates = excludeDates,
+    url           = url
+  )
+
+  class(out) <- "sev_dataset"
+  return(out)
+}
+
+
+#' Project settings
+#'
+#' Creates the settings used by the package: Google Earth Engine project, region,
+#' coordinate system, burned area datasets, file naming and project details. The
+#' package has no built-in region, account or dataset.
+#'
+#' @param projectCode Short code at the start of every product file name.
+#' @param productVersion Version label at the end of every product file name.
+#' @param productVersionFull Full version number, written to the metadata.
+#' @param datasets One [sev_dataset()] or a list of them.
+#' @param crs Coordinate system of the products: an EPSG code, or `"auto"` to
+#' choose one from `region` with [sev_crs_choose()].
+#' @param region Area to process, as `c(xmin, ymin, xmax, ymax)` in degrees.
+#' Use `xmin > xmax` for a region that crosses the 180 degree meridian.
+#' @param fireYearStart Month in which the fire year starts (1 to 12). Use 1 for
+#' calendar years, or for example 7 where the fire season crosses the new year. It is
+#' the default of [sev_fire_year()], and does not change the years already stored in
+#' a dataset.
+#' @param projectDir Folder for downloads, job records and logs.
+#' @param geeProject Google Cloud project used by Earth Engine.
+#' @param geeUser Name of the `rgee` user profile. Optional.
+#' @param driveFolder Google Drive folder that receives the exports.
+#' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
+#' stored for the usage warnings planned for the job engine.
+#' @param projectName,projectWebsite,contactEntity,contactAddress,contactEmail
+#' Project details written to the product metadata.
+#'
+#' @return A list of class `sev_config`.
+#'
+#' @seealso [sev_config_set()] to make the settings active, and
+#' [sev_config_write()] to save them.
+#'
+#' @examples
+#' # South-east Australia, with fire years from July to June
+#' sev_config(
+#'   datasets = sev_dataset("MyFires", code = "MF",
+#'                          asset = "projects/my-project/assets/fires"),
+#'   region = c(147, -38, 150, -35),
+#'   fireYearStart = 7
+#' )
+#'
+#' @export
+#'
+
+sev_config <- function(projectCode         = "SEV",
+                       productVersion      = "v03",
+                       productVersionFull = "v3.0.0",
+                       datasets             = list(),
+                       crs                  = "auto",
+                       region               = NULL,
+                       fireYearStart      = 1,
+                       projectDir          = ".",
+                       geeProject          = NULL,
+                       geeUser             = NULL,
+                       driveFolder         = "severus",
+                       eecuQuota           = NULL,
+                       projectName         = NULL,
+                       projectWebsite      = NULL,
+                       contactEntity       = NULL,
+                       contactAddress      = NULL,
+                       contactEmail        = NULL){
+
+  # File name fields are separated by "_", so it cannot be part of them
+  for(nm in c("projectCode", "productVersion")){
+    sev_check_string(get(nm), nm)
+    if(!grepl("^[A-Za-z0-9.-]+$", get(nm))){
+      stop(nm, " can only have letters, numbers, '.' and '-'.")
+    }
+  }
+
+  sev_check_string(productVersionFull, "productVersionFull")
+  sev_check_string(projectDir, "projectDir")
+  sev_check_string(driveFolder, "driveFolder")
+
+  for(nm in c("geeProject", "geeUser", "projectName", "projectWebsite",
+              "contactEntity", "contactAddress", "contactEmail")){
+    sev_check_string(get(nm), nm, nullOk = TRUE)
+  }
+
+  # Accept a single dataset or a list of them
+  if(inherits(datasets, "sev_dataset")){
+    datasets <- list(datasets)
+  }
+  if(!is.list(datasets) || !all(vapply(datasets, inherits, logical(1), "sev_dataset"))){
+    stop("datasets must be created with sev_dataset().")
+  }
+  for(nm in c("name", "code")){
+    vals <- vapply(datasets, function(x) x[[nm]], character(1))
+    if(anyDuplicated(vals)){
+      stop("Each dataset needs its own ", nm, ".")
+    }
+  }
+  names(datasets) <- vapply(datasets, function(x) x$name, character(1))
+
+  if(!identical(crs, "auto")){
+    crs <- sev_check_crs(crs)
+  }
+
+  if(!is.null(region)){
+    region <- sev_check_bbox(region)
+  }
+
+  if(!is.numeric(fireYearStart) || length(fireYearStart) != 1 ||
+     !(fireYearStart %in% 1:12)){
+    stop("fireYearStart must be a month number from 1 to 12.")
+  }
+
+  if(!is.null(eecuQuota) &&
+     (!is.numeric(eecuQuota) || length(eecuQuota) != 1 || is.na(eecuQuota) ||
+      eecuQuota <= 0)){
+    stop("eecuQuota must be a positive number of EECU-hours.")
+  }
+
+  out <- list(
+    projectCode         = projectCode,
+    productVersion      = productVersion,
+    productVersionFull = productVersionFull,
+    datasets             = datasets,
+    crs                  = crs,
+    region               = region,
+    fireYearStart      = as.integer(fireYearStart),
+    projectDir          = projectDir,
+    geeProject          = geeProject,
+    geeUser             = geeUser,
+    driveFolder         = driveFolder,
+    eecuQuota           = eecuQuota,
+    projectName         = projectName,
+    projectWebsite      = projectWebsite,
+    contactEntity       = contactEntity,
+    contactAddress      = contactAddress,
+    contactEmail        = contactEmail
+  )
+
+  class(out) <- "sev_config"
+  return(out)
+}
+
+
+#' Get or set the active settings
+#'
+#' Functions use the active settings unless you pass others through their `config`
+#' argument. The active settings last for the R session.
+#'
+#' @param config Settings created with [sev_config()].
+#'
+#' @return `sev_config_get()` returns the active settings, or the default ones if
+#' none were set. `sev_config_set()` returns the previous settings, invisibly.
+#'
+#' @examples
+#' old <- sev_config_set(sev_config(projectCode = "ABC"))
+#' sev_config_get()$projectCode
+#' sev_config_set(old)
+#'
+#' @export
+#'
+
+sev_config_get <- function(){
+  config <- getOption("severus.config")
+  if(is.null(config)){
+    config <- sev_config()
+  }
+  return(config)
+}
+
+
+#' @rdname sev_config_get
+#' @export
+
+sev_config_set <- function(config){
+  if(!is.null(config) && !inherits(config, "sev_config")){
+    stop("config must be created with sev_config().")
+  }
+  old <- getOption("severus.config")
+  options(severus.config = config)
+  return(invisible(old))
+}
+
+
+#' Save settings to a file, or read them back
+#'
+#' The file is plain text (YAML), so it can be read and edited by hand. It may hold
+#' account and project names: keep it out of public repositories.
+#'
+#' @param config Settings created with [sev_config()].
+#' @param path Path of the settings file.
+#' @param overwrite Replace the file if it exists?
+#'
+#' @return `sev_config_read()` returns the settings. `sev_config_write()` returns
+#' the path, invisibly.
+#'
+#' @examples
+#' path <- tempfile(fileext = ".yml")
+#' sev_config_write(sev_config(projectCode = "ABC"), path)
+#' sev_config_read(path)
+#'
+#' @export
+#'
+
+sev_config_read <- function(path){
+
+  if(!file.exists(path)){
+    stop("Settings file not found: ", path)
+  }
+
+  vals <- yaml::read_yaml(path)
+
+  unknown <- setdiff(names(vals), names(formals(sev_config)))
+  if(length(unknown) > 0){
+    stop("Unknown settings in ", path, ": ", paste(unknown, collapse = ", "))
+  }
+
+  vals$datasets <- lapply(unname(vals$datasets), function(x) do.call(sev_dataset, x))
+
+  return(do.call(sev_config, vals))
+}
+
+
+#' @rdname sev_config_read
+#' @export
+
+sev_config_write <- function(config, path, overwrite = FALSE){
+
+  if(!inherits(config, "sev_config")){
+    stop("config must be created with sev_config().")
+  }
+  if(file.exists(path) && !overwrite){
+    stop("The file already exists: ", path, ". Use overwrite = TRUE to replace it.")
+  }
+
+  vals <- unclass(config)
+  vals$datasets <- lapply(unname(vals$datasets), function(x) sev_drop_null(unclass(x)))
+
+  yaml::write_yaml(sev_drop_null(vals), path)
+  return(invisible(path))
+}
+
+
+#' @export
+
+print.sev_config <- function(x, ...){
+
+  show <- function(v) if(is.null(v)) "not set" else paste(v, collapse = ", ")
+
+  cat("<severus settings>\n")
+  cat("  Product names  :", x$projectCode, "...", x$productVersion, "\n")
+  cat("  Datasets       :", if(length(x$datasets)) show(names(x$datasets)) else "not set", "\n")
+  cat("  CRS            :", show(x$crs), "\n")
+  cat("  Region         :", show(x$region), "\n")
+  cat("  Fire year from :", month.name[x$fireYearStart], "\n")
+  cat("  Project folder :", x$projectDir, "\n")
+  cat("  GEE project    :", show(x$geeProject), "\n")
+  cat("  EECU quota     :", show(x$eecuQuota), "\n")
+  return(invisible(x))
+}
+
+
+## ----------------------------------------------------------------------------------- ##
+## INTERNAL HELPERS ----
+## ----------------------------------------------------------------------------------- ##
+
+
+# Find one of the datasets in the settings by name
+sev_dataset_get <- function(name, config = sev_config_get()){
+
+  ds <- config$datasets[[name]]
+
+  if(is.null(ds)){
+    stop("Burned area dataset '", name, "' is not in the settings. ",
+         "Add it with sev_config(datasets = sev_dataset(...)).", call. = FALSE)
+  }
+  return(ds)
+}
+
+
+sev_check_string <- function(x, what, nullOk = FALSE){
+  if(is.null(x) && nullOk){
+    return(invisible(TRUE))
+  }
+  if(!is.character(x) || length(x) != 1 || is.na(x) || !nzchar(x)){
+    stop(what, " must be a single text value.", call. = FALSE)
+  }
+  return(invisible(TRUE))
+}
+
+
+sev_drop_null <- function(x) x[!vapply(x, is.null, logical(1))]

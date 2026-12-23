@@ -11,16 +11,14 @@
 #' @param COG Make Cloud optimized GeoTIFF? (default: FALSE)
 #' @param ... Additional arguments to be passed to the writeRaster function if
 #' writeRast is TRUE.
-#' @return If writeRast is TRUE, the function returns a raster object representing
-#' the modified raster. Otherwise, it returns NULL.
-#' @importFrom terra rast writeRaster
+#' @return The modified raster.
 #' @export
 #'
 
-spt_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
+sev_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
 
   # Read the raster file
-  rst <- rast(rstPath)
+  rst <- terra::rast(rstPath)
 
   # Convert all zeros to NA
   rst[rst == 0] <- NA
@@ -30,61 +28,69 @@ spt_raster_zeros_to_na <- function(rstPath, writeRast=TRUE, COG=FALSE, ...) {
     # Add overviews?
     if(COG){
 
-      writeRaster(rst, rstPath, overwrite=TRUE,
-                  gdal = c("TILED=YES", "COMPRESS=LZW"), ...)
+      terra::writeRaster(rst, rstPath, overwrite=TRUE,
+                         gdal = c("TILED=YES", "COMPRESS=LZW"), ...)
 
-      cat("Writing raster overviews...\n")
-      gdal_addo(rstPath, clean=TRUE)
-      gdal_addo(rstPath)
-      cat("done!\n\n")
+      sf::gdal_addo(rstPath)
 
     }else{
 
-      writeRaster(rst, rstPath, overwrite=TRUE,
-                  gdal = c("COMPRESS=LZW"), ...)
+      terra::writeRaster(rst, rstPath, overwrite=TRUE,
+                         gdal = c("COMPRESS=LZW"), ...)
     }
   }
 
+  if(!writeRast){
+    return(rst)
+  }
+
   # Return the raster object
-  return(rast(rstPath))
+  return(terra::rast(rstPath))
 }
 
 
-#' Project Raster to ETRS89/PT TM06 Coordinate Reference System
+#' Project a raster to another coordinate reference system
 #'
-#' This function projects a raster object or a raster file to the ETRS89/PT TM06 (EPSG:3763)
-#' coordinate reference system.
-#' It can optionally write the projected raster to a new file with the updated CRS code in
-#' the filename.
+#' Projects a raster, or a raster file, to any coordinate reference system. When the
+#' input is a product file, the EPSG code in its name is replaced by the new one.
 #'
-#' @param x A raster object or a character string representing the path to the raster file.
-#' @param writeData A logical value indicating whether to write the projected raster to a
-#' new file. Default is TRUE.
-#' @param outPath A character string representing the output file path for the projected
-#' raster. Ignored if writeData is FALSE.
+#' @param x A raster object or the path to a raster file.
+#' @param crs EPSG code of the new coordinate reference system.
+#' @param writeData Write the projected raster to a new file? Default is TRUE.
+#' @param outPath Path of the new file. If `NULL` and `x` is a product file, the name
+#' is made from it. Ignored if writeData is FALSE.
 #' @param COG Make Cloud optimized GeoTIFF? (default: FALSE)
-#' @param ... Additional arguments to be passed to the project function.
-#' @return If writeData is TRUE, the function returns a raster object representing the
-#' projected raster. Otherwise, it returns NULL.
-#' @importFrom raster rast project res crs
+#' @param ... Additional arguments for [terra::project()], such as `method`. Use
+#' `method = "near"` to keep the original pixel values.
+#'
+#' @return The projected raster.
+#'
+#' @examples
+#' r <- terra::rast(terra::ext(500000, 500300, 4000000, 4000300), resolution = 30,
+#'                  crs = "EPSG:32755", vals = 1:100)
+#' sev_project(r, crs = 3577, writeData = FALSE, method = "near")
+#'
 #' @export
 #'
 
-spt_project_to_pttm06 <- function(x, writeData=TRUE, outPath=NULL, COG=FALSE, ...) {
+sev_project <- function(x, crs, writeData=TRUE, outPath=NULL, COG=FALSE, ...) {
+
+  crsCode <- sev_check_crs(crs)
+  target  <- paste0("EPSG:", crsCode)
 
   if(is.character(x)){
     filePath <- x
-    x <- rast(x)
+    x <- terra::rast(x)
 
-    if(writeData){
-      # Get the file name and extension
-      file_ext <- tools::file_ext(filePath)
-      file_name <- tools::file_path_sans_ext(filePath)
+    if(writeData && is.null(outPath)){
 
-      # Create the backup file name with the suffix _bkp
-      #outPath <- paste0(file_name, "_ETRS89TM06.", file_ext)
-      # Replace the filename CRS code by the ETRS89/PT TM06 (EPSG: 3763)
-      outPath <- spt_replace_crs_code(filePath)
+      # Replace the CRS code in the file name by the new one
+      outPath <- sev_replace_crs_code(filePath,
+                                      from = terra::crs(x, describe = TRUE)$code,
+                                      to   = crsCode)
+      if(outPath == filePath){
+        stop("Could not make a new name from ", basename(filePath), ". Set outPath.")
+      }
     }
   }else{
     if(writeData && is.null(outPath)){
@@ -95,33 +101,20 @@ spt_project_to_pttm06 <- function(x, writeData=TRUE, outPath=NULL, COG=FALSE, ..
   # Transform the raster to the target coordinate reference system
   if(writeData){
 
+    rst <- terra::project(x,
+                          target,
+                          res=terra::res(x)[1],
+                          overwrite=TRUE,
+                          filename=outPath,
+                          gdal = c(if(COG) "TILED=YES", "COMPRESS=LZW"), ...)
 
     # Add overviews?
     if(COG){
-
-      rst <- project(x,
-                     crs("EPSG:3763"),
-                     res=res(x)[1],
-                     overwrite=TRUE,
-                     filename=outPath,
-                     gdal = c("TILED=YES", "COMPRESS=LZW"), ...)
-
-      cat("Writing raster overviews...\n")
-      gdal_addo(outPath, clean=TRUE)
-      gdal_addo(outPath)
-      cat("done!\n\n")
-    }else{
-
-      rst <- project(x,
-                     crs("EPSG:3763"),
-                     res=res(x)[1],
-                     overwrite=TRUE,
-                     filename=outPath,
-                     gdal = c("COMPRESS=LZW"), ...)
+      sf::gdal_addo(outPath)
     }
 
   }else{
-    rst <- project(x, crs("EPSG:3763"), res=res(x)[1])
+    rst <- terra::project(x, target, res=terra::res(x)[1], ...)
   }
 
   # Return the new raster object
