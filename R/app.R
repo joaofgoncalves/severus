@@ -176,6 +176,7 @@ sev_page_plan <- function(config){
 
   s    <- sev_sensors()
   sat  <- unique(s$satCode)
+  names(sat) <- paste0(sat, ": ", s$name[match(sat, s$satCode)])
   base <- setdiff(sev_task_values(config)$baseIndex, NA)
 
   bslib::navset_card_tab(

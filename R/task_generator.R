@@ -28,9 +28,8 @@ sev_task_values <- function(config = sev_config_get()){
     # MODIS products
     modisProduct = c(stats::na.omit(sev_sensors()$modisProduct), NA), # NA if not MODIS
 
-    # Spectral indices
-    baseIndex = c("NBR", "NDVI", "EVI", "TCTB", "TCTG", "TCTW",
-                  "NBRSWIR", "MIRBI", "CSI", "NBRP", "BAI", "DBSI", "NBR2", "GEMI", "SAVI", "MSAVI", "NDWI"),
+    # Spectral indices, and the ones added with sev_index()
+    baseIndex = c(SEV_INDICES, names(config$indices)),
 
     # Severity indicators
     severityIndicator = c("DELTA", "DLT", "RDELTA", "RDT", "RBR"),

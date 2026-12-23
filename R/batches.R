@@ -51,10 +51,25 @@ sev_fires_table <- function(fires, crs){
 }
 
 
+# Dates of an asset are used as they are written, so another format must be described
+sev_check_date_text <- function(x){
+
+  x   <- x[!is.na(x) & x != ""]
+  bad <- x[!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x)]
+  if(length(bad) == 0) return(invisible(TRUE))
+
+  format <- sev_guess_dates(bad)$format
+  stop("Ignition dates are not written as YYYY-MM-DD, for example \"", bad[1], "\". Set dateFormat in sev_dataset()",
+       if(nzchar(format)) paste0(", here \"", format, "\""), ".", call. = FALSE)
+}
+
+
 sev_fires_frame <- function(x){
-  num <- function(v) as.numeric(unlist(v))
+  num  <- function(v) as.numeric(unlist(v))
+  date <- substr(as.character(unlist(x[[2]])), 1, 10)
+  sev_check_date_text(date)
   data.frame(id       = as.character(unlist(x[[1]])),
-             fireDate = as.Date(substr(as.character(unlist(x[[2]])), 1, 10)),
+             fireDate = as.Date(date),
              areaHa   = num(x[[3]]),
              xmin = num(x[[4]]), ymin = num(x[[5]]),
              xmax = num(x[[6]]), ymax = num(x[[7]]))

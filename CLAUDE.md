@@ -71,7 +71,9 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 `sev_gee_process_task()` exports one task in a single file, without the job engine.
 
-**Adding an index** means editing `gee_indices.R`, the lookup in `gee_calc.R`, the name and formula in `metadata.R`, and `sev_task_values()`. A new sensor also needs `gee_data.R`, `gee_prepare.R` and `sev_sensors()`.
+**Adding an index** means editing `gee_indices.R` (with `SEV_INDICES`), the lookup in `gee_calc.R`, and the name and formula in `metadata.R`. Users add theirs with `sev_index()`, a formula kept in `config$indices` and copied to each job. A test compares the formula in the metadata with the calculated one.
+
+**Adding a satellite** means an entry in `sev_sensor_data()` (collection, bands with common names, mask, scale), a row in `sev_sensors()`, and its cost in `SEV_EECU_RATE`. The first satellites keep their own code in `gee_data.R`, `gee_prepare.R` and the lookups. Check real pixel values first: the catalogue does not always give the scale, and band names can mislead (VIIRS `SWIR3` is the common `SWIR2`).
 
 ## Product conventions
 

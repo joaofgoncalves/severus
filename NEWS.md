@@ -1,3 +1,19 @@
+# severus 0.4.0
+
+* Harmonized Landsat Sentinel-2 can be used: `HLS`, or its parts `HLSL30` and `HLSS30`.
+  It joins Landsat 8 and 9 and Sentinel-2, with an image every few days at 30 m.
+* VIIRS can be used: `VIIRS`, or its satellites `VNP13A1` (S-NPP) and `VJ213A1` (NOAA-21).
+  It continues the MODIS series at 500 m, because Terra stopped in December 2026.
+* `sev_index()` adds your own spectral index, as a formula.
+* `sev_sensors()` lists the bands of each satellite, and `sev_task_check()` uses them to say
+  which bands an index lacks.
+* Dates of an Earth Engine asset that are not written as `YYYY-MM-DD`, and have no
+  `dateFormat`, now stop with a message before anything is sent.
+* Tasselled cap in merged Landsat (`LTH`) uses the coefficients of OLI for all images,
+  because TM and ETM+ reflectance is adjusted to OLI before.
+* Index formulas in the metadata are now the same as the calculated ones. The minus sign of
+  NBRSWIR, MIRBI and NBRP was not written.
+
 # severus 0.3.0
 
 First release. It includes everything listed under 0.2.0 and 0.1.0, which were not released.

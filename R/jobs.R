@@ -107,7 +107,7 @@ sev_job_add <- function(tasks, provisional = FALSE, note = NA, config = sev_conf
       for(i in seq_len(nrow(jobs))){
 
         job  <- as.list(jobs[i, ])
-        text <- as.character(sev_job_config_text(config, job$burntAreaDataset))
+        text <- as.character(sev_job_config_text(config, job$burntAreaDataset, job$baseIndex))
 
         same <- sev_db_get(con, paste(
           "SELECT jobID FROM jobs WHERE status != 'cancelled' AND config = ? AND indicators = ? AND",

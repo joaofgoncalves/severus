@@ -1302,3 +1302,121 @@ sev_calc_tctw_mod09a1 <- function(img){
 }
 
 
+## ----------------------------------------------------------------------------------- ##
+## INDICES OF THE USER ----
+## ----------------------------------------------------------------------------------- ##
+
+
+#' Add your own spectral index
+#'
+#' Describes a spectral index with a formula, so it can be used like the ones of the package.
+#' Give it to [sev_config()] in `indices`, and use its code as `baseIndex`.
+#'
+#' @param code Short code, used in tasks and file names. Capital letters and numbers.
+#' @param formula Formula with the names of the bands: `Blue`, `Green`, `Red`, `NIR`, `SWIR1`
+#' and `SWIR2`. Some satellites also have `Coastal`, `RE1` to `RE4` and `NIR2`: see
+#' [sev_sensors()]. Use `+ - * / **`, parentheses, comparisons (1 if true, 0 if false), and
+#' the functions `pow`, `sqrt`, `abs`, `exp`, `log`, `log10`, `min` and `max`.
+#' @param name Full name, for the metadata.
+#'
+#' @return A list of class `sev_index`.
+#'
+#' @details
+#' Bands are reflectance, from 0 to 1.
+#'
+#' Severity is the index before the fire minus the index after it. If your index rises after
+#' a fire, multiply it by -1, so that burned areas have positive values.
+#'
+#' `RBR` divides by the index before the fire plus 1.001, which was designed for indices
+#' from -1 to 1, such as NBR. For other ranges use `DELTA`.
+#'
+#' @examples
+#' ndii <- sev_index("NDII2", "(NIR - SWIR2) / (NIR + SWIR2 + Red)", "NBR with the red band")
+#' config <- sev_config(indices = ndii)
+#' "NDII2" %in% sev_task_values(config)$baseIndex
+#'
+#' @export
+#'
+
+sev_index <- function(code, formula, name = code){
+
+  sev_check_string(code, "code")
+  sev_check_string(formula, "formula")
+  sev_check_string(name, "name")
+
+  if(!grepl("^[A-Z][A-Z0-9]*$", code)){
+    stop("code can only have capital letters and numbers, and starts with a letter.", call. = FALSE)
+  }
+  if(code %in% SEV_INDICES){
+    stop("The package already has an index called ", code, ". Choose another code.", call. = FALSE)
+  }
+
+  # Find mistakes now, and not after the export starts
+  bands <- sev_formula_bands(formula)
+  words <- sev_formula_words(formula)
+  bad   <- setdiff(words, c(SEV_BANDS, names(SEV_FORMULA_FUNS)))
+  if(length(bad) > 0){
+    stop("Unknown band or function in the formula: ", paste(bad, collapse = ", "),
+         ". The bands are ", paste(SEV_BANDS, collapse = ", "), ".", call. = FALSE)
+  }
+  if(length(bands) == 0){
+    stop("The formula has no bands.", call. = FALSE)
+  }
+  value <- tryCatch(sev_formula_value(formula, stats::setNames(seq(0.1, 0.4, length.out = length(bands)), bands)),
+                    error = function(e) NULL)
+  if(!is.numeric(value) && !is.logical(value) || length(value) != 1){
+    stop("The formula cannot be calculated: ", formula, call. = FALSE)
+  }
+
+  out <- list(code = code, formula = formula, name = name)
+  class(out) <- "sev_index"
+  return(out)
+}
+
+
+# Indices of the package
+SEV_INDICES <- c("NBR", "NDVI", "EVI", "TCTB", "TCTG", "TCTW", "NBRSWIR", "MIRBI", "CSI", "NBRP",
+                 "BAI", "DBSI", "NBR2", "GEMI", "SAVI", "MSAVI", "NDWI")
+
+# Common names of the bands
+SEV_BANDS <- c("Coastal", "Blue", "Green", "Red", "RE1", "RE2", "RE3", "RE4", "NIR", "NIR2", "SWIR1", "SWIR2")
+
+# What a formula can use, with the names of Earth Engine
+SEV_FORMULA_FUNS <- list(pow = `^`, sqrt = sqrt, abs = abs, exp = exp, log = log, log10 = log10, min = min, max = max)
+
+
+# Names in a formula, without the numbers (such as 1e-3)
+sev_formula_words <- function(formula){
+  if(is.null(formula)) return(character())
+  unique(regmatches(formula, gregexpr("(?<![A-Za-z0-9.])[A-Za-z][A-Za-z0-9_.]*", formula, perl = TRUE))[[1]])
+}
+
+
+# Bands of a formula. The formulas of the package have some names in capitals.
+sev_formula_bands <- function(formula){
+  SEV_BANDS[toupper(SEV_BANDS) %in% toupper(sev_formula_words(formula))]
+}
+
+
+# Value of a formula in R, to check it. Only arithmetic can be used.
+sev_formula_value <- function(formula, bands){
+  ops  <- c("(", "+", "-", "*", "/", "^", "<", ">", "<=", ">=", "==", "!=")
+  env  <- list2env(c(as.list(bands), SEV_FORMULA_FUNS, stats::setNames(lapply(ops, get, envir = baseenv()), ops)),
+                   envir = new.env(parent = emptyenv()))
+  code <- parse(text = formula, keep.source = FALSE)
+  if(length(code) != 1) stop("One formula is needed.")
+  eval(code[[1]], env)
+}
+
+
+# Index of a formula, in Earth Engine
+sev_calc_formula <- function(img, index){
+
+  bands <- sev_formula_bands(index$formula)
+  out   <- ee$Image(img$expression(index$formula, lapply(stats::setNames(bands, bands), function(b) img$select(b))))
+
+  out <- out$set("system:time_start", img$get("system:time_start"))
+  out <- out$rename(index$code)
+  out <- out$copyProperties(img)
+  return(out)
+}

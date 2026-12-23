@@ -7,11 +7,23 @@
 #' @param baseIndex The spectral index to be calculated (character).
 #' @param satCode The satellite code (character). Default is NULL.
 #' @param modisProduct The MODIS product (character). Default is NULL.
+#' @param config Settings created with [sev_config()], with your own indices.
 #' @return The spectral index calculation function.
 #' @export
 #'
 
-sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
+sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL, config=sev_config_get()){
+
+  # Index of the user, see sev_index()
+  userIndex <- config$indices[[baseIndex]]
+  if(!is.null(userIndex)){
+    return(function(img) sev_calc_formula(img, userIndex))
+  }
+
+  # HLS has the reflectance of Landsat 8
+  if(!is.null(satCode) && satCode %in% c("HLSL30", "HLSS30")){
+    satCode <- "L8OLI"
+  }
 
   if((baseIndex %in% c("TCTB","TCTG","TCTW","NBRP")) && is.null(satCode)){
     stop("The spectral index is specific to a satellite which has not been defined. Check satCode")
@@ -50,7 +62,9 @@ sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL){
       L8OLI = sev_calc_nbrp,
       L9OLI = sev_calc_nbrp,
       MOD   = sev_calc_nbrp,
-      MYD   = sev_calc_nbrp
+      MYD   = sev_calc_nbrp,
+      VNP13A1 = sev_calc_nbrp,
+      VJ213A1 = sev_calc_nbrp
     ),
 
     TCTB = list(
@@ -113,6 +127,12 @@ sev_get_mask_fun <- function(satCode, modisProduct=NULL, config=sev_config_get()
   snow    <- config$maskSnow
   dilated <- config$maskDilated
 
+  # Satellites described in sev_sensor_data()
+  sensor <- sev_sensor_data(satCode)
+  if(!is.null(sensor)){
+    return(function(img) sensor$mask(img, dilated=dilated, snow=snow))
+  }
+
   s2 <- if(config$s2CloudMask == "csplus"){
     function(img) sev_mask_clouds_s2cs(img, threshold=config$s2ClearScore, snow=snow)
   }else{
@@ -167,6 +187,12 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 
   if((satCode %in% c("L5TM", "L7ETM", "L8OLI", "L9OLI")) && is.null(procLevel)){
     stop("Processing level (procLevel) must be defined")
+  }
+
+  # Satellites described in sev_sensor_data()
+  sensor <- sev_sensor_data(satCode)
+  if(!is.null(sensor)){
+    return(sensor$scale)
   }
 
   scaleFuns <- list(
@@ -463,7 +489,10 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
 
   cloud_mask_fun = sev_get_mask_fun(satCode, modisProduct, config)
   scale_data_fun = sev_get_scale_fun(satCode, procLevel, modisProduct)
-  base_index_fun = sev_get_index_fun(baseIndex, satCode, modisProduct)
+
+  # TM and ETM+ adjusted to OLI also use the tasseled cap of OLI
+  toOLI          = harmonize && satCode %in% c("L5TM", "L7ETM")
+  base_index_fun = sev_get_index_fun(baseIndex, if(toOLI) "L8OLI" else satCode, modisProduct, config)
 
   if(is.null(base_index_fun)){
     stop("Index ", baseIndex, " is not available for ", satCode, ".")
@@ -477,7 +506,7 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
   }
 
   # Adjust TM and ETM+ to OLI
-  if(harmonize && satCode %in% c("L5TM", "L7ETM")){
+  if(toOLI){
     steps = c(steps, sev_adjust_etm_oli)
   }
 

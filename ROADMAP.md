@@ -175,10 +175,17 @@ Metrics are calculated locally from the downloaded rasters, so they add no GEE c
 
 **Test with only the app (23 December 2026).** A file with three fires in Australia was uploaded, planned and run. A project that does not exist was used to force a failure: the reason was shown and nothing was lost. After correcting it, the same job finished and its raster was on the map. One fire was also followed for 9 months with metrics and control.
 
-### M7. More satellites and indices
+### M7. More satellites and indices (done)
 
 - One table describes each sensor (collection, bands, scale, mask, resolution, dates), so adding one no longer means editing five files. Users can register their own index.
 - **HLS** first, then **VIIRS** as the MODIS successor. The catalogue lists no scale factors for either, so real pixel values are checked first.
+
+**What was found (23 December 2026).**
+
+- HLS and VIIRS values are already reflectance, so nothing is scaled. HLS and Landsat 8 agree within about 0.002 in four regions.
+- The VIIRS bands `SWIR1` to `SWIR3` are at 1.24, 1.61 and 2.25 um. NBR needs the last one. `VNP09H1` has no such band, so `VNP13A1` and `VJ213A1` are used.
+- VIIRS pixels rated 0 to 3 in `pixel_reliability` agree equally well with Landsat 8; those rated as shadow, snow or cloud do not.
+- The code of the existing satellites was kept as it was. New ones are described only by data in `sev_sensor_data()`, so adding one means an entry there, a row in `sev_sensors()` and its cost.
 
 ### M8. Documentation and 1.0.0
 

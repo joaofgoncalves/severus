@@ -11,14 +11,20 @@
 #'
 #' @return A data frame with one row per satellite code and MODIS product: `satCode`,
 #' `modisProduct`, `name`, `resolution` (metres), `start` and `end` (`NA` while the
-#' satellite is active), and `lagDays`, the usual wait until images are available.
+#' satellite is active), `lagDays`, the usual wait until images are available, and `bands`,
+#' the bands that a spectral index can use. All satellites have the same band names.
 #'
 #' @details
 #' `lagDays` is an approximate value, used to decide when a time window is complete.
 #' Landsat images take longest because the final version (Tier 1) is published some
 #' weeks after the image is taken.
 #'
-#' `LTH` joins all Landsat satellites.
+#' `LTH` joins all Landsat satellites, `HLS` the two parts of NASA's Harmonized Landsat
+#' Sentinel-2, and `VIIRS` the satellites S-NPP and NOAA-21.
+#'
+#' `HLS` has an image every few days, with Sentinel-2 adjusted to Landsat 8. `VIIRS`
+#' (vegetation products of 16 days) continues the MODIS series: Terra stopped in December
+#' 2026. Its bands are wider than those of MODIS, so do not mix the two in one series.
 #'
 #' @examples
 #' sev_sensors()
@@ -29,17 +35,23 @@
 sev_sensors <- function(){
 
   sensors <- read.csv(text = "
-satCode,modisProduct,name,resolution,start,end,lagDays
-S2MSI,,Sentinel-2a/b/c/MSI,20,2017-03-28,,5
-L5TM,,Landsat-5/TM,30,1984-03-16,2012-05-05,30
-L7ETM,,Landsat-7/ETM+,30,1999-05-28,2024-01-19,30
-L8OLI,,Landsat-8/OLI,30,2013-03-18,,30
-L9OLI,,Landsat-9/OLI,30,2021-10-31,,30
-LTH,,\"Landsat Harmonized (LT-5,7,8,9)\",30,1984-03-16,,30
-MOD,MOD09A1,Terra/MODIS,500,2000-02-18,2026-12-01,20
-MOD,MOD13Q1,Terra/MODIS,250,2000-02-18,2026-12-01,30
-MYD,MYD09A1,Aqua/MODIS,500,2002-07-04,,20
-MYD,MYD13Q1,Aqua/MODIS,250,2002-07-04,,30
+satCode,modisProduct,name,resolution,start,end,lagDays,bands
+S2MSI,,Sentinel-2a/b/c/MSI,20,2017-03-28,,5,Blue Green Red RE1 RE2 RE3 NIR RE4 SWIR1 SWIR2
+L5TM,,Landsat-5/TM,30,1984-03-16,2012-05-05,30,Blue Green Red NIR SWIR1 SWIR2
+L7ETM,,Landsat-7/ETM+,30,1999-05-28,2024-01-19,30,Blue Green Red NIR SWIR1 SWIR2
+L8OLI,,Landsat-8/OLI,30,2013-03-18,,30,Coastal Blue Green Red NIR SWIR1 SWIR2
+L9OLI,,Landsat-9/OLI,30,2021-10-31,,30,Coastal Blue Green Red NIR SWIR1 SWIR2
+LTH,,\"Landsat Harmonized (LT-5,7,8,9)\",30,1984-03-16,,30,Blue Green Red NIR SWIR1 SWIR2
+HLS,,Harmonized Landsat Sentinel-2 (L30 and S30),30,2013-04-11,,5,Blue Green Red NIR SWIR1 SWIR2
+HLSL30,,Landsat-8/9 of HLS,30,2013-04-11,,5,Blue Green Red NIR SWIR1 SWIR2
+HLSS30,,Sentinel-2 of HLS,30,2015-11-28,,5,Blue Green Red NIR SWIR1 SWIR2
+MOD,MOD09A1,Terra/MODIS,500,2000-02-18,2026-12-01,20,Blue Green Red NIR NIR2 SWIR1 SWIR2
+MOD,MOD13Q1,Terra/MODIS,250,2000-02-18,2026-12-01,30,Blue Red NIR SWIR2
+MYD,MYD09A1,Aqua/MODIS,500,2002-07-04,,20,Blue Green Red NIR NIR2 SWIR1 SWIR2
+MYD,MYD13Q1,Aqua/MODIS,250,2002-07-04,,30,Blue Red NIR SWIR2
+VIIRS,,VIIRS of S-NPP and NOAA-21,500,2012-01-17,,60,Blue Green Red NIR NIR2 SWIR1 SWIR2
+VNP13A1,,S-NPP/VIIRS,500,2012-01-17,,60,Blue Green Red NIR NIR2 SWIR1 SWIR2
+VJ213A1,,NOAA-21/VIIRS,500,2023-02-10,,30,Blue Green Red NIR NIR2 SWIR1 SWIR2
 ", na.strings = "", strip.white = TRUE)
 
   sensors$start <- as.Date(sensors$start)
@@ -72,14 +84,65 @@ sev_sensor_get <- function(satCode, modisProduct = NA, procLevel = "L2A"){
 }
 
 
-# Satellites joined in a task: all Landsat with images between two dates, or one
+# Satellites that are described only by data: the collection, its bands with the common
+# names, and the functions that mask clouds and scale the values. To add one, write it here,
+# in sev_sensors(), and its cost in SEV_EECU_RATE.
+sev_sensor_data <- function(satCode){
+
+  viirs <- c(Blue = "blue_reflectance", Green = "green_reflectance", Red = "red_reflectance",
+             NIR   = "NIR_reflectance",
+             NIR2  = "SWIR1_reflectance",   # 1.24 um, as the NIR2 of MODIS
+             SWIR1 = "SWIR2_reflectance",   # 1.61 um
+             SWIR2 = "SWIR3_reflectance",   # 2.25 um
+             QA    = "pixel_reliability")
+
+  # Values are already reflectance, so there is nothing to scale
+  no_scale <- function(img) img
+
+  sensors <- list(
+
+    HLSL30 = list(
+      collection = "NASA/HLS/HLSL30/v002",
+      bands      = c(Blue = "B2", Green = "B3", Red = "B4", NIR = "B5", SWIR1 = "B6",
+                     SWIR2 = "B7", QA = "Fmask"),
+      mask       = sev_mask_clouds_hls,
+      scale      = no_scale),
+
+    # NIR is the narrow band (B8A), which is the one adjusted to Landsat 8
+    HLSS30 = list(
+      collection = "NASA/HLS/HLSS30/v002",
+      bands      = c(Blue = "B2", Green = "B3", Red = "B4", NIR = "B8A", SWIR1 = "B11",
+                     SWIR2 = "B12", QA = "Fmask"),
+      mask       = sev_mask_clouds_hls,
+      scale      = no_scale),
+
+    VNP13A1 = list(
+      collection = "NASA/VIIRS/002/VNP13A1",
+      bands      = viirs,
+      mask       = sev_mask_clouds_viirs,
+      scale      = no_scale),
+
+    VJ213A1 = list(
+      collection = "NASA/VIIRS/002/VJ213A1",
+      bands      = viirs,
+      mask       = sev_mask_clouds_viirs,
+      scale      = no_scale)
+  )
+  return(sensors[[satCode]])
+}
+
+
+# Satellites joined in a task: those with images between two dates, or only one
 sev_sensor_members <- function(satCode, from = NULL, to = NULL){
 
-  if(satCode != "LTH"){
+  members <- switch(satCode,
+                    LTH   = c("L5TM", "L7ETM", "L8OLI", "L9OLI"),
+                    HLS   = c("HLSL30", "HLSS30"),
+                    VIIRS = c("VNP13A1", "VJ213A1"))
+
+  if(is.null(members)){
     return(satCode)
   }
-
-  members <- c("L5TM", "L7ETM", "L8OLI", "L9OLI")
 
   if(!is.null(from) && !is.null(to)){
     active <- vapply(members, function(x){
@@ -176,17 +239,23 @@ sev_task_check <- function(task, config = sev_config_get(), fireDates = NULL,
 
   # Can the satellite provide the index?
   for(member in sev_sensor_members(sat)){
-    fun <- tryCatch(sev_get_index_fun(sev_base_index(task), member, sev_modis_product(task)),
+    fun <- tryCatch(sev_get_index_fun(sev_base_index(task), member, sev_modis_product(task), config),
                     error = function(e) NULL)
     if(is.null(fun)){
       problems <- c(problems, paste0("Index ", sev_base_index(task),
                                      " is not available for ", member, "."))
     }
   }
-  if(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1") &&
-     !(sev_base_index(task) %in% c("NBR", "NDVI", "EVI", "CSI", "SAVI", "MSAVI", "GEMI", "BAI"))){
-    problems <- c(problems, paste("Product", sev_modis_product(task),
-                                  "does not have the bands for", paste0(sev_base_index(task), ".")))
+  needed <- sev_formula_bands(sev_index_formula(sev_base_index(task), sat, config))
+  absent <- setdiff(needed, strsplit(sensor$bands, " ")[[1]])
+  if(length(absent) > 0 && length(problems) == 0){
+    problems <- c(problems, paste0(if(is.na(sensor$modisProduct)) sat else sensor$modisProduct,
+                                   " does not have the bands for ", sev_base_index(task), ": ",
+                                   paste(absent, collapse = ", "), "."))
+  }
+
+  if(!is.null(sev_sensor_data(sev_sensor_members(sat)[1])) && sev_proc_level(task) %in% c("L1", "L1C")){
+    problems <- c(problems, paste0(sat, " only has surface reflectance: use procLevel = \"L2A\"."))
   }
 
   if(config$maskSnow && sat == "S2MSI" && sev_proc_level(task) %in% c("L1", "L1C")){

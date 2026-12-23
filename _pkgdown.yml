@@ -70,6 +70,7 @@ reference:
   - sev_bitwise_extract
 - title: Spectral indices
   contents:
+  - sev_index
   - starts_with("sev_calc_")
 - title: Text helpers
   contents:

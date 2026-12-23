@@ -123,7 +123,8 @@ sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
 #' @param satCode Character. Satellite code specifying the satellite mission. Supported
 #' values are "S2MSI" (Sentinel-2), "MOD" (MODIS), "MYD" (Aqua/MODIS), "MCD"
 #' (Combined Aqua/Terra MODIS), "L5TM" (Landsat-5/TM), "L7ETM" (Landsat-7/ETM),
-#' "L8OLI" (Landsat-8/OLI) and "L9OLI" (Landsat-9/OLI).
+#' "L8OLI" (Landsat-8/OLI), "L9OLI" (Landsat-9/OLI), "HLSL30" and "HLSS30" (Harmonized
+#' Landsat Sentinel-2), "VNP13A1" (S-NPP/VIIRS) and "VJ213A1" (NOAA-21/VIIRS).
 #' @param procLevel Character. Processing level of the satellite imagery. Supported
 #' values depend on the satellite mission. For Sentinel-2, supported values are "L2A"
 #' and "L1C". For Landsat missions, supported values are "L2A" and "L1C". Default is "L2A".
@@ -459,6 +460,18 @@ sev_gee_collection <- function(satCode = "S2MSI",
     } else {
       stop("Landsat-9: Processing level value in procLevel is not supported")
     }
+  }
+
+  ## ----------------------------------------------------------------------- ##
+  ## Other missions, described in sev_sensor_data() ----
+  ## ----------------------------------------------------------------------- ##
+
+  else if (!is.null(sev_sensor_data(satCode))) {
+
+    sensor = sev_sensor_data(satCode)
+    imCol  = ee$ImageCollection(sensor$collection) %>%
+      ee$ImageCollection$select(unname(sensor$bands), names(sensor$bands))
+    return(imCol)
   }
   else{
     stop("Satellite code not available or malformed!")

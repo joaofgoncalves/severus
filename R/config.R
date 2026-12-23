@@ -101,6 +101,7 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @param productVersion Version label at the end of every product file name.
 #' @param productVersionFull Full version number, written to the metadata.
 #' @param datasets One [sev_dataset()] or a list of them.
+#' @param indices Your own spectral indices: one [sev_index()] or a list of them.
 #' @param crs Coordinate system of the products: an EPSG code, or `"auto"` to
 #' choose one from `region` with [sev_crs_choose()].
 #' @param region Area to process, as `c(xmin, ymin, xmax, ymax)` in degrees.
@@ -131,8 +132,8 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' `"gcs"` (Google Cloud Storage).
 #' @param driveFolder Folder that receives the exports.
 #' @param bucket Google Cloud Storage bucket, when `storage = "gcs"`.
-#' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
-#' stored for the usage warnings planned for the job engine.
+#' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to stop
+#' sending work: see [sev_job_run()].
 #' @param projectName,projectWebsite,contactEntity,contactAddress,contactEmail
 #' Project details written to the product metadata.
 #'
@@ -157,6 +158,7 @@ sev_config <- function(projectCode        = "SEV",
                        productVersion     = "v03",
                        productVersionFull = "v3.0.0",
                        datasets           = list(),
+                       indices            = list(),
                        crs                = "auto",
                        region             = NULL,
                        fireYearStart      = 1,
@@ -213,6 +215,18 @@ sev_config <- function(projectCode        = "SEV",
   }
   names(datasets) <- vapply(datasets, function(x) x$name, character(1))
 
+  # Accept a single index or a list of them
+  if(inherits(indices, "sev_index")){
+    indices <- list(indices)
+  }
+  if(!is.list(indices) || !all(vapply(indices, inherits, logical(1), "sev_index"))){
+    stop("indices must be created with sev_index().")
+  }
+  names(indices) <- vapply(indices, function(x) x$code, character(1))
+  if(anyDuplicated(names(indices))){
+    stop("Each index needs its own code.")
+  }
+
   if(!identical(crs, "auto")){
     crs <- sev_check_crs(crs)
   }
@@ -263,6 +277,7 @@ sev_config <- function(projectCode        = "SEV",
     productVersion     = productVersion,
     productVersionFull = productVersionFull,
     datasets           = datasets,
+    indices            = indices,
     crs                = crs,
     region             = region,
     fireYearStart      = as.integer(fireYearStart),
@@ -367,6 +382,7 @@ sev_config_read <- function(path){
   }
 
   vals$datasets <- lapply(unname(vals$datasets), function(x) do.call(sev_dataset, x))
+  vals$indices  <- lapply(unname(vals$indices), function(x) do.call(sev_index, x))
 
   return(do.call(sev_config, vals))
 }
@@ -386,6 +402,7 @@ sev_config_write <- function(config, path, overwrite = FALSE){
 
   vals <- unclass(config)
   vals$datasets <- lapply(unname(vals$datasets), function(x) sev_drop_null(unclass(x)))
+  vals$indices  <- if(length(vals$indices) > 0) lapply(unname(vals$indices), unclass)
 
   yaml::write_yaml(sev_drop_null(vals), path)
   return(invisible(path))

@@ -142,10 +142,13 @@ SEV_JOB_CONFIG <- c("projectCode", "productVersion", "productVersionFull", "crs"
                     "fireLoop", "batchFires", "batchWidth", "extraLayers")
 
 
-sev_job_config_text <- function(config, dataset){
+sev_job_config_text <- function(config, dataset, baseIndex){
   out <- config[SEV_JOB_CONFIG]
   out$region  <- if(!is.null(config$region)) as.list(config$region)
   out$dataset <- unclass(sev_dataset_get(dataset, config))
+  if(!is.null(config$indices[[baseIndex]])){
+    out$index <- unclass(config$indices[[baseIndex]])
+  }
   jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", digits = NA)
 }
 
@@ -165,5 +168,8 @@ sev_job_config <- function(job, config){
   }
   out$datasets <- list(dataset)
   names(out$datasets) <- dataset$name
+  if(!is.null(saved$index)){
+    out$indices[[saved$index$code]] <- do.call(sev_index, saved$index)
+  }
   return(out)
 }

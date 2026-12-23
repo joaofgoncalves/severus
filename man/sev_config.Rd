@@ -9,6 +9,7 @@ sev_config(
   productVersion = "v03",
   productVersionFull = "v3.0.0",
   datasets = list(),
+  indices = list(),
   crs = "auto",
   region = NULL,
   fireYearStart = 1,
@@ -42,6 +43,8 @@ sev_config(
 \item{productVersionFull}{Full version number, written to the metadata.}
 
 \item{datasets}{One \code{\link[=sev_dataset]{sev_dataset()}} or a list of them.}
+
+\item{indices}{Your own spectral indices: one \code{\link[=sev_index]{sev_index()}} or a list of them.}
 
 \item{crs}{Coordinate system of the products: an EPSG code, or \code{"auto"} to
 choose one from \code{region} with \code{\link[=sev_crs_choose]{sev_crs_choose()}}.}
@@ -90,8 +93,8 @@ quota for batches of more than about 50 fires.}
 
 \item{bucket}{Google Cloud Storage bucket, when \code{storage = "gcs"}.}
 
-\item{eecuQuota}{Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
-stored for the usage warnings planned for the job engine.}
+\item{eecuQuota}{Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to stop
+sending work: see \code{\link[=sev_job_run]{sev_job_run()}}.}
 
 \item{projectName, projectWebsite, contactEntity, contactAddress, contactEmail}{Project details written to the product metadata.}
 }

@@ -299,6 +299,7 @@ sev_monitor_same <- function(dir, areas, water, config){
                 shape    = shape(areas$burned),
                 settings = cli::hash_md5(as.character(jsonlite::toJSON(config[c("crs", "s2CloudMask", "s2ClearScore", "maskDilated", "maskSnow")], null = "null"))))
   if(!is.null(areas$control)) new$control <- paste(shape(areas$control), water)
+  for(index in config$indices) new[[paste("formula of", index$code)]] <- index$formula
 
   path <- file.path(dir, "monitor.json")
   if(file.exists(path)){
@@ -307,7 +308,7 @@ sev_monitor_same <- function(dir, areas, water, config){
     both  <- intersect(names(old), names(new))
     diff  <- both[!vapply(both, function(x) identical(old[[x]], new[[x]]), logical(1))]
     if(length(diff) > 0){
-      stop("Fire ", areas$burned$fire_id, " already has results with another ", paste(names[diff], collapse = " and "),
+      stop("Fire ", areas$burned$fire_id, " already has results with another ", paste(ifelse(diff %in% names(names), names[diff], diff), collapse = " and "),
            ". Use another folder, or remove ", dir, ".", call. = FALSE)
     }
     new <- utils::modifyList(old, new)

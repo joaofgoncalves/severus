@@ -4,14 +4,14 @@ Burn severity mapping with Google Earth Engine, in R.
 
 `severus` calculates burn severity rasters from satellite time series for any set of dated burned area polygons, anywhere in the world. Each fire is compared with the same period of a year before it, using cloud-masked median composites and the ignition date of that fire.
 
-> **Status: in development.** Catalogues, monitoring of single fires and the app work for any region. More satellites and full guides come next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
+> **Status: in development.** Catalogues, monitoring of single fires and the app work for any region. Full guides come next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
 
 ## What it covers
 
 | | Options |
 |---|---|
-| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or merged), MODIS |
-| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others |
+| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or merged), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See `sev_sensors()` |
+| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with `sev_index()` |
 | Severity indicators | Delta, relativised delta (RdNBR-type) and Relativized Burn Ratio (RBR) |
 | Time windows | Composites ending 3, 6, 9 or 12 months after the fire, or any other number of months |
 

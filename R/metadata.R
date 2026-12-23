@@ -59,6 +59,8 @@ sev_meta_fill <- function(metaTemplate, metaList) {
 #'
 #' @param spiAcronym The acronym of the spectral index.
 #'
+#' @param config Settings created with [sev_config()], with your own indices.
+#'
 #' @return Character. The full name of the spectral index corresponding to
 #' the given acronym.
 #'
@@ -68,7 +70,12 @@ sev_meta_fill <- function(metaTemplate, metaList) {
 #' @export
 #'
 
-sev_index_name <- function(spiAcronym) {
+sev_index_name <- function(spiAcronym, config = sev_config_get()) {
+
+  if(!is.null(config$indices[[spiAcronym]])){
+    return(config$indices[[spiAcronym]]$name)
+  }
+
   spiNames <- list(
     NBR     = "Normalized Burn Ratio",
     NDVI    = "Normalized Difference Vegetation Index",
@@ -108,6 +115,7 @@ sev_index_name <- function(spiAcronym) {
 #'
 #' @param spiAcronym The acronym of the spectral index.
 #' @param satCode The satellite code.
+#' @param config Settings created with [sev_config()], with your own indices.
 #'
 #' @return Character. The formula of the spectral index corresponding to the given
 #' acronym and satellite code.
@@ -118,17 +126,30 @@ sev_index_name <- function(spiAcronym) {
 #' @export
 #'
 
-sev_index_formula <- function(spiAcronym, satCode) {
+sev_index_formula <- function(spiAcronym, satCode, config = sev_config_get()) {
+
+  if(!is.null(config$indices[[spiAcronym]])){
+    return(config$indices[[spiAcronym]]$formula)
+  }
+
+  # These have the reflectance of Landsat 8
+  if(satCode %in% c("LTH", "HLS", "HLSL30", "HLSS30")){
+    satCode <- "L8OLI"
+  }
 
   spiForms <- list(
 
-    NBR     = "(NIR - SWIR) / (NIR + SWIR)",
+    NBR     = "(NIR - SWIR2) / (NIR + SWIR2)",
     NDVI    = "(NIR - Red) / (NIR + Red)",
     EVI     = "2.5*((NIR - Red) / ((NIR + 6 * Red - 7.5 * Blue) + 1))",
-    NBRSWIR = '(SWIR2 - SWIR1 - 0.02) / (SWIR2 + SWIR1 + 0.1)',
-    MIRBI   = '10 * SWIR2 - 9.8 * SWIR1 + 2',
+    NBRSWIR = '-1*((SWIR2 - SWIR1 - 0.02) / (SWIR2 + SWIR1 + 0.1))',
+    MIRBI   = '-1*(10 * SWIR2 - 9.8 * SWIR1 + 2)',
     CSI     = 'NIR / SWIR2',
-    NBRP    = '(SWIR2 - NIR - GREEN - BLUE) / (SWIR2 + NIR + GREEN + BLUE); Note: for Sentinel2-2 NIR is replaced by RE4 - band L8A',
+    NBRP    = if(satCode == "S2MSI"){
+      '-1*((SWIR2 - RE4 - GREEN - BLUE) / (SWIR2 + RE4 + GREEN + BLUE))'
+    }else{
+      '-1*((SWIR2 - NIR - GREEN - BLUE) / (SWIR2 + NIR + GREEN + BLUE))'
+    },
 
     # Indices contributed by Duarte Velho:
     BAI   = "1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))",
@@ -197,21 +218,8 @@ sev_index_formula <- function(spiAcronym, satCode) {
 #'
 
 sev_sat_name <- function(satCode) {
-  satNames <- list(
-    S2MSI  = "Sentinel-2a/b/MSI",
-    MOD    = "Terra/MODIS",
-    MYD    = "Aqua/MODIS",
-    MCD    = "Combined Terra+Aqua/MODIS",
-    L5TM   = "Landsat-5/TM",
-    L7ETM  = "Landsat-7/ETM+",
-    L8OLI  = "Landsat-8/OLI",
-    L8TIRS = "Landsat-8/TIRS",
-    L9OLI  = "Landsat-9/OLI",
-    L9TIRS = "Landsat-9/TIRS",
-    LTH    = "Landsat Harmonized (LT-5,7,8)"
-  )
-
-  return(satNames[[satCode]])
+  sensors <- sev_sensors()
+  return(sensors$name[match(satCode, sensors$satCode)])
 }
 
 
@@ -352,8 +360,8 @@ sev_meta_build <- function(task, config = sev_config_get()){
     CloudMaskMethod      = sev_mask_text(task, config),
     OtherCorrections     = sev_corrections_text(task),
 
-    BaseIndex             = paste(task$baseIndex, sev_index_name(task$baseIndex), sep = " - "),
-    BaseIndexFormula      = sev_index_formula(task$baseIndex, task$satCode),
+    BaseIndex             = paste(task$baseIndex, sev_index_name(task$baseIndex, config), sep = " - "),
+    BaseIndexFormula      = sev_index_formula(task$baseIndex, task$satCode, config),
     SeverityIndicator     = task$severityIndicator,
     SeverityIndicatorForm = sev_indicator_formula(task$baseIndex, task$severityIndicator),
     CompAggMeasure        = "Median",
@@ -392,6 +400,10 @@ sev_mask_text <- function(task, config = sev_config_get()){
     }else{
       "QA60 band: clouds and cirrus removed"
     }
+  }else if(sat %in% c("HLS", "HLSL30", "HLSS30")){
+    paste0("Fmask band: clouds, cloud shadows", if(config$maskDilated) " and pixels next to them", " removed")
+  }else if(sat %in% c("VIIRS", "VNP13A1", "VJ213A1")){
+    "pixel_reliability band: only pixels rated 0 (excellent) to 3 (marginal) are kept; clouds, shadows and snow removed"
   }else if(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")){
     "SummaryQA band: only pixels of good quality are kept"
   }else if(sat %in% c("MOD", "MYD")){
@@ -401,7 +413,8 @@ sev_mask_text <- function(task, config = sev_config_get()){
            " and cirrus (Landsat 8 and 9) removed")
   }
 
-  if(config$maskSnow && !(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1"))){
+  if(config$maskSnow && !(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")) &&
+     !(sat %in% c("VIIRS", "VNP13A1", "VJ213A1"))){
     out <- paste0(out, "; snow removed")
   }
   return(out)
@@ -411,7 +424,8 @@ sev_mask_text <- function(task, config = sev_config_get()){
 sev_corrections_text <- function(task){
   out <- c(
     if(sev_sat_code(task) %in% c("L7ETM", "LTH")) "Gaps of Landsat 7 filled with the mean of pixels up to 8 pixels away",
-    if(sev_sat_code(task) == "LTH") "TM and ETM+ reflectance adjusted to OLI (Roy et al., 2016)")
+    if(sev_sat_code(task) == "LTH") "TM and ETM+ reflectance adjusted to OLI (Roy et al., 2016)",
+    if(sev_sat_code(task) %in% c("HLS", "HLSL30", "HLSS30")) "View angle normalized (NBAR), and Sentinel-2 adjusted to Landsat 8, by HLS")
   if(length(out) == 0) "None" else paste(out, collapse = "; ")
 }
 
