@@ -61,7 +61,6 @@ sev_task_get <- function(taskTable, taskID = NULL, taskUID = NULL) {
 #' Each function returns one parameter of a task.
 #'
 #' @param x An object of class `task`, from [sev_task_get()].
-#' @param ... Not used.
 #'
 #' @return The value of the parameter.
 #'

@@ -45,8 +45,6 @@ sev_crs_name(x)
 }
 \arguments{
 \item{x}{An object of class \code{task}, from \code{\link[=sev_task_get]{sev_task_get()}}.}
-
-\item{...}{Not used.}
 }
 \value{
 The value of the parameter.

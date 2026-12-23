@@ -108,7 +108,10 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @param projectDir Folder for downloads, job records and logs.
 #' @param geeProject Google Cloud project used by Earth Engine.
 #' @param geeUser Name of the `rgee` user profile. Optional.
-#' @param driveFolder Google Drive folder that receives the exports.
+#' @param storage Where exports go before they are downloaded: `"drive"` (Google Drive) or
+#' `"gcs"` (Google Cloud Storage).
+#' @param driveFolder Folder that receives the exports.
+#' @param bucket Google Cloud Storage bucket, when `storage = "gcs"`.
 #' @param eecuQuota Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
 #' stored for the usage warnings planned for the job engine.
 #' @param projectName,projectWebsite,contactEntity,contactAddress,contactEmail

@@ -83,7 +83,12 @@ quota for batches of more than about 50 fires.}
 
 \item{geeUser}{Name of the \code{rgee} user profile. Optional.}
 
-\item{driveFolder}{Google Drive folder that receives the exports.}
+\item{storage}{Where exports go before they are downloaded: \code{"drive"} (Google Drive) or
+\code{"gcs"} (Google Cloud Storage).}
+
+\item{driveFolder}{Folder that receives the exports.}
+
+\item{bucket}{Google Cloud Storage bucket, when \code{storage = "gcs"}.}
 
 \item{eecuQuota}{Monthly Earth Engine quota, in EECU-hours. Not used yet: it is
 stored for the usage warnings planned for the job engine.}
