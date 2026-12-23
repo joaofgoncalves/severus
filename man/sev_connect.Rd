@@ -13,8 +13,8 @@ sev_connect(config = sev_config_get(), drive = TRUE, quiet = FALSE, ...)
 
 \item{quiet}{Do not print a message when the connection is ready?}
 
-\item{...}{Other arguments for \code{\link[rgee:ee_Initialize]{rgee::ee_Initialize()}}, such as \code{credentials} for a
-service account.}
+\item{...}{Other arguments for \code{\link[rgee:ee_Initialize]{rgee::ee_Initialize()}}, such as \code{auth_mode}, or
+\code{credentials} for a service account.}
 }
 \value{
 \code{TRUE}, invisibly.
@@ -23,9 +23,15 @@ service account.}
 Starts an Earth Engine session, with access to Google Drive, using the project in
 the settings.
 }
+\details{
+The first time, the browser opens to log in, and the logins are saved on this computer.
+On your own computer, use \code{auth_mode = "localhost"}: there is no code to copy. The default
+of \code{rgee} is \code{"notebook"}, which works when the browser is on another computer, but expires
+after 7 days. See \code{vignette("setup")}.
+}
 \examples{
 \dontrun{
-sev_connect(sev_config(geeProject = "my-project"))
+sev_connect(sev_config(geeProject = "my-project"), auth_mode = "localhost")
 }
 
 }

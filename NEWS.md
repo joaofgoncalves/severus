@@ -1,7 +1,8 @@
 # severus 1.0.0
 
-* Five guides: get started, how severity is calculated, choose the satellite and the index,
-  large catalogues and the quota, and follow a fire over time.
+* Six guides: set up Earth Engine, `rgee` and Google Drive, get started, how severity is
+  calculated, choose the satellite and the index, large catalogues and the quota, and follow a
+  fire over time.
 * Examples in the help pages of the main functions. Those of jobs run without a Google account.
 * `sev_app()` is easier to use:
     * A line at the top says what the next step is, and all fields have help.
@@ -22,6 +23,7 @@
   not saved is reported, and no longer starts a new login.
 * `sev_job_plan(count = TRUE)` gives no number of fires and no cost to jobs that cannot be
   calculated. They had the values of the first job, and the total cost was too high.
+* `sev_setup()` finds the Python installed by `rgee::ee_install()`. It said that it was missing.
 * `sev_connect()` has its own message. The one of `rgee` showed an asset as if it were the account.
 
 # severus 0.5.0

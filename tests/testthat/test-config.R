@@ -75,3 +75,13 @@ test_that("logins saved by rgee are listed, and an unknown name is reported", {
   expect_match(row("wrok")$detail, "no saved login with the name 'wrok'. Saved: ")
   expect_false(any(grepl("example.com", sev_setup(sev_config(geeUser = "work"), quiet = TRUE)$detail)))
 })
+
+test_that("the Python installed by rgee::ee_install() is found", {
+  seen <- NULL
+  local_mocked_bindings(py_discover_config = function(...){ seen <<- Sys.getenv("RETICULATE_PYTHON"); stop("not found") }, .package = "reticulate")
+  withr::local_envvar(RETICULATE_PYTHON = NA, EARTHENGINE_PYTHON = "/from/rgee/python")
+  expect_false(sev_python_status()$python)
+  expect_equal(seen, "/from/rgee/python")
+  # Only for this check
+  expect_equal(Sys.getenv("RETICULATE_PYTHON"), "")
+})

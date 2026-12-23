@@ -7,7 +7,8 @@
 #' Check that this computer is ready
 #'
 #' Checks what the package needs to work with Google Earth Engine and says how to
-#' fix what is missing. It does not connect to Google or change anything.
+#' fix what is missing. It does not connect to Google or change anything. All the steps are
+#' in `vignette("setup")`.
 #'
 #' @param config Settings created with [sev_config()].
 #' @param quiet Return the results without printing them?
@@ -91,14 +92,20 @@ sev_setup_table <- function(config, py){
 #' @param config Settings created with [sev_config()].
 #' @param drive Also connect to Google Drive, where products are exported?
 #' @param quiet Do not print a message when the connection is ready?
-#' @param ... Other arguments for [rgee::ee_Initialize()], such as `credentials` for a
-#' service account.
+#' @param ... Other arguments for [rgee::ee_Initialize()], such as `auth_mode`, or
+#' `credentials` for a service account.
 #'
 #' @return `TRUE`, invisibly.
 #'
+#' @details
+#' The first time, the browser opens to log in, and the logins are saved on this computer.
+#' On your own computer, use `auth_mode = "localhost"`: there is no code to copy. The default
+#' of `rgee` is `"notebook"`, which works when the browser is on another computer, but expires
+#' after 7 days. See `vignette("setup")`.
+#'
 #' @examples
 #' \dontrun{
-#' sev_connect(sev_config(geeProject = "my-project"))
+#' sev_connect(sev_config(geeProject = "my-project"), auth_mode = "localhost")
 #' }
 #'
 #' @export
@@ -140,6 +147,10 @@ sev_has_package <- function(x) requireNamespace(x, quietly = TRUE)
 sev_python_status <- function(){
 
   out <- list(python = FALSE, python_path = NA, ee = FALSE, ee_version = NA, login = FALSE, logins = NULL)
+
+  # rgee::ee_install() saves Python with this name, which rgee only reads when it connects
+  saved <- Sys.getenv("EARTHENGINE_PYTHON")
+  if(nzchar(saved)) withr::local_envvar(RETICULATE_PYTHON = saved)
 
   # Only look for Python that is already installed. Otherwise reticulate may
   # download one.

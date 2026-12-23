@@ -471,7 +471,7 @@ sev_app_server <- function(start, keep = function(config) NULL){
     # and wait for it in the console
     check_login <- function(config){
       py <- sev_python_status()
-      if(!py$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again.")
+      if(!py$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again. Guides, at the top of the page, explains how.")
       if(!sev_login_ok(config$geeUser, py$logins)) stop(sev_login_text(config$geeUser, py$logins))
     }
     online <- function(){

@@ -15,14 +15,8 @@ This guide goes from a file with fires to a burn severity raster. The first part
 
 ## What you need
 
-1. A Google account with [access to Earth Engine](https://earthengine.google.com/), and a Google Cloud project registered for it.
-2. Python with the Earth Engine library. `rgee::ee_install()` installs both.
-3. Polygons of burned areas with an **ignition date**. An approximate date also works, but the result is then approximate too.
-
-```{r}
-# install.packages("pak")
-pak::pak("joaofgoncalves/severus")
-```
+1. Earth Engine, `rgee` and Google Drive ready to use. `vignette("setup")` explains how to do it, once for each computer.
+2. Polygons of burned areas with an **ignition date**. An approximate date also works, but the result is then approximate too.
 
 ## 1. Read and check the fires
 
@@ -52,7 +46,7 @@ config <- sev_config(
 sev_config_set(config)
 
 sev_setup()     # says what is missing on this computer
-sev_connect()   # the first time, it opens the browser to log in
+sev_connect()   # uses the login that you saved
 ```
 
 The region and the coordinate system come from the fires. You can set both in `sev_config()`.
@@ -106,11 +100,10 @@ Values are stored multiplied by 10000. Areas outside the fires, and pixels witho
 ## The same without code
 
 ```{r}
-install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))   # only once
 sev_app()
 ```
 
-Use `sev_connect()` in R once before, to save your login. The app then goes through five steps, and the line at the top says which one is next:
+Log in to Google once before, as in `vignette("setup")`. The app goes through five steps, and the line at the top says which one is next:
 
 1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map.
 2. **Fires.** Choose a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020". If the file has no dates, choose the day of each fire in the calendar (up to 20 fires).
@@ -127,6 +120,7 @@ sev_job_list(config = config)
 
 ## Next
 
+- `vignette("setup")`: Earth Engine, `rgee`, Google Drive, and what to do when something fails.
 - `vignette("methods")`: how severity is calculated, and its limits.
 - `vignette("satellites")`: which satellite and index to use.
 - `vignette("catalogues")`: many fires, many years, and the quota.

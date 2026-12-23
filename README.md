@@ -13,24 +13,51 @@ Give `severus` a set of burned areas with their ignition dates, from anywhere in
 - **Clouds are removed.** Each map uses the median of all the clear images of the period.
 - **Work is not lost.** Jobs continue after a crash, and nothing that was sent is paid for twice.
 
-## Install
+## Set up
+
+You do this once. The guide **[Set up Earth Engine, rgee and Google Drive](vignettes/setup.Rmd)** explains every step, the costs, how to keep your account safe, and what to do when something fails.
+
+**1. Prepare Google.** With a Google account:
+
+- [Create a Google Cloud project](https://console.cloud.google.com/projectcreate), and write down its **project ID**.
+- [Enable the Earth Engine API](https://console.cloud.google.com/apis/library/earthengine.googleapis.com) in that project.
+- [Register the project](https://console.cloud.google.com/earth-engine/configuration) for Earth Engine. Noncommercial use is free, with a [monthly quota](https://developers.google.com/earth-engine/guides/noncommercial_tiers).
+
+**2. Install the package.** This also installs [rgee](https://github.com/r-spatial/rgee), which connects R to Earth Engine, and what the app and Google Drive need:
 
 ```r
-# install.packages("pak")
-pak::pak("joaofgoncalves/severus")
+install.packages("pak")
+pak::pak("joaofgoncalves/severus", dependencies = TRUE)
 ```
 
-You also need:
+**3. Install Python for rgee.** You do not need to know Python:
 
-1. A Google account with [access to Earth Engine](https://earthengine.google.com/), and a Google Cloud project registered for it.
-2. Python with the Earth Engine library. `rgee::ee_install()` installs both.
+```r
+reticulate::install_miniconda()   # only on Windows. Then restart R
+rgee::ee_install()                # answer yes, and restart R
+```
 
-`severus::sev_setup()` says what is missing on your computer. The first `sev_connect()` opens the browser to log in, and the login is saved.
+If you already have a Python environment called `rgee`, `ee_install()` replaces it. The guide says how to use your own.
+
+**4. Log in.** The browser opens for Google Drive and for Earth Engine. Tick all the boxes with permissions:
+
+```r
+library(severus)
+config <- sev_config(geeProject = "my-project")   # your project ID
+sev_connect(config, auth_mode = "localhost")
+```
+
+**5. Check.** This says what is ready and how to fix the rest:
+
+```r
+sev_setup(config)
+```
+
+Results go to a folder in your **Google Drive**, and `severus` downloads them. A free account has 15 GB, shared with Gmail. A bucket in **Google Cloud Storage** is optional, and it is paid. You do not need the Google Cloud command line or a service account key.
 
 ## Use the app
 
 ```r
-install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))   # only once
 severus::sev_app()
 ```
 
@@ -150,6 +177,7 @@ A metadata file with the complete method is next to each product.
 
 ## Guides
 
+- [Set up Earth Engine, rgee and Google Drive](vignettes/setup.Rmd)
 - [Get started](vignettes/severus.Rmd): from a file with fires to a raster
 - [How severity is calculated](vignettes/methods.Rmd), and its limits
 - [Choose the satellite and the index](vignettes/satellites.Rmd)
@@ -162,7 +190,7 @@ What changed in each version is in [NEWS](NEWS.md). Problems and ideas are welco
 
 - Calculations use the processing quota (EECU) of your Earth Engine account. `sev_eecu_usage()` shows how much of the month is used.
 - Every fire needs an ignition date. An approximate one works, but the result is then approximate too.
-- `severus.yml` has the name of your Google Cloud project. Keep it private.
+- `severus.yml` has the ID of your Google Cloud project, and your logins are in the folder `.config/earthengine` of your user. [Keep them private](vignettes/setup.Rmd#keep-your-account-safe).
 
 ## Origin
 

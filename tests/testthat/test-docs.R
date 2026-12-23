@@ -41,11 +41,40 @@ test_that("the code of the README and the guides uses functions and arguments th
   expect_gt(n, 40)
 })
 
-test_that("links and pictures of the README exist, and it has no private details", {
+test_that("functions of other packages in the README and the guides exist", {
+  files <- c(docs_file("README.md"), list.files(docs_file("vignettes"), "[.]Rmd$", full.names = TRUE))
+  text  <- unlist(lapply(files, readLines, encoding = "UTF-8", warn = FALSE))
+  calls <- unique(unlist(regmatches(text, gregexpr("(rgee|reticulate)::[A-Za-z_]+", text))))
+  expect_gt(length(calls), 4)
+  for(call in strsplit(calls, "::")) expect_true(call[2] %in% getNamespaceExports(call[1]), label = paste(call, collapse = "::"))
+})
+
+test_that("no document has private details", {
+  files <- c(docs_file("README.md"), docs_file("NEWS.md"), docs_file("CLAUDE.md"),
+             list.files(docs_file("vignettes"), "[.]Rmd$", full.names = TRUE))
+  private <- c(email           = "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+[.][A-Za-z]{2,}",
+               userFolder      = "([A-Za-z]:[/\\\\]+Users|/home|/Users)[/\\\\]+[A-Za-z0-9]",
+               loginCode       = "4/[01][A-Za-z0-9_-]{20,}",
+               token           = "ya29[.]|1//[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{20,}",
+               key             = "PRIVATE KEY|private_key",
+               projectNumber   = "\\b[0-9]{11,12}\\b",
+               # Google makes IDs such as word-word-123456
+               projectID       = "\\b[a-z]+-[a-z]+-[0-9]{6}\\b")
+  for(file in files) for(type in names(private)){
+    text <- readLines(file, encoding = "UTF-8", warn = FALSE)
+    expect_equal(grep(private[[type]], text, value = TRUE), character(), label = paste(basename(file), type))
+  }
+  # The patterns find what they should
+  bad <- c("me@example.org", "C:/Users/someone", paste0("4/1", strrep("a", 30)), paste0("AIza", strrep("b", 30)),
+           "BEGIN PRIVATE KEY", "123456789012", "happy-river-123456")
+  expect_true(all(mapply(grepl, private, bad)))
+})
+
+test_that("links and pictures of the README exist", {
   readme <- docs_file("README.md")
   text   <- paste(readLines(readme, encoding = "UTF-8", warn = FALSE), collapse = "\n")
   link   <- gsub("^\\]\\(|\\)$", "", unlist(regmatches(text, gregexpr("\\]\\([^)]+\\)", text))))
-  local  <- link[!grepl("^(https?:|#)", link)]
+  local  <- sub("#.*$", "", link[!grepl("^(https?:|#)", link)])
   expect_gt(length(local), 5)
   expect_equal(local[!file.exists(file.path(dirname(readme), local))], character())
 
@@ -55,7 +84,6 @@ test_that("links and pictures of the README exist, and it has no private details
   expect_equal(setdiff(sub("^#", "", grep("^#", link, value = TRUE)), title), character())
   # The app opens this one
   expect_true("guides" %in% title)
-  expect_false(grepl("[A-Za-z0-9._]+@[A-Za-z0-9.]+[.][a-z]{2,}|C:/Users/", text))
 })
 
 test_that("the README names all the steps of the app and all the guides", {
