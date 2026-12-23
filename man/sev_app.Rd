@@ -21,6 +21,9 @@ follow the quota, and see the products. It uses the same functions and the same 
 folder as R code, so both can be used together.
 }
 \details{
+A line at the top says what the next step is, and the "?" next to each field explains it.
+See \code{vignette("severus")} for the five steps.
+
 Jobs run in another R process: closing the browser or the app does not stop them.
 
 The app never asks for passwords. Use \code{\link[=sev_connect]{sev_connect()}} in R once before, to save the login.

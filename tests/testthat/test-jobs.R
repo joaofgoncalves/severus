@@ -610,3 +610,13 @@ test_that("an automatic projection is the one in the name, with several files", 
     expect_match(used, "Lambert Azimuthal")
   }
 })
+
+test_that("jobs that cannot be calculated have no number of fires and no cost", {
+  fake_google()
+  config <- job_config()
+  tasks  <- rbind(job_tasks(config), transform(job_tasks(config), satCode = "L9OLI"))
+  plan   <- sev_job_plan(tasks, count = TRUE, config = config)
+  expect_equal(plan$ok, c(TRUE, FALSE))
+  expect_equal(is.na(plan$nFires), c(FALSE, TRUE))
+  expect_equal(is.na(plan$eecuEstimate), c(FALSE, TRUE))
+})

@@ -769,9 +769,14 @@ sev_product_paths <- function(job, config){
 # All contact of the engine with Earth Engine is here, so tests can replace it.
 
 
+sev_is_connected <- function(){
+  reticulate::py_available() && tryCatch(isTRUE(ee$data$is_initialized()), error = function(e) FALSE)
+}
+
+
 sev_ensure_connected <- function(config, drive = config$storage == "drive"){
 
-  ok <- reticulate::py_available() && tryCatch(isTRUE(ee$data$is_initialized()), error = function(e) FALSE)
+  ok <- sev_is_connected()
   if(drive){
     ok <- ok && requireNamespace("googledrive", quietly = TRUE) && googledrive::drive_has_token()
   }

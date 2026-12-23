@@ -33,6 +33,9 @@ sev_job_plan <- function(tasks, count = FALSE, config = sev_config_get()){
 
   jobs <- sev_group_tasks(tasks)
 
+  # Empty for the jobs that cannot be calculated
+  if(count) jobs[c("nFires", "areaHa", "eecuEstimate")] <- NA_real_
+
   for(i in seq_len(nrow(jobs))){
 
     task  <- sev_job_task(as.list(jobs[i, ]))
@@ -54,11 +57,15 @@ sev_job_plan <- function(tasks, count = FALSE, config = sev_config_get()){
 }
 
 
+# The same text for tasks of the same job
+sev_job_key <- function(x) do.call(paste, c(lapply(x[SEV_JOB_FIELDS], as.character), sep = "\r"))
+
+
 # One row per job: tasks that differ only in the severity indicator are joined
 sev_group_tasks <- function(tasks){
 
   tasks <- as.data.frame(tasks)
-  key   <- do.call(paste, c(lapply(tasks[SEV_JOB_FIELDS], as.character), sep = "\r"))
+  key   <- sev_job_key(tasks)
   first <- !duplicated(key)
 
   jobs            <- tasks[first, SEV_JOB_FIELDS, drop = FALSE]

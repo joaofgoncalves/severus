@@ -17,6 +17,9 @@
 #' @return Nothing. The app runs until it is closed.
 #'
 #' @details
+#' A line at the top says what the next step is, and the "?" next to each field explains it.
+#' See `vignette("severus")` for the five steps.
+#'
 #' Jobs run in another R process: closing the browser or the app does not stop them.
 #'
 #' The app never asks for passwords. Use [sev_connect()] in R once before, to save the login.
@@ -72,13 +75,17 @@ sev_app_ui <- function(config){
 
   bslib::page_navbar(
     title = "severus", id = "page", theme = theme, fillable = FALSE, lang = "en",
-    header = shiny::tags$head(shiny::tags$style(shiny::HTML(sev_app_css()))),
+    header = shiny::tagList(
+      shiny::tags$head(shiny::tags$style(shiny::HTML(sev_app_css())), shiny::tags$script(shiny::HTML(sev_app_js()))),
+      shiny::uiOutput("nextStep")),
     bslib::nav_panel("Setup",    sev_page_setup(config)),
-    bslib::nav_panel("Fires",    sev_page_fires()),
+    bslib::nav_panel("Fires",    sev_page_fires(config)),
     bslib::nav_panel("Plan",     sev_page_plan(config)),
     bslib::nav_panel("Jobs",     sev_page_jobs()),
     bslib::nav_panel("Usage",    sev_page_usage(config)),
-    bslib::nav_panel("Products", sev_page_products())
+    bslib::nav_panel("Products", sev_page_products()),
+    bslib::nav_spacer(),
+    bslib::nav_item(shiny::tags$a("Guides", href = "https://github.com/joaofgoncalves/severus#guides", target = "_blank", rel = "noopener", class = "nav-link"))
   )
 }
 
@@ -89,7 +96,9 @@ sev_app_css <- function() "
   .card, .card-body, .tab-content { overflow: visible !important; }
   .shiny-input-container { width: 100% !important; }
   .help { color: #5c5550; font-size: 0.875rem; margin: 0 0 0.75rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+  .note { font-size: 0.875rem; margin: -0.5rem 0 1.25rem; overflow-wrap: anywhere; }
+  @media (min-width: 992px) { .stay { position: sticky; top: 4.5rem; width: 100%; flex: none; } }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; align-items: center; }
   .check-row { display: flex; gap: 0.6rem; padding: 0.35rem 0; border-bottom: 1px solid #e8e2dd; }
   .check-row .state { width: 4.5rem; flex: none; font-weight: 600; }
   .ok { color: #2F6B4A; } .bad { color: #A3202B; } .warn { color: #8A5A00; }
@@ -109,87 +118,127 @@ sev_app_css <- function() "
   .browse-list i { width: 1.4rem; color: #8a7d74; }
   .chosen { overflow-wrap: anywhere; }
   pre.log { max-height: 20rem; overflow: auto; white-space: pre-wrap; font-size: 0.82rem; }
+  .tip { width: 1.15rem; height: 1.15rem; margin-left: 0.35rem; padding: 0; border: 1px solid #8a7d74; border-radius: 50%; background: none;
+         color: #5c5550; font-size: 0.72rem; line-height: 1; vertical-align: 0.1em; cursor: help; }
+  .tip:hover, .tip:focus-visible { background: #A63C17; border-color: #A63C17; color: #fff; }
+  .tooltip-inner { max-width: 19rem; text-align: left; font-size: 0.875rem; }
+  .next-step { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; margin: 1rem 0; padding: 0.6rem 0.9rem;
+               background: #f7f4f1; border-radius: 6px; }
+  .windows .keys { font-size: 0.875rem; color: #5c5550; margin-bottom: 0.5rem; }
+  .windows .key { display: inline-block; width: 0.9rem; height: 0.7rem; margin: 0 0.35rem 0 0; border-radius: 3px; }
+  .windows .key ~ .key { margin-left: 1rem; }
+  .windows .window { margin-bottom: 0.75rem; }
+  .windows .track { position: relative; height: 1rem; margin: 0.25rem 0; background: #f1ece8; border-radius: 4px; }
+  .windows .span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+  .windows .pre { background: #6F8F7B; } .windows .post { background: #C4511F; }
+  .windows .fire { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 3px; margin-left: -1px; background: #2B2420; }
+  .windows .key.fire { position: static; width: 3px; margin-left: 1rem; vertical-align: middle; }
+  .windows .detail { font-size: 0.875rem; color: #5c5550; font-variant-numeric: tabular-nums; }
 "
 
 
 sev_page_setup <- function(config){
 
   region <- config$region
+  label  <- sev_app_label
+  crs    <- as.character(config$crs)
   bslib::layout_columns(
     col_widths = bslib::breakpoints(sm = 12, lg = c(7, 5)),
     bslib::card(
       bslib::card_header("Project"),
       shiny::div(class = "path-row",
-                 shiny::textInput("projectDir", "Project folder", config$projectDir),
+                 shiny::textInput("projectDir", label("Project folder", "projectDir"), config$projectDir),
                  shiny::actionButton("browseProject", "Browse...", class = "btn-outline-secondary")),
-      shiny::p(class = "help", "Jobs, settings and products are saved here. Choose a folder with a project to open it."),
-      shiny::textInput("geeProject", "Google Cloud project", config$geeProject),
-      shiny::selectInput("geeUser", "Google login saved on this computer", sev_app_logins(config$geeUser), config$geeUser %||% ""),
-      shiny::numericInput("eecuQuota", "Processing quota per month, in EECU-hours (optional)", config$eecuQuota, min = 1),
+      shiny::p(class = "help", "Choose a folder with a project to open it."),
+      shiny::textInput("geeProject", label("Google Cloud project", "geeProject"), config$geeProject, placeholder = "my-project-123"),
+      shiny::selectInput("geeUser", label("Google login saved on this computer", "geeUser"), sev_app_logins(config$geeUser), config$geeUser %||% ""),
+      shiny::numericInput("eecuQuota", label("Processing quota per month, in EECU-hours (optional)", "eecuQuota"), config$eecuQuota, min = 1),
       bslib::accordion(
-        open = FALSE,
+        open = if(is.null(region)) FALSE else "Region and coordinate system",
         bslib::accordion_panel(
           "Region and coordinate system",
-          shiny::p(class = "help", "Empty limits: all fires of the dataset. Degrees, for example -9.5, 36.9, -6.1, 42.2."),
+          shiny::p("Region of the fires (optional)", sev_app_tip("region")),
+          shiny::div(class = "actions",
+                     shiny::tags$button(type = "button", class = "btn btn-outline-secondary btn-sm", onclick = "sevDraw('regionMap', 'regionDrawn')", "Draw on the map"),
+                     shiny::actionButton("regionView", "Use the visible part", class = "btn-outline-secondary btn-sm"),
+                     shiny::actionButton("regionFires", "Use the fires", class = "btn-outline-secondary btn-sm"),
+                     shiny::actionButton("regionClear", "Clear", class = "btn-outline-secondary btn-sm")),
+          shiny::p(class = "help", "To draw, drag over the map or click two corners. Or write the limits in degrees."),
+          leaflet::leafletOutput("regionMap", height = 300),
           bslib::layout_columns(
-            col_widths = 3,
-            shiny::numericInput("xmin", "West",  region[["xmin"]] %||% NA),
-            shiny::numericInput("ymin", "South", region[["ymin"]] %||% NA),
-            shiny::numericInput("xmax", "East",  region[["xmax"]] %||% NA),
-            shiny::numericInput("ymax", "North", region[["ymax"]] %||% NA)),
-          shiny::textInput("crs", "Coordinate system: auto, or an EPSG code", as.character(config$crs)),
-          shiny::selectInput("fireYearStart", "Fire year starts in", stats::setNames(1:12, month.name), config$fireYearStart)),
+            col_widths = 3, class = "mt-3",
+            shiny::numericInput("xmin", "West",  region[["xmin"]] %||% NA, -180, 180, "any"),
+            shiny::numericInput("ymin", "South", region[["ymin"]] %||% NA, -90, 90, "any"),
+            shiny::numericInput("xmax", "East",  region[["xmax"]] %||% NA, -180, 180, "any"),
+            shiny::numericInput("ymax", "North", region[["ymax"]] %||% NA, -90, 90, "any")),
+          shiny::uiOutput("regionNote"),
+          shiny::selectizeInput("crs", label("Coordinate system of the products", "crs"),
+                                c(SEV_APP_CRS, if(!(crs %in% SEV_APP_CRS)) crs), crs, options = list(create = TRUE)),
+          shiny::uiOutput("crsNote"),
+          shiny::selectInput("fireYearStart", label("Fire year starts in", "fireYearStart"), stats::setNames(1:12, month.name), config$fireYearStart)),
         bslib::accordion_panel(
           "Clouds and names",
-          shiny::sliderInput("s2ClearScore", "Sentinel-2: how clear a pixel must be", 0.3, 0.9, config$s2ClearScore, 0.05),
-          shiny::p(class = "help", "Higher values remove more clouds and shadows, and also more clear pixels."),
-          shiny::checkboxInput("maskSnow", "Remove snow", config$maskSnow),
-          shiny::textInput("projectCode", "Code at the start of file names", config$projectCode)),
+          shiny::sliderInput("s2ClearScore", label("Sentinel-2: how clear a pixel must be", "s2ClearScore"), 0.3, 0.9, config$s2ClearScore, 0.05),
+          shiny::checkboxInput("maskSnow", label("Remove snow", "maskSnow"), config$maskSnow),
+          shiny::textInput("projectCode", label("Code at the start of file names", "projectCode"), config$projectCode)),
         bslib::accordion_panel(
           "Storage",
-          shiny::selectInput("storage", "Exports go to", c("Google Drive" = "drive", "Google Cloud Storage" = "gcs"), config$storage),
-          shiny::textInput("driveFolder", "Folder", config$driveFolder),
-          shiny::conditionalPanel("input.storage == 'gcs'", shiny::textInput("bucket", "Bucket", config$bucket)))),
+          shiny::selectInput("storage", label("Exports go to", "storage"), c("Google Drive" = "drive", "Google Cloud Storage" = "gcs"), config$storage),
+          shiny::textInput("driveFolder", label("Folder", "driveFolder"), config$driveFolder),
+          shiny::conditionalPanel("input.storage == 'gcs'", shiny::textInput("bucket", label("Bucket", "bucket"), config$bucket)))),
+      shiny::uiOutput("unsaved"),
       shiny::div(class = "actions",
-                 shiny::actionButton("saveConfig", "Save settings", class = "btn-primary"),
-                 shiny::actionButton("connect", "Connect to Google", class = "btn-outline-secondary"))),
+                 shiny::actionButton("connect", "Save and connect", class = "btn-primary"),
+                 shiny::actionButton("saveConfig", "Only save", class = "btn-outline-secondary"))),
     bslib::card(bslib::card_header("Checks"), shiny::uiOutput("checks"))
   )
 }
 
 
-sev_page_fires <- function(){
+sev_page_fires <- function(config){
+
+  label <- sev_app_label
   bslib::layout_columns(
     col_widths = bslib::breakpoints(sm = 12, lg = c(4, 8)),
-    bslib::card(
-      bslib::card_header("Burned areas"),
-      shiny::radioButtons("fireSource", "Where are they?", c("File on this computer" = "file", "Earth Engine asset" = "asset",
-                                                           "Public dataset" = "public")),
-      shiny::conditionalPanel(
-        "input.fireSource == 'file'",
-        shiny::p(class = "help", "GeoPackage, GeoJSON or shapefile, also zipped. It is copied to the project folder."),
-        shiny::actionButton("browseFires", "Browse...", class = "btn-outline-secondary"),
-        shiny::uiOutput("fireChosen")),
-      # R can be on another computer, such as a server
-      shiny::conditionalPanel(
-        "input.fireSource == 'file' && !/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname)",
-        shiny::fileInput("fireFile", "Or send a file from your computer", accept = c(".gpkg", ".geojson", ".json", ".zip"))),
-      shiny::conditionalPanel("input.fireSource == 'asset'", shiny::textInput("fireAsset", "Asset", placeholder = "projects/my-project/assets/fires")),
-      shiny::conditionalPanel("input.fireSource == 'public'", shiny::selectInput("firePublic", "Dataset", c("GlobFire", "MTBS"))),
-      shiny::conditionalPanel(
-        "input.fireSource != 'public'",
-        shiny::uiOutput("fireFields"),
-        shiny::textInput("dateFormat", "Date format, if it is not 2024-08-31", placeholder = "dd/MM/yyyy"),
-        shiny::textInput("fireName", "Name of the dataset", "Fires"),
-        shiny::textInput("fireCode", "Code for file names (letters)", "F")),
-      shiny::div(class = "actions", shiny::actionButton("useFires", "Use these fires", class = "btn-primary")),
-      shiny::hr(),
-      shiny::selectInput("showDataset", "Look at", character()),
-      shiny::numericInput("showYear", "Fire year", as.integer(format(Sys.Date(), "%Y")) - 1, min = 1984),
-      shiny::numericInput("showSize", "Smallest fire, in hectares", 10, min = 0),
-      shiny::div(class = "actions", shiny::actionButton("showFires", "Show on the map", class = "btn-outline-secondary"))),
     shiny::div(
-      bslib::card(full_screen = TRUE, bslib::card_header("Map"), leaflet::leafletOutput("fireMap", height = 460)),
+      bslib::card(
+        bslib::card_header("Add burned areas"),
+        shiny::radioButtons("fireSource", label("Where are they?", "fireSource"),
+                            c("File on this computer" = "file", "Earth Engine asset" = "asset", "Public dataset" = "public")),
+        shiny::conditionalPanel(
+          "input.fireSource == 'file'",
+          shiny::p(class = "help", "GeoPackage, GeoJSON, KML or shapefile, also zipped. It is copied to the project folder."),
+          shiny::actionButton("browseFires", "Browse...", class = "btn-outline-secondary"),
+          shiny::uiOutput("fireChosen")),
+        # R can be on another computer, such as a server
+        shiny::conditionalPanel(
+          "input.fireSource == 'file' && !/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname)",
+          shiny::fileInput("fireFile", label("Or send a file from your computer", "fireFile"), accept = c(".gpkg", ".geojson", ".json", ".kml", ".zip"))),
+        shiny::conditionalPanel(
+          "input.fireSource == 'asset'",
+          shiny::selectizeInput("fireAsset", label("Asset", "fireAsset"), character(),
+                                options = list(create = TRUE, placeholder = "projects/my-project/assets/fires", maxOptions = 1000)),
+          shiny::div(class = "actions", shiny::actionButton("getAssets", "Get my list of assets", class = "btn-outline-secondary"))),
+        shiny::conditionalPanel(
+          "input.fireSource == 'public'",
+          shiny::selectInput("firePublic", label("Dataset", "firePublic"), names(SEV_APP_PUBLIC)),
+          shiny::uiOutput("publicText")),
+        shiny::conditionalPanel(
+          "input.fireSource != 'public'",
+          shiny::uiOutput("fireFields"),
+          shiny::uiOutput("dateNote"),
+          shiny::textInput("fireName", label("Name of the dataset", "fireName"), "Fires"),
+          shiny::textInput("fireCode", label("Code for file names (letters)", "fireCode"), "F")),
+        shiny::div(class = "actions", shiny::actionButton("useFires", "Use these fires", class = "btn-primary"))),
+      bslib::card(
+        bslib::card_header("Look at the fires"),
+        shiny::selectInput("showDataset", label("Dataset", "showDataset"), names(config$datasets)),
+        shiny::selectizeInput("showYear", label("Fire year", "showYear"), sev_app_year_choices(NULL), sev_last_year()),
+        shiny::numericInput("showSize", label("Smallest fire, in hectares", "showSize"), 10, min = 0),
+        shiny::div(class = "actions", shiny::actionButton("showFires", "Show on the map", class = "btn-outline-secondary")))),
+    shiny::div(
+      class = "stay",
+      bslib::card(full_screen = TRUE, bslib::card_header("Map"), leaflet::leafletOutput("fireMap", height = 460), shiny::uiOutput("firePicked")),
       bslib::card(bslib::card_header("Checks of the fires"), shiny::uiOutput("fireChecks")))
   )
 }
@@ -197,10 +246,9 @@ sev_page_fires <- function(){
 
 sev_page_plan <- function(config){
 
-  s    <- sev_sensors()
-  sat  <- unique(s$satCode)
-  names(sat) <- paste0(sat, ": ", s$name[match(sat, s$satCode)])
-  base <- setdiff(sev_task_values(config)$baseIndex, NA)
+  sat   <- sev_app_satellites()
+  base  <- sev_app_indices(config)
+  label <- sev_app_label
 
   bslib::navset_card_tab(
     id = "planType",
@@ -208,47 +256,56 @@ sev_page_plan <- function(config){
       "Catalogue",
       shiny::p(class = "help", "One product for all the fires of each year, satellite and time window. Every fire uses its own ignition date."),
       bslib::layout_columns(
-        col_widths = bslib::breakpoints(sm = 12, md = 6, lg = 4),
-        shiny::selectInput("dataset", "Dataset", character()),
-        shiny::selectizeInput("satCode", "Satellites", sat, "S2MSI", multiple = TRUE),
-        shiny::selectizeInput("baseIndex", "Spectral index", base, "NBR", multiple = TRUE),
-        shiny::selectizeInput("indicators", "Severity indicators", c("DELTA", "RDT", "RBR"), c("DELTA", "RDT", "RBR"), multiple = TRUE),
-        shiny::selectizeInput("years", "Fire years", rev(1984:as.integer(format(Sys.Date(), "%Y"))), multiple = TRUE),
-        shiny::selectizeInput("postFireRef", "Windows that end after (months)", seq(3, 36, 3), c(3, 6, 9, 12), multiple = TRUE),
-        shiny::numericInput("minFireSize", "Smallest fire, in hectares", 10, min = 0),
-        shiny::numericInput("window", "Length of each window, in months", 3, min = 1, max = 12),
-        shiny::checkboxInput("provisional", "Do not wait for windows to end (provisional)", FALSE)),
+        col_widths = bslib::breakpoints(sm = 12, md = 6),
+        shiny::selectInput("dataset", label("Dataset", "dataset"), names(config$datasets)),
+        shiny::selectizeInput("years", label("Fire years", "years"), sev_app_year_choices(NULL), multiple = TRUE,
+                              options = list(placeholder = "Choose one or more", plugins = list("remove_button"))),
+        shiny::selectizeInput("satCode", label("Satellites", "satCode"), sat, "S2MSI", multiple = TRUE, options = list(plugins = list("remove_button"))),
+        shiny::selectizeInput("baseIndex", label("Spectral index", "baseIndex"), base, "NBR", multiple = TRUE, options = list(plugins = list("remove_button"))),
+        shiny::selectizeInput("postFireRef", label("Windows that end after (months)", "postFireRef"), seq(3, 36, 3), c(3, 6, 9, 12), multiple = TRUE,
+                              options = list(plugins = list("remove_button"))),
+        shiny::numericInput("window", label("Length of each window, in months", "window"), 3, min = 1, max = 12),
+        shiny::checkboxGroupInput("indicators", label("Severity indicators", "indicators"), SEV_APP_INDICATORS, SEV_APP_INDICATORS),
+        shiny::div(
+          shiny::numericInput("minFireSize", label("Smallest fire, in hectares", "minFireSize"), 10, min = 0),
+          shiny::checkboxInput("provisional", label("Do not wait for windows to end (provisional)", "provisional"), FALSE))),
+      bslib::accordion(
+        open = FALSE,
+        bslib::accordion_panel(
+          "See the time windows for an example fire",
+          shiny::dateInput("exampleDate", label("A fire that started on", "exampleDate"), Sys.Date() - 730, max = Sys.Date(), format = "yyyy-mm-dd"),
+          shiny::uiOutput("windows"))),
+      shiny::uiOutput("planSummary"),
       shiny::div(class = "actions",
-                 shiny::actionButton("previewPlan", "Check the plan", class = "btn-outline-secondary"),
-                 shiny::actionButton("countPlan", "Count fires and cost", class = "btn-outline-secondary"),
-                 shiny::actionButton("addJobs", "Add to jobs", class = "btn-primary")),
-      shiny::p(class = "help", "Counting asks Earth Engine for the fires. It uses very little quota and makes no products."),
-      shiny::uiOutput("planTable")),
+                 shiny::actionButton("addJobs", "Add to jobs", class = "btn-primary"),
+                 sev_app_button("countPlan", "Count fires and cost")),
+      DT::DTOutput("plan", fill = FALSE)),
     bslib::nav_panel(
       "Follow a fire",
       shiny::p(class = "help", "One severity raster for each period after the fire. First show the fires on the map, in the Fires page."),
       bslib::layout_columns(
-        col_widths = bslib::breakpoints(sm = 12, md = 6, lg = 4),
-        shiny::selectizeInput("monFires", "Fires", character(), multiple = TRUE),
-        shiny::selectInput("monSat", "Satellite", sat, "S2MSI"),
-        shiny::selectInput("monIndex", "Spectral index", base, "NBR"),
-        shiny::selectizeInput("monIndicators", "Severity indicators", c("DELTA", "RDT", "RBR"), "RBR", multiple = TRUE),
-        shiny::numericInput("monMonths", "Months to follow", 24, min = 3),
-        shiny::numericInput("monStep", "Length of each period, in months", 3, min = 1)),
+        col_widths = bslib::breakpoints(sm = 12, md = 6),
+        shiny::selectizeInput("monFires", label("Fires", "monFires"), character(), multiple = TRUE, options = list(placeholder = "Choose one or more")),
+        shiny::selectInput("monSat", label("Satellite", "monSat"), sat, "S2MSI"),
+        shiny::selectInput("monIndex", label("Spectral index", "monIndex"), base, "NBR"),
+        shiny::selectizeInput("monIndicators", label("Severity indicators", "monIndicators"), SEV_APP_INDICATORS, "RBR", multiple = TRUE),
+        shiny::numericInput("monMonths", label("Months to follow", "monMonths"), 24, min = 3),
+        shiny::numericInput("monStep", label("Length of each period, in months", "monStep"), 3, min = 1)),
       bslib::accordion(
         open = FALSE,
         bslib::accordion_panel(
           "Optional extras",
           shiny::p(class = "help", "These do not change the severity rasters."),
-          shiny::checkboxInput("monStats", "Table of metrics", FALSE),
-          shiny::checkboxInput("monControl", "Compare with an unburned ring around the fire", FALSE),
+          shiny::checkboxInput("monStats", label("Table of metrics", "monStats"), FALSE),
+          shiny::checkboxInput("monControl", label("Compare with an unburned ring around the fire", "monControl"), FALSE),
           shiny::conditionalPanel(
             "input.monControl",
             bslib::layout_columns(
               col_widths = 6,
-              shiny::numericInput("monGap", "Distance from the fire, in metres", 100, min = 0),
-              shiny::numericInput("monWidth", "Width of the ring, in metres", 500, min = 10)),
-            shiny::checkboxInput("monAdjust", "Also save rasters minus the change of the ring", FALSE)))),
+              shiny::numericInput("monGap", label("Distance from the fire, in metres", "monGap"), 100, min = 0),
+              shiny::numericInput("monWidth", label("Width of the ring, in metres", "monWidth"), 500, min = 10)),
+            shiny::checkboxInput("monAdjust", label("Also save rasters minus the change of the ring", "monAdjust"), FALSE)))),
+      shiny::uiOutput("monSummary"),
       shiny::div(class = "actions", shiny::actionButton("startMonitor", "Start", class = "btn-primary")),
       shiny::uiOutput("monStatus"))
   )
@@ -263,14 +320,15 @@ sev_page_jobs <- function(){
       shiny::div(class = "actions",
                  shiny::actionButton("runJobs", "Run", class = "btn-primary"),
                  shiny::actionButton("stopJobs", "Stop", class = "btn-outline-secondary")),
-      shiny::sliderInput("maxShare", "Stop sending work when this part of the quota is used", 10, 100, 90, 5, post = "%"),
+      shiny::sliderInput("maxShare", sev_app_label("Stop sending work when this part of the quota is used", "maxShare"), 10, 100, 90, 5, post = "%"),
       shiny::uiOutput("jobsEmpty"),
       DT::DTOutput("jobs", fill = FALSE),
+      shiny::p(class = "help", "Select jobs in the table to use these buttons:"),
       shiny::div(class = "actions",
-                 shiny::actionButton("retryJob", "Try again", class = "btn-outline-secondary"),
-                 shiny::actionButton("downloadJob", "Download again", class = "btn-outline-secondary"),
-                 shiny::actionButton("cancelJob", "Cancel", class = "btn-outline-secondary"),
-                 shiny::actionButton("removeJob", "Remove from the list", class = "btn-outline-danger"))),
+                 sev_app_button("retryJob", "Try again"),
+                 sev_app_button("downloadJob", "Download again"),
+                 sev_app_button("cancelJob", "Cancel"),
+                 sev_app_button("removeJob", "Remove from the list", "btn-outline-danger"))),
     bslib::card(bslib::card_header("Messages"), shiny::uiOutput("jobLog"))
   )
 }
@@ -292,10 +350,14 @@ sev_page_products <- function(){
     col_widths = bslib::breakpoints(sm = 12, lg = c(4, 8)),
     bslib::card(
       bslib::card_header("Files"),
-      shiny::selectizeInput("product", "Product", character(), options = list(maxOptions = 2000)),
-      shiny::selectizeInput("productFire", "Go to fire", character(), options = list(placeholder = "The largest")),
+      shiny::selectizeInput("product", sev_app_label("Product", "product"), character(), options = list(maxOptions = 2000)),
+      shiny::selectizeInput("productFire", sev_app_label("Go to fire", "productFire"), character(), options = list(placeholder = "The largest")),
+      shiny::uiOutput("productMeaning"),
       shiny::div(class = "actions",
-                 shiny::downloadButton("getProduct", "Save a copy", class = "btn-outline-secondary")),
+                 shiny::downloadButton("getProduct", "Save a copy", class = "btn-outline-secondary"),
+                 # The folder is on the computer where R is running
+                 shiny::conditionalPanel("/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname)",
+                                         shiny::actionButton("openFolder", "Open the folder", class = "btn-outline-secondary"))),
       shiny::uiOutput("productPath"),
       shiny::uiOutput("productMeta")),
     shiny::div(
@@ -315,7 +377,10 @@ sev_app_server <- function(start, keep = function(config) NULL){
   function(input, output, session){
 
     now <- shiny::reactiveValues(config = start, fires = NULL, upload = NULL, plan = NULL,
-                                 usage = NULL, checks = 0, monitor = NULL, setup = 0, browse = NULL)
+                                 usage = NULL, checks = 0, monitor = NULL, setup = 0, browse = NULL, online = FALSE, own = sev_app_own(start))
+
+    # The cost of a plan depends on the settings
+    shiny::observeEvent(now$config, now$counted <- NULL)
 
     # Run something and show the error, if there is one, instead of stopping the app
     attempt <- function(expr, wait = NULL){
@@ -338,7 +403,7 @@ sev_app_server <- function(start, keep = function(config) NULL){
       shiny::showModal(sev_browse_window(files))
     }
     shiny::observeEvent(input$browseProject, browse(FALSE, input$projectDir))
-    shiny::observeEvent(input$browseFires,   browse(TRUE,  now$browsed %||% now$config$projectDir))
+    shiny::observeEvent(input$browseFires,   browse(TRUE,  now$browsed %||% dirname(now$config$projectDir)))
 
     output$browser <- shiny::renderUI({
       shiny::req(now$browse)
@@ -351,7 +416,7 @@ sev_app_server <- function(start, keep = function(config) NULL){
       if(dir.exists(path)){
         now$browse$dir <- path
       }else{
-        if(!isTRUE(now$browse$files) || !grepl(SEV_BROWSE_FILES, path, ignore.case = TRUE)) stop("Choose a ", if(isTRUE(now$browse$files)) "GeoPackage, GeoJSON or shapefile." else "folder.")
+        if(!isTRUE(now$browse$files) || !grepl(SEV_BROWSE_FILES, path, ignore.case = TRUE)) stop("Choose a ", if(isTRUE(now$browse$files)) "GeoPackage, GeoJSON, KML or shapefile." else "folder.")
         now$browsed <- dirname(path)
         shiny::removeModal()
         choose_fires(path, basename(path))
@@ -376,6 +441,7 @@ sev_app_server <- function(start, keep = function(config) NULL){
         config <- sev_config_read(settings)
         config$projectDir <- path
         now$config <- config
+        now$own    <- TRUE
         keep(config)
         session$reload()   # all pages start again with these settings
       }else{
@@ -383,6 +449,36 @@ sev_app_server <- function(start, keep = function(config) NULL){
       }
       shiny::removeModal()
     }))
+
+
+    ## Next step ----
+
+    # Kept in a value, so the page only changes when the step changes
+    nextStep <- shiny::reactiveVal()
+    shiny::observe(nextStep(sev_app_next(now$config, jobs(), nrow(products()), running())))
+    output$nextStep <- shiny::renderUI({
+      s <- nextStep()
+      shiny::req(s)
+      shiny::div(class = "next-step", shiny::strong(sprintf("Step %d of 5", s$number)), shiny::span(s$text),
+                 if(!identical(input$page, s$page)) shiny::tags$button(
+                   type = "button", class = "btn btn-sm btn-outline-primary", `data-page` = s$page,
+                   onclick = "Shiny.setInputValue('goTo', this.dataset.page, {priority: 'event'})", paste("Go to", s$page)))
+    })
+    shiny::observeEvent(input$goTo, bslib::nav_select("page", input$goTo))
+
+
+    # Connect if needed, but never with a login that is not saved: rgee would start a new one
+    # and wait for it in the console
+    check_login <- function(config){
+      py <- sev_python_status()
+      if(!py$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again.")
+      if(!sev_login_ok(config$geeUser, py$logins)) stop(sev_login_text(config$geeUser, py$logins))
+    }
+    online <- function(){
+      if(!now$online && !sev_is_connected()) check_login(now$config)
+      sev_ensure_connected(now$config, drive = FALSE)
+      now$online <- TRUE
+    }
 
 
     ## Setup ----
@@ -395,44 +491,98 @@ sev_app_server <- function(start, keep = function(config) NULL){
       }
       new
     }
+    save_config <- function(config){
+      now$config <- config
+      dir.create(config$projectDir, showWarnings = FALSE, recursive = TRUE)
+      sev_config_write(config, file.path(config$projectDir, "severus.yml"), overwrite = TRUE)
+      keep(config)
+      now$own <- TRUE
+    }
 
     shiny::observeEvent(input$saveConfig, attempt({
-      now$config <- read_page()
-      dir.create(now$config$projectDir, showWarnings = FALSE, recursive = TRUE)
-      sev_config_write(now$config, file.path(now$config$projectDir, "severus.yml"), overwrite = TRUE)
-      keep(now$config)
-      now$setup <- now$setup + 1
+      save_config(read_page())
       tell("Settings saved in ", file.path(now$config$projectDir, "severus.yml"))
     }))
 
     shiny::observeEvent(input$connect, {
       done <- attempt({
-        now$config <- read_page()
-        py <- sev_python_status()
-        if(!py$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again.")
-        # With another name, rgee would start a new login and wait for it in the console
-        if(!sev_login_ok(now$config$geeUser, py$logins)) stop(sev_login_text(now$config$geeUser, py$logins))
+        save_config(read_page())
+        check_login(now$config)
         sev_connect(now$config, drive = now$config$storage == "drive")
       }, "Connecting to Google...")
-      if(isTRUE(done)) tell("Connected.")
       now$setup <- now$setup + 1
+      if(isTRUE(done)){
+        now$online <- TRUE
+        tell("Settings saved, and connected to Google.")
+      }
     })
 
-    setup <- shiny::reactive({
-      now$setup
-      sev_setup(now$config, quiet = TRUE)
+    output$unsaved <- shiny::renderUI({
+      shiny::req(input$projectDir)
+      new <- tryCatch(sev_app_config(input, now$config), error = function(e) sev_app_text(conditionMessage(e)))
+      if(is.character(new)) return(shiny::p(class = "note bad", new))
+      if(!sev_app_same(new, now$config)) shiny::p(class = "note warn", "There are changes that are not saved.")
     })
+
+    # Python is only looked at when the app opens and after connecting, because it takes some seconds
+    python <- shiny::reactive({
+      now$setup
+      sev_python_status()
+    })
+    setup <- shiny::reactive(sev_setup_table(now$config, python()))
     output$checks <- shiny::renderUI({
       x <- setup()
-      lapply(seq_len(nrow(x)), function(i) sev_app_check(x$check[i], x$ok[i], x$detail[i]))
+      lapply(seq_len(nrow(x)), function(i){
+        here <- if(!x$ok[i]) SEV_APP_CHECKS[x$check[i]] else NA
+        sev_app_check(x$check[i], x$ok[i], if(is.na(here)) x$detail[i] else here)
+      })
     })
 
     # The list of logins is only filled again if it changes
     logins <- shiny::reactiveVal()
-    shiny::observe(logins(attr(setup(), "logins")))
+    shiny::observe(logins(python()$logins))
     shiny::observeEvent(logins(), {
       user <- input$geeUser %||% ""
       shiny::updateSelectInput(session, "geeUser", choices = sev_app_logins(user, logins()), selected = user)
+    })
+
+
+    ## Region ----
+
+    # The numbers have the region: buttons change them, and the map shows them
+    region <- shiny::debounce(shiny::reactive(tryCatch(sev_app_region(input), error = function(e) sev_app_text(conditionMessage(e)))), 300)
+    box    <- shiny::reactive(if(is.character(region())) NULL else region())
+    set_region <- function(b) for(nm in c("xmin", "ymin", "xmax", "ymax")){
+      shiny::updateNumericInput(session, nm, value = if(is.null(b)) NA else b[[nm]])
+    }
+
+    output$regionMap <- leaflet::renderLeaflet(sev_app_show_region(sev_app_base_map(), shiny::isolate(box())))
+    shiny::observeEvent(box(), sev_app_show_region(leaflet::leafletProxy("regionMap"), box()), ignoreNULL = FALSE, ignoreInit = TRUE)
+
+    shiny::observeEvent(input$regionDrawn, {
+      b <- as.numeric(input$regionDrawn)
+      set_region(sev_app_box(b[1], b[2], b[3], b[4]))
+    })
+    shiny::observeEvent(input$regionView, attempt({
+      b <- input$regionMap_bounds
+      if(is.null(b)) stop("Move the map first.")
+      set_region(sev_app_box(b$west, b$south, b$east, b$north))
+    }))
+    shiny::observeEvent(input$regionFires, attempt({
+      f <- now$fires
+      if(is.null(f) || all(sf::st_is_empty(f))) stop("Show some fires on the map of the Fires page first.")
+      set_region(sev_app_fires_box(f))
+    }))
+    shiny::observeEvent(input$regionClear, set_region(NULL))
+
+    note <- function(x) shiny::p(class = paste("note", if(is.na(x$ok)) "warn" else if(x$ok) "help" else "bad"), x$text)
+    output$regionNote <- shiny::renderUI({
+      r <- region()
+      note(if(is.character(r)) list(ok = FALSE, text = r) else list(ok = TRUE, text = sev_app_region_note(r)))
+    })
+    output$crsNote <- shiny::renderUI({
+      d <- now$config$datasets
+      note(sev_app_crs_note(input$crs, box(), length(d) > 0 && all(vapply(d, function(x) !is.null(x$file), logical(1)))))
     })
 
 
@@ -441,7 +591,9 @@ sev_app_server <- function(start, keep = function(config) NULL){
     choose_fires <- function(path, name) attempt({
       now$upload <- NULL
       now$upload <- sev_app_upload(path, name, now$config)
-      shiny::updateTextInput(session, "dateFormat", value = now$upload$format)
+      title      <- gsub("[_ ]+", " ", tools::file_path_sans_ext(basename(name)))
+      shiny::updateTextInput(session, "fireName", value = title)
+      shiny::updateTextInput(session, "fireCode", value = sev_app_code(title))
     }, "Reading the file...")
     shiny::observeEvent(input$fireFile, choose_fires(input$fireFile$datapath, input$fireFile$name))
 
@@ -449,37 +601,101 @@ sev_app_server <- function(start, keep = function(config) NULL){
       shiny::p(class = "help chosen", if(is.null(now$upload)) "No file yet." else paste("File:", now$upload$path))
     })
 
+    # Tables of the Google Cloud project
+    get_assets <- function() attempt({
+      online()
+      now$assets <- sev_ee_assets(now$config)
+      if(length(now$assets) == 0) tell("Your project has no tables. You can write the path of another asset.")
+      shiny::updateSelectizeInput(session, "fireAsset", choices = c("Choose an asset" = "", now$assets), selected = input$fireAsset %||% "")
+    }, "Reading your list of assets...")
+    shiny::observeEvent(input$getAssets, get_assets())
+    shiny::observeEvent(input$fireSource, if(input$fireSource == "asset" && now$online && is.null(now$assets)) get_assets())
+
+    shiny::observeEvent(input$fireAsset, {
+      now$asset <- NULL
+      if(!nzchar(input$fireAsset)) return()
+      now$asset <- attempt({
+        online()
+        c(list(path = input$fireAsset), sev_app_fields(sev_ee_asset_sample(input$fireAsset)))
+      }, "Reading the fields of the asset...")
+      if(is.null(now$asset)) return()
+      title <- gsub("[_ ]+", " ", basename(input$fireAsset))
+      shiny::updateTextInput(session, "fireName", value = title)
+      shiny::updateTextInput(session, "fireCode", value = sev_app_code(title))
+    })
+
+    output$publicText <- shiny::renderUI({
+      shiny::req(input$firePublic)
+      shiny::p(class = "help", SEV_APP_PUBLIC[[input$firePublic]]$text)
+    })
+
+    # What is known about the file or asset that was chosen
+    found <- shiny::reactive(switch(input$fireSource %||% "", file = now$upload, asset = now$asset))
+
     output$fireFields <- shiny::renderUI({
-      if(identical(input$fireSource, "asset")){
-        return(shiny::tagList(
-          shiny::textInput("dateField", "Field with the ignition date", "fire_date"),
-          shiny::textInput("idField", "Field that identifies each fire (optional)"),
-          shiny::textInput("areaField", "Field with the area in hectares (optional)")))
-      }
-      if(is.null(now$upload)) return(NULL)
-      f    <- now$upload$fields
-      none <- c("(none)" = "")
+      f <- found()
+      if(is.null(f)) return(NULL)
+      label <- sev_app_label
+      asset <- identical(input$fireSource, "asset")
       shiny::tagList(
-        shiny::selectInput("dateField", "Field with the ignition date", f, now$upload$date),
-        shiny::selectInput("idField", "Field that identifies each fire", c(none, f)),
-        shiny::selectInput("areaField", "Field with the area in hectares", c("(calculate)" = "", f)))
+        shiny::selectInput("dateField", label("Field with the ignition date", "dateField"),
+                           c(stats::setNames("", if(asset) "(choose)" else "(the file has no dates)"), f$fields), f$date),
+        shiny::conditionalPanel("input.dateField != ''", shiny::selectizeInput(
+          "dateFormat", label("How dates are written", "dateFormat"),
+          c("Automatic, for 2024-08-31" = "auto", "31/08/2024" = "dd/MM/yyyy", "08/31/2024" = "MM/dd/yyyy", "31-08-2024" = "dd-MM-yyyy",
+            "31.08.2024" = "dd.MM.yyyy", "20240831" = "yyyyMMdd", "Number of Earth Engine (time)" = "time",
+            if(!(f$format %in% c("", "dd/MM/yyyy", "MM/dd/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "yyyyMMdd", "time"))) f$format),
+          if(nzchar(f$format)) f$format else "auto", options = list(create = TRUE))),
+        shiny::selectInput("idField", label("Field that identifies each fire", "idField"), c("(none)" = "", f$fields), f$id),
+        shiny::selectInput("areaField", label("Field with the area in hectares", "areaField"), c("(calculate)" = "", f$fields), f$area))
+    })
+
+    # How dates are read, or a calendar for each fire if there are none
+    undated <- shiny::reactive({
+      shiny::req(identical(input$fireSource, "file"), now$upload, identical(input$dateField, "") || length(now$upload$fields) == 0)
+      # Only a new file or field changes this, and not the settings
+      x <- attempt(sev_app_undated(now$upload, shiny::isolate(now$config), input$idField))
+      shiny::req(x)
+    })
+    shiny::observeEvent(undated(), now$fires <- undated())
+
+    output$dateNote <- shiny::renderUI({
+      f <- found()
+      shiny::req(f)
+      field <- input$dateField %||% ""
+      if(nzchar(field) && field %in% f$fields) return(note(sev_app_date_note(f$sample[[field]], sev_app_format(input$dateFormat))))
+      if(!identical(input$fireSource, "file")) return(NULL)
+      x <- undated()
+      if(nrow(x) > SEV_APP_MAX_DATES){
+        return(note(list(ok = FALSE, text = sprintf("The file has %d fires without dates. Add a field with the ignition date of each fire to the file.", nrow(x)))))
+      }
+      shiny::tagList(
+        shiny::p(if(nrow(x) == 1) "When did the fire start?" else "When did each fire start? The numbers are on the map.", sev_app_tip("fireDates")),
+        # Empty calendars, so a date is never accepted by mistake. shiny gives a warning for that.
+        lapply(seq_len(nrow(x)), function(i) suppressWarnings(shiny::dateInput(
+          paste0("fireDate", i), sprintf("Fire %s, %s ha", x$fire_id[i], format(round(x$area_ha[i]), big.mark = ",")), value = NA,
+          min = "1984-01-01", max = Sys.Date(), format = "yyyy-mm-dd", startview = "decade"))))
     })
 
     shiny::observeEvent(input$useFires, attempt({
-      new <- sev_app_dataset(input, now$upload)
-      if(!is.null(new$file)) sev_file_fires(new, now$config)   # read it now, to find problems
-      all <- now$config$datasets
-      all[[new$name]] <- new
-      now$config$datasets <- all
-      now$setup <- now$setup + 1
-      now$newest <- new$name
-      if(!is.null(new$file)){
-        fires <- sev_file_fires(new, now$config)
-        now$fires <- fires
-        year <- stats::na.omit(fires$fire_year)
-        if(length(year) > 0) shiny::updateNumericInput(session, "showYear", value = max(year))
+
+      new <- if(identical(input$fireSource, "file") && !is.null(now$upload) && !nzchar(input$dateField %||% "")){
+        x    <- undated()
+        if(nrow(x) > SEV_APP_MAX_DATES) stop("Add a field with the ignition date of each fire to the file.")
+        date <- lapply(seq_len(nrow(x)), function(i) input[[paste0("fireDate", i)]])
+        if(any(vapply(date, function(d) length(d) != 1 || is.na(d), logical(1)))) stop("Choose the ignition date of each fire in the calendar.")
+        sev_app_dated(x, do.call(c, date), now$upload, input, now$config)
+      }else{
+        sev_app_dataset(input, now$upload)
       }
-      tell("Dataset ", new$name, " is ready. Save the settings to keep it.")
+      fires <- if(!is.null(new$file)) sev_file_fires(new, now$config)   # read it now, to find problems
+
+      config <- now$config
+      config$datasets[[new$name]] <- new
+      now$newest <- new$name
+      if(now$own) save_config(config) else now$config <- config
+      if(!is.null(fires)) now$fires <- fires
+      tell("Dataset ", new$name, if(now$own) " is ready." else " is ready. Save the settings to keep it.")
     }, "Reading the fires..."))
 
     shiny::observe({
@@ -489,15 +705,58 @@ sev_app_server <- function(start, keep = function(config) NULL){
       shiny::updateSelectInput(session, "dataset", choices = n, selected = last)
     })
 
+    # Years with fires. Answers are kept, because assets are read from Earth Engine.
+    known <- new.env()
+    years <- function(name){
+      d <- now$config$datasets[[name %||% ""]]
+      if(is.null(d)) return(NULL)
+      key <- paste(jsonlite::toJSON(unclass(d), null = "null"), paste(now$config$region, collapse = " "), now$config$fireYearStart, now$online)
+      if(is.null(known[[key]])){
+        known[[key]] <- list(tryCatch(sev_app_years(d, now$config, now$online), error = function(e) NULL))
+      }
+      known[[key]][[1]]
+    }
+    shiny::observe({
+      y <- years(input$showDataset)
+      shiny::updateSelectizeInput(session, "showYear", choices = sev_app_year_choices(y), selected = max(y$year, if(is.null(y)) sev_last_year()))
+    })
+    shiny::observe({
+      y    <- years(input$dataset)
+      kept <- intersect(shiny::isolate(input$years), if(is.null(y)) 1984:9999 else y$year)
+      shiny::updateSelectizeInput(session, "years", choices = sev_app_year_choices(y),
+                                  selected = if(length(kept) > 0) kept else if(!is.null(y)) max(y$year))
+    })
+
     shiny::observeEvent(input$showFires, {
-      shiny::req(input$showDataset)
-      f <- attempt(sev_fires_get(input$showDataset, input$showYear, minFireSize = input$showSize, config = now$config), "Getting the fires...")
+      shiny::req(input$showDataset, input$showYear)
+      f <- attempt({
+        if(is.null(now$config$datasets[[input$showDataset]]$file)) online()
+        sev_fires_get(input$showDataset, as.integer(input$showYear), minFireSize = input$showSize, config = now$config)
+      }, "Getting the fires...")
       if(is.null(f)) return()
       now$fires <- f
       if(nrow(f) == 0) tell("There are no fires in that year.")
     })
 
     output$fireMap <- leaflet::renderLeaflet(sev_app_fire_map(now$fires))
+
+    # A click on a fire
+    shiny::observeEvent(now$fires, now$picked <- NULL, ignoreNULL = FALSE)
+    shiny::observeEvent(input$fireMap_shape_click,  now$picked <- input$fireMap_shape_click$id)
+    shiny::observeEvent(input$fireMap_marker_click, now$picked <- input$fireMap_marker_click$id)
+    output$firePicked <- shiny::renderUI({
+      if(is.null(now$fires) || all(is.na(now$fires$fire_date))) return(NULL)
+      i <- match(now$picked %||% "", now$fires$fire_id)
+      if(is.na(i)) return(shiny::p(class = "help", "Click a fire to follow it over time."))
+      f <- now$fires[i, ]
+      shiny::div(class = "actions", shiny::span(sprintf("Fire %s, %s, %s ha.", f$fire_id, if(is.na(f$fire_date)) "no date" else f$fire_date, format(round(f$area_ha), big.mark = ","))),
+                 if(!is.na(f$fire_date)) shiny::actionButton("followFire", "Follow this fire", class = "btn-outline-primary btn-sm"))
+    })
+    shiny::observeEvent(input$followFire, {
+      fill_monitor(now$picked)
+      bslib::nav_select("page", "Plan")
+      bslib::nav_select("planType", "Follow a fire")
+    })
 
     output$fireChecks <- shiny::renderUI({
       if(is.null(now$fires)) return(shiny::div(class = "empty", "Choose a dataset to see its fires."))
@@ -511,57 +770,98 @@ sev_app_server <- function(start, keep = function(config) NULL){
         }))
     })
 
-    shiny::observeEvent(now$fires, {
+    # Fires with date and shape, the largest first
+    fill_monitor <- function(selected = NULL){
       f <- now$fires[!is.na(now$fires$fire_date) & !sf::st_is_empty(now$fires), ]
       f <- f[order(-f$area_ha), ]
       choices <- stats::setNames(f$fire_id, sprintf("%s, %s, %s ha", f$fire_id, f$fire_date, format(round(f$area_ha), trim = TRUE)))
-      shiny::updateSelectizeInput(session, "monFires", choices = choices, server = TRUE)
-    })
+      shiny::updateSelectizeInput(session, "monFires", choices = choices, selected = selected, server = TRUE)
+      if(nrow(f) > 0) shiny::updateDateInput(session, "exampleDate", value = f$fire_date[1])
+    }
+    shiny::observeEvent(now$fires, fill_monitor())
 
 
     ## Plan ----
 
     tasks <- function(){
-      if(is.null(input$dataset) || input$dataset == "") stop("Choose the fires first, in the Fires page.")
+      if(is.null(input$dataset) || input$dataset == "") stop("Choose the burned areas first, in the Fires page.")
       if(length(input$years) == 0) stop("Choose at least one fire year.")
+      if(length(input$satCode) == 0) stop("Choose at least one satellite.")
+      if(length(input$baseIndex) == 0) stop("Choose at least one spectral index.")
+      if(length(input$postFireRef) == 0) stop("Choose at least one time window.")
+      if(length(input$indicators) == 0) stop("Choose at least one severity indicator.")
+      if(is.na(input$window) || is.na(input$minFireSize)) stop("Write the length of the windows and the smallest fire.")
       sev_app_tasks(input, now$config)
     }
 
-    shiny::observeEvent(input$previewPlan, now$plan <- attempt(sev_job_plan(tasks(), config = now$config)))
-    shiny::observeEvent(input$countPlan, {
-      now$plan <- attempt(sev_job_plan(tasks(), count = TRUE, config = now$config), "Counting fires in Earth Engine...")
+    # The plan follows the page. It is a table, or a text with what is missing.
+    plan <- shiny::debounce(shiny::reactive({
+      tryCatch(sev_job_plan(tasks(), config = now$config), error = function(e) sev_app_text(conditionMessage(e)))
+    }), 400)
+
+    # With the number of fires and the cost, if they were asked for this plan
+    planned <- shiny::reactive({
+      p <- plan()
+      if(is.data.frame(p) && identical(p[SEV_JOB_FIELDS], now$counted[SEV_JOB_FIELDS])) now$counted else p
     })
 
-    output$planTable <- shiny::renderUI({
-      if(is.null(now$plan)) return(NULL)
-      p <- now$plan
-      counted <- !all(is.na(p$nFires))
-      shiny::tagList(
-        shiny::p(shiny::strong(sprintf("%s, %d ready.", sev_app_count(nrow(p), "job"), sum(p$ok))),
-                 if(counted) sprintf(" About %s EECU-hours. Real cost can be several times higher or lower.", signif(sum(p$eecuEstimate, na.rm = TRUE), 2))),
-        DT::DTOutput("plan", fill = FALSE))
+    shiny::observeEvent(input$countPlan, {
+      now$counted <- attempt({ online(); sev_job_plan(tasks(), count = TRUE, config = now$config) }, "Counting fires in Earth Engine...")
+    })
+
+    output$planSummary <- shiny::renderUI({
+      p <- planned()
+      if(is.character(p)) return(shiny::p(class = "note warn mt-3", p))
+      files <- sum(lengths(strsplit(p$indicators, ",")))
+      shiny::p(class = "mt-3", shiny::strong(sprintf("%s, %s.", sev_app_count(nrow(p), "job"), sev_app_count(files, "file"))),
+               if(any(!p$ok)) shiny::span(class = "bad", sprintf(" %d cannot be calculated: see the notes.", sum(!p$ok))),
+               if(!is.null(p$eecuEstimate)) sprintf(" About %s EECU-hours. Real cost can be several times higher or lower.", signif(sum(p$eecuEstimate, na.rm = TRUE), 2)))
+    })
+    shiny::observe({
+      p <- planned()
+      n <- if(is.data.frame(p)) sum(p$ok) else 0
+      shiny::updateActionButton(session, "addJobs", label = if(n > 0) paste("Add", sev_app_count(n, "job")) else "Add to jobs", disabled = n == 0)
     })
 
     output$plan <- DT::renderDT({
-      shiny::req(now$plan)
-      sev_app_table(sev_app_plan_rows(now$plan), selection = "none")
+      p <- planned()
+      shiny::req(is.data.frame(p))
+      sev_app_table(sev_app_plan_rows(p), selection = "none")
+    })
+
+    output$windows <- shiny::renderUI({
+      shiny::req(input$exampleDate, length(input$satCode) > 0, length(input$postFireRef) > 0, !is.na(input$window))
+      if(min(as.numeric(input$postFireRef)) < input$window) return(note(list(ok = FALSE, text = "A window cannot be longer than its last month.")))
+      w <- sev_app_windows(input$exampleDate, input$satCode[1], input$postFireRef, input$window, now$config)
+      shiny::tagList(
+        sev_app_window_plot(w, input$exampleDate),
+        shiny::p(class = "help", "Each period is compared with the same time of the year before the fire, so seasons do not look like damage."))
     })
 
     shiny::observeEvent(input$addJobs, {
       n <- attempt({
         t  <- tasks()
-        ok <- sev_job_plan(t, config = now$config)$ok
-        if(!any(ok)) stop("None of these can be calculated. Use 'Check the plan' to see why.")
+        p  <- sev_job_plan(t, config = now$config)
+        if(!any(p$ok)) stop("None of these can be calculated. See the notes in the table.")
+        # The others are left out, as the button says
+        t  <- t[sev_job_key(t) %in% sev_job_key(p[p$ok, ]), ]
         length(sev_job_add(t, provisional = input$provisional, config = now$config))
       })
       if(!is.null(n)){
-        tell(sev_app_count(n, "job"), " in the list. Use Run in the Jobs page.")
+        tell(if(n == 0) "These jobs are already in the list." else paste0(sev_app_count(n, "job"), " added. Use Run in the Jobs page."))
         now$checks <- now$checks + 1
       }
     })
 
 
     ## Follow a fire ----
+
+    output$monSummary <- shiny::renderUI({
+      f <- now$fires[now$fires$fire_id %in% input$monFires, ]
+      if(is.null(now$fires) || nrow(f) == 0) return(shiny::p(class = "note warn mt-3", "Choose at least one fire."))
+      shiny::req(input$monMonths >= input$monStep, input$monStep >= 1)
+      shiny::p(class = "mt-3", sev_app_periods(f$fire_date, input$monMonths, input$monStep, length(input$monIndicators)))
+    })
 
     shiny::observeEvent(input$startMonitor, attempt({
       if(length(input$monFires) == 0) stop("Choose at least one fire.")
@@ -619,7 +919,10 @@ sev_app_server <- function(start, keep = function(config) NULL){
       n <- if(is.null(j)) 0 else sum(j$status %in% c("ready", "waiting", "running"))
       stopping <- file.exists(sev_stop_path(now$config))
       if(running()) shiny::p(class = "ok", if(stopping) "Stopping after the current step..." else "Running. You can close this page: the jobs continue.")
-      else if(n > 0) shiny::p(sprintf("Not running. %s to do.", sev_app_count(n, "job")))
+      else if(n > 0){
+        cost <- sum(j$eecuEstimate[j$status %in% c("ready", "waiting", "running")], na.rm = TRUE)
+        shiny::p(sprintf("Not running. %s to do.", sev_app_count(n, "job")), if(cost > 0) sprintf(" About %s EECU-hours.", signif(cost, 2)))
+      }
       else shiny::p(class = "help", "Nothing to run.")
     })
 
@@ -655,13 +958,24 @@ sev_app_server <- function(start, keep = function(config) NULL){
     shiny::observeEvent(input$stopJobs, { attempt(sev_job_stop(now$config)); now$checks <- now$checks + 1 })
     shiny::observeEvent(input$retryJob, attempt({ sev_job_retry(selected(), config = now$config); tell("Ready. Use Run to continue.") }))
     shiny::observeEvent(input$downloadJob, attempt({ sev_job_retry(selected(), from = "download", config = now$config); tell("Ready. Use Run to continue.") }))
-    shiny::observeEvent(input$cancelJob, attempt({ sev_job_cancel(selected(), config = now$config); tell("Cancelled.") }, "Cancelling..."))
+
+    shiny::observeEvent(input$cancelJob, attempt({
+      id <- selected()
+      shiny::showModal(shiny::modalDialog(
+        title = "Cancel these jobs?",
+        paste0(sev_app_ids(id), ". The calculation stops at Google. Work that was already done still counts for the quota."),
+        footer = shiny::tagList(shiny::modalButton("Keep"), shiny::actionButton("cancelYes", "Cancel the jobs", class = "btn-danger"))))
+    }))
+    shiny::observeEvent(input$cancelYes, {
+      shiny::removeModal()
+      attempt({ sev_job_cancel(selected(), config = now$config); tell("Cancelled.") }, "Cancelling...")
+    })
 
     shiny::observeEvent(input$removeJob, attempt({
       id <- selected()
       shiny::showModal(shiny::modalDialog(
         title = "Remove from the list?",
-        sprintf("Jobs %s and their messages are removed. Product files are kept.", paste(id, collapse = ", ")),
+        paste0(sev_app_ids(id), ", and the messages. Product files are kept."),
         footer = shiny::tagList(shiny::modalButton("Keep"), shiny::actionButton("removeYes", "Remove", class = "btn-danger"))))
     }))
     shiny::observeEvent(input$removeYes, {
@@ -676,7 +990,7 @@ sev_app_server <- function(start, keep = function(config) NULL){
       log <- sev_job_log(if(length(id) > 0) id, n = 100, config = now$config)
       err <- if(!running()) sev_app_failure(file.path(now$config$projectDir, "work", "background.log"))
       shiny::tagList(
-        shiny::p(class = "help", if(length(id) > 0) paste("Jobs", paste(id, collapse = ", ")) else "All jobs. Select some in the table to see only theirs."),
+        shiny::p(class = "help", if(length(id) > 0) sev_app_ids(id) else "All jobs. Select some in the table to see only theirs."),
         if(!is.null(err)) shiny::p(shiny::strong(class = "bad", "The last run stopped: "), err),
         if(nrow(log) == 0) shiny::div(class = "empty", "No messages yet.") else
           shiny::pre(class = "log", paste(rev(sprintf("%s  Job %s  %s", log$time, log$jobID, log$message)), collapse = "\n")))
@@ -686,7 +1000,7 @@ sev_app_server <- function(start, keep = function(config) NULL){
     ## Usage ----
 
     shiny::observeEvent(input$updateUsage, {
-      now$usage <- attempt({ sev_ensure_connected(now$config, drive = FALSE); sev_eecu_usage(now$config) }, "Asking Google...")
+      now$usage <- attempt({ online(); sev_eecu_usage(now$config) }, "Asking Google...")
     })
 
     output$usage <- shiny::renderUI({
@@ -749,6 +1063,15 @@ sev_app_server <- function(start, keep = function(config) NULL){
       attempt(sev_app_raster_map(input$product, box)) %||% sev_app_base_map()
     })
 
+    output$productMeaning <- shiny::renderUI({
+      text <- if(nzchar(input$product %||% "")) sev_app_meaning(input$product)
+      if(!is.null(text)) shiny::p(class = "help", text)
+    })
+    shiny::observeEvent(input$openFolder, attempt({
+      if(!nzchar(input$product %||% "")) stop("There are no products yet.")
+      sev_open_folder(dirname(input$product))
+    }))
+
     output$productPath <- shiny::renderUI({
       if(is.null(input$product) || input$product == "") return(shiny::div(class = "empty", "Finished products appear here."))
       shiny::p(class = "help", style = "overflow-wrap: anywhere", input$product)
@@ -787,7 +1110,10 @@ sev_app_server <- function(start, keep = function(config) NULL){
 ## ----------------------------------------------------------------------------------- ##
 
 
-sev_app_count <- function(n, what) paste0(format(n, big.mark = ","), " ", what, if(n != 1) "s")
+sev_app_count <- function(n, what) paste0(format(n, big.mark = ",", trim = TRUE), " ", what, ifelse(n != 1, "s", ""))
+
+
+sev_app_ids <- function(id) paste0(if(length(id) == 1) "Job " else "Jobs ", paste(id, collapse = ", "))
 
 
 # Messages without the colours of the terminal
@@ -798,8 +1124,7 @@ sev_app_text <- function(x) gsub("\033\\[[0-9;]*m", "", paste(x, collapse = " ")
 sev_app_config <- function(input, config){
 
   text <- function(x) if(is.null(x) || !nzchar(trimws(x))) NULL else trimws(x)
-  box  <- c(input$xmin, input$ymin, input$xmax, input$ymax)
-  if(sum(is.na(box)) %in% 1:3) stop("Fill in the four limits of the region, or none.")
+  box  <- sev_app_region(input)
 
   crs <- text(input$crs) %||% "auto"
   if(grepl("^[0-9]+$", crs)) crs <- as.integer(crs)
@@ -811,7 +1136,7 @@ sev_app_config <- function(input, config){
     normalizePath(text(input$projectDir) %||% ".", winslash = "/", mustWork = FALSE),
     text(input$geeProject), text(input$geeUser),
     if(!is.null(input$eecuQuota) && !is.na(input$eecuQuota)) input$eecuQuota,
-    if(length(box) == 4 && !anyNA(box)) box, crs, as.integer(input$fireYearStart), input$s2ClearScore,
+    if(!is.null(box)) unname(box), crs, as.integer(input$fireYearStart), input$s2ClearScore,
     isTRUE(input$maskSnow), text(input$projectCode) %||% "SEV", input$storage, text(input$driveFolder) %||% "severus",
     if(identical(input$storage, "gcs")) text(input$bucket))
 
@@ -847,8 +1172,8 @@ sev_app_upload <- function(path, name, config){
     if(any(grepl("(^|/)[.][.](/|$)|^/|^[A-Za-z]:", files))) stop("The zip file is not valid.")
     dir.create(dir, showWarnings = FALSE, recursive = TRUE)
     utils::unzip(path, exdir = sub)
-    path <- list.files(sub, "[.](shp|gpkg|geojson)$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
-    if(length(path) != 1) stop("The zip file must have one shapefile.")
+    path <- list.files(sub, "[.](shp|gpkg|geojson|kml)$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
+    if(length(path) != 1) stop("The zip file must have one file with polygons.")
   }else{
     # A shapefile has several files with the same name
     parts <- path
@@ -867,15 +1192,92 @@ sev_app_upload <- function(path, name, config){
     }
   }
 
-  x      <- sev_read_shapes(path)
-  fields <- setdiff(names(x), attr(x, "sf_column"))
-
-  # The most likely date field: the one with most dates, and then the one with a good name
-  guess  <- lapply(fields, function(f) sev_guess_dates(x[[f]]))
-  likely <- grepl("date|data|fecha|datum|ignition|start", fields, ignore.case = TRUE)
-  best   <- order(-vapply(guess, function(g) g$share, 0), -likely)[1]
+  x <- sev_read_shapes(path)
+  if(nrow(x) == 0) stop("The file has no shapes.")
+  x <- sf::st_drop_geometry(x)
   if(startsWith(same(path), same(paste0(config$projectDir, "/")))) path <- substring(path, nchar(config$projectDir) + 2)
-  return(list(path = path, fields = fields, date = fields[best], format = guess[[best]]$format))
+  return(c(list(path = path), sev_app_fields(as.list(x))))
+}
+
+
+# Text of the date format field, as sev_dataset() needs it
+sev_app_format <- function(x){
+  x <- trimws(x %||% "")
+  if(x %in% c("", "auto")) NULL else x
+}
+
+
+# Do two groups of settings give the same results?
+sev_app_same <- function(a, b) isTRUE(all.equal(unclass(a), unclass(b), check.attributes = FALSE))
+
+
+# Can the settings be saved without asking? Not if the folder has others
+sev_app_own <- function(config){
+  file <- file.path(config$projectDir, "severus.yml")
+  if(!file.exists(file)) return(TRUE)
+  saved <- tryCatch(sev_config_read(file), error = function(e) NULL)
+  if(is.null(saved)) return(FALSE)
+  saved$projectDir <- config$projectDir
+  sev_app_same(saved, config)
+}
+
+
+## Files without dates ----
+
+# With more fires than this, dates should be in the file and not written one by one
+SEV_APP_MAX_DATES <- 20
+
+
+# Shapes of a file without dates, with the standard fields
+sev_app_undated <- function(upload, config, idField = upload$id){
+
+  x  <- sev_read_shapes(sev_dataset_path(list(name = "file", file = upload$path), config))
+  if(is.na(sf::st_crs(x))) stop("The shapes have no coordinate system.", call. = FALSE)
+  # The page can still have a field of the last file
+  if(!isTRUE((idField %||% "") %in% c("", names(x)))) idField <- upload$id
+  id <- if(nzchar(idField %||% "")) as.character(x[[idField]]) else as.character(seq_len(nrow(x)))
+  id[is.na(id) | id == ""] <- "unknown"
+
+  out <- sf::st_sf(fire_id = make.unique(id, sep = "_"), fire_date = as.Date(rep(NA, nrow(x))), fire_year = NA_integer_,
+                   date_quality = NA_character_, geometry = sev_clean_shapes(sf::st_geometry(x)))
+  out$area_ha <- sev_area_ha(out)
+  return(out[c("fire_id", "fire_date", "fire_year", "area_ha", "date_quality")])
+}
+
+
+# A copy of the file with the dates of the calendar. The original does not change.
+sev_app_dated <- function(fires, dates, upload, input, config){
+
+  path <- paste0("fires/", gsub("[^A-Za-z0-9._-]", "_", tools::file_path_sans_ext(basename(upload$path))), "_dated.gpkg")
+  full <- file.path(config$projectDir, path)
+  dir.create(dirname(full), showWarnings = FALSE, recursive = TRUE)
+  fires$fire_date <- as.Date(dates)
+  sf::st_write(fires[c("fire_id", "fire_date", "area_ha")], full, delete_dsn = file.exists(full), quiet = TRUE)
+
+  sev_dataset(name = trimws(input$fireName %||% "Fires"), code = trimws(input$fireCode %||% "F"), file = path,
+              dateField = "fire_date", idField = "fire_id", areaField = "area_ha")
+}
+
+
+# What will be made for the fires to follow, in words
+sev_app_periods <- function(dates, months, step, nIndicators = 1, today = Sys.Date()){
+
+  end   <- seq(step, months, step)
+  ended <- vapply(dates, function(d) sum(as.Date(d, origin = "1970-01-01") + 30 * end <= today), 0)
+  files <- sum(ended) * max(nIndicators, 1)
+  total <- length(end) * length(dates)
+
+  paste0(sev_app_count(files, "raster"), ": ", sev_app_count(length(end), "period"), " of ", sev_app_count(step, "month"),
+         if(length(dates) == 1) sprintf(", from %s to %s", dates, dates + 30 * max(end)) else " for each fire", ".",
+         if(sum(ended) < total) if(total - sum(ended) == 1) " 1 period has not ended yet, so it is left out." else sprintf(" %d periods have not ended yet, so they are left out.", total - sum(ended)))
+}
+
+
+# Open a folder in the file manager of the system
+sev_open_folder <- function(path){
+  if(!dir.exists(path)) stop("The folder does not exist: ", path, call. = FALSE)
+  system <- Sys.info()[["sysname"]]
+  utils::browseURL(path, browser = if(system == "Windows") NULL else if(system == "Darwin") "open" else "xdg-open")
 }
 
 
@@ -886,12 +1288,13 @@ sev_app_dataset <- function(input, upload){
   text <- function(x) if(is.null(x) || !nzchar(trimws(x))) NULL else trimws(x)
   file <- identical(input$fireSource, "file")
   if(file && is.null(upload)) stop("Choose a file first.")
-  if(!file && is.null(text(input$fireAsset))) stop("Write the name of the asset first.")
+  if(!file && is.null(text(input$fireAsset))) stop("Choose an asset first.")
+  if(is.null(text(input$dateField))) stop("Choose the field with the ignition date.")
 
   sev_dataset(name = text(input$fireName) %||% "Fires", code = text(input$fireCode) %||% "F",
               asset = if(!file) text(input$fireAsset), file = if(file) upload$path,
-              dateField = text(input$dateField) %||% "fire_date", idField = text(input$idField),
-              areaField = text(input$areaField), dateFormat = text(input$dateFormat))
+              dateField = text(input$dateField), idField = text(input$idField),
+              areaField = text(input$areaField), dateFormat = sev_app_format(input$dateFormat))
 }
 
 
@@ -1009,14 +1412,19 @@ sev_app_fire_map <- function(fires){
                    format(round(fires$area_ha), big.mark = ",", trim = TRUE))
   color <- ifelse(is.na(fires$fire_date), "#A3202B", "#C4511F")
 
+  # Without dates, the number is always seen, to find the calendar of each fire
+  always <- all(is.na(fires$fire_date)) && nrow(fires) <= SEV_APP_MAX_DATES
+  if(always) label <- fires$fire_id
+
   if(nrow(fires) > 1500){
     # Many fires: a point in each
     xy <- suppressWarnings(sf::st_coordinates(sf::st_centroid(sf::st_geometry(fires))))
-    m  <- leaflet::addCircleMarkers(m, xy[, 1], xy[, 2], radius = 3, stroke = FALSE, fillColor = color, fillOpacity = 0.7, label = label)
+    m  <- leaflet::addCircleMarkers(m, xy[, 1], xy[, 2], radius = 3, stroke = FALSE, fillColor = color, fillOpacity = 0.7, label = label, layerId = fires$fire_id)
   }else{
     shape <- suppressWarnings(sf::st_simplify(sf::st_geometry(fires), dTolerance = 20))
     shape[sf::st_is_empty(shape)] <- sf::st_geometry(fires)[sf::st_is_empty(shape)]
-    m <- leaflet::addPolygons(m, data = sf::st_sf(geometry = shape), color = color, weight = 1.5, fillOpacity = 0.35, label = label)
+    m <- leaflet::addPolygons(m, data = sf::st_sf(geometry = shape), color = color, weight = 1.5, fillOpacity = 0.35, label = label, layerId = fires$fire_id,
+                              labelOptions = leaflet::labelOptions(permanent = always))
   }
   b <- as.numeric(sf::st_bbox(fires))
   leaflet::fitBounds(m, b[1], b[2], b[3], b[4])

@@ -1,0 +1,174 @@
+## ----------------------------------------------------------------------------------- ##
+## ASSETS, FIELDS AND YEARS FOR THE LISTS OF THE APP ----
+## ----------------------------------------------------------------------------------- ##
+
+
+# These read names and a few rows only. Answers come as JSON text, because reticulate
+# cannot read the large numbers that Earth Engine uses for time.
+sev_ee_json <- function(x){
+  jsonlite::fromJSON(reticulate::import("json")$dumps(x), simplifyVector = FALSE)
+}
+
+
+# Tables in the assets of the Google Cloud project, also inside folders
+sev_ee_assets <- function(config, folders = 50){
+
+  if(is.null(config$geeProject)) stop("Write your Google Cloud project in the Setup page first.", call. = FALSE)
+
+  data <- reticulate::import("ee", convert = FALSE)$data
+  todo <- paste0("projects/", config$geeProject, "/assets")
+  out  <- character()
+
+  while(length(todo) > 0 && folders > 0){
+    x       <- sev_ee_json(data$listAssets(todo[1]))$assets
+    type    <- vapply(x, function(a) a$type %||% "", "")
+    id      <- vapply(x, function(a) a$id %||% a$name, "")
+    out     <- c(out, id[type == "TABLE"])
+    todo    <- c(todo[-1], id[type == "FOLDER"])
+    folders <- folders - 1
+  }
+  return(sort(out))
+}
+
+
+# Fields of the first fires of an asset, as a list of columns
+sev_ee_asset_sample <- function(asset, n = 20){
+
+  first <- reticulate::import("ee", convert = FALSE)$FeatureCollection(asset)$limit(as.integer(n))
+  x     <- sev_ee_json(first$select(list(".*"), NULL, FALSE)$getInfo())$features
+  rows  <- lapply(x, function(f) f$properties)
+  names <- unique(unlist(lapply(rows, names)))
+
+  out <- lapply(names, function(nm) unlist(lapply(rows, function(r) if(is.null(r[[nm]]) || length(r[[nm]]) != 1) NA else r[[nm]])))
+  return(stats::setNames(out, names))
+}
+
+
+# Number of fires in each fire year of an asset. Months are counted in Earth Engine, because
+# a fire year can start in any of them. NULL if there are too many fires to count quickly.
+sev_ee_asset_years <- function(dataset, config, most = 1e5){
+
+  fires <- ee$FeatureCollection(dataset$asset)
+  if(!is.null(config$region)){
+    r     <- unname(config$region)
+    fires <- fires$filterBounds(ee$Geometry$BBox(r[1], r[2], r[3], r[4]))
+  }
+  if(fires$size()$getInfo() > most) return(NULL)
+  return(sev_count_years(sev_gee_months(fires, dataset)$getInfo(), config$fireYearStart))
+}
+
+
+sev_gee_months <- function(fires, dataset){
+
+  field  <- dataset$dateField
+  format <- dataset$dateFormat
+
+  fires$filter(ee$Filter$notNull(list(field)))$map(ee_utils_pyfunc(function(f){
+    f    <- ee$Feature(f)
+    date <- f$get(field)
+    text <- if(is.null(format)) ee$String(date)$trim()$slice(0, 7) else
+            if(format == "time") ee$Date(date)$format("YYYY-MM") else
+            ee$Date$parse(format, ee$String(date)$trim())$format("YYYY-MM")
+    f$set("severus_month", text)
+  }))$aggregate_histogram("severus_month")
+}
+
+
+# From fires by month, list("2020-02" = 3), to fires by fire year
+sev_count_years <- function(months, fireYearStart = 1){
+  name  <- gsub("/", "-", names(months), fixed = TRUE)
+  ok    <- grepl("^[0-9]{4}-[0-9]{2}$", name)
+  if(!any(ok)) return(NULL)
+  year  <- sev_fire_year(as.Date(paste0(name[ok], "-01")), fireYearStart)
+  total <- tapply(as.numeric(unlist(months))[ok], year, sum)
+  data.frame(year = as.integer(names(total)), n = as.numeric(total))
+}
+
+
+# Years for the lists of the app: those that have fires, if it is quick to know them
+sev_app_years <- function(dataset, config, connected = FALSE){
+
+  if(is.null(dataset)) return(NULL)
+  if(!is.null(dataset$file)){
+    year <- stats::na.omit(sev_file_fires(dataset, config)$fire_year)
+    if(length(year) == 0) return(NULL)
+    n <- table(year)
+    return(data.frame(year = as.integer(names(n)), n = as.numeric(n)))
+  }
+  for(p in SEV_APP_PUBLIC) if(identical(dataset$asset, p$asset)) return(data.frame(year = p$first:(p$last %||% sev_last_year()), n = NA))
+  if(!connected) return(NULL)
+  sev_ee_asset_years(dataset, config)
+}
+
+
+sev_last_year <- function() as.integer(format(Sys.Date(), "%Y")) - 1L
+
+
+# Names for the list, with the number of fires. Without years, all since the first images.
+sev_app_year_choices <- function(years){
+  if(is.null(years)) return(rev(1984:(sev_last_year() + 1L)))
+  years <- years[order(-years$year), ]
+  stats::setNames(years$year, ifelse(is.na(years$n), years$year, sprintf("%d (%s)", years$year, sev_app_count(years$n, "fire"))))
+}
+
+
+# What the app says about the public datasets
+SEV_APP_PUBLIC <- list(
+  GlobFire = list(asset = "JRC/GWIS/GlobFire/v2/FinalPerimeters", first = 2001, last = 2020,
+                  text = "All the world, 2001 to 2020. Made from MODIS burned area pixels of 500 m, so dates and limits are not precise. Set a region in the Setup page: there are many fires."),
+  MTBS     = list(asset = "USFS/GTAC/MTBS/burned_area_boundaries/v1", first = 1984, last = NULL,
+                  text = "United States, large fires since 1984, with limits drawn from Landsat images. The last years can be missing.")
+)
+
+
+## Fields of a file or asset ----
+
+# The most likely fields for the date, name and area of each fire. `x` is a list of columns.
+sev_app_fields <- function(x){
+
+  fields <- names(x)
+  none   <- list(fields = character(), date = "", format = "", id = "", area = "", sample = list())
+  if(length(fields) == 0) return(none)
+
+  # The date field has a good name, or more dates than the others
+  guess  <- lapply(x, sev_guess_dates)
+  share  <- vapply(guess, function(g) g$share, 0)
+  likely <- grepl("date|data|fecha|datum|ignition|start", fields, ignore.case = TRUE)
+  best   <- order(!(likely & share >= 0.5), -share)[1]
+  found  <- share[best] >= 0.5
+
+  # Areas are only used if the name says that they are in hectares
+  id   <- c(grep("^(fire_?)?id$|fire_?id$|event_?id$|^cod|_id$", fields, ignore.case = TRUE, value = TRUE),
+            grep("(^|_)name$", fields, ignore.case = TRUE, value = TRUE))
+  area <- grep("(^|_)ha$|hect|area_?ha$", fields, ignore.case = TRUE, value = TRUE)
+  area <- area[vapply(area, function(f) !anyNA(suppressWarnings(as.numeric(stats::na.omit(as.character(x[[f]]))))), logical(1))]
+
+  return(list(fields = fields, date = if(found) fields[best] else "", format = if(found) guess[[best]]$format else "",
+              id = c(id, "")[1], area = c(area, "")[1],
+              sample = lapply(x, function(v) utils::head(unique(v[!is.na(v)]), 3))))
+}
+
+
+sev_app_values <- function(v) if(is.numeric(v)) format(v, scientific = FALSE, trim = TRUE, digits = 15) else as.character(v)
+
+
+# How the dates are read, so swapped days and months are seen before anything is calculated
+sev_app_date_note <- function(values, dateFormat = NULL){
+
+  if(length(values) == 0) return(list(ok = NA, text = "This field is empty in the first fires."))
+  date <- tryCatch(sev_parse_date(values, dateFormat), error = function(e) as.Date(rep(NA, length(values))))
+  text <- sev_app_values(values)
+
+  if(!anyNA(date)) return(list(ok = TRUE, text = paste0(text[1], " is read as ", trimws(format(date[1], "%d")), " ", month.name[as.integer(format(date[1], "%m"))], " ", format(date[1], "%Y"), ".")))
+  part <- if(is.null(dateFormat) && all(grepl("^[0-9]{2}[-/.][0-9]{2}[-/.][0-9]{4}", text))) " Choose if the day or the month comes first."
+  list(ok = FALSE, text = paste0("Not read as dates: ", paste(text, collapse = ", "), ".", part %||% " Choose another field or format."))
+}
+
+
+# A short code with letters from the name of a dataset, as "ICNF" from "icnf_fires_2024"
+sev_app_code <- function(name){
+  word <- strsplit(gsub("[^A-Za-z]+", " ", trimws(name)), " ")[[1]]
+  word <- word[nzchar(word)]
+  if(length(word) == 0) return("F")
+  toupper(if(length(word) == 1 || nchar(word[1]) >= 3) substr(word[1], 1, 4) else substr(paste(substr(word, 1, 1), collapse = ""), 1, 4))
+}

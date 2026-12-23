@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-This guide goes from a file with fires to a burn severity raster. You can do the same without code in the app: `sev_app()`.
+This guide goes from a file with fires to a burn severity raster. The first part uses R code, and the last one the [app](#the-same-without-code), which needs no code.
 
 ## What you need
 
@@ -102,6 +102,28 @@ terra::plot(rbr)
 ```
 
 Values are stored multiplied by 10000. Areas outside the fires, and pixels without clear images, have no data. A metadata file with the methods is next to each raster.
+
+## The same without code
+
+```{r}
+install.packages(c("shiny", "bslib", "DT", "leaflet", "callr"))   # only once
+sev_app()
+```
+
+Use `sev_connect()` in R once before, to save your login. The app then goes through five steps, and the line at the top says which one is next:
+
+1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map.
+2. **Fires.** Choose a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020". If the file has no dates, choose the day of each fire in the calendar (up to 20 fires).
+3. **Plan.** Choose satellite, index, years and time windows. **Count fires and cost** asks Earth Engine for the expected cost. To follow one fire, click it on the map of the Fires page.
+4. **Jobs.** Use **Run**. You can close the app, and the jobs continue.
+5. **Products.** See the rasters on the map, how they were made, and their folder.
+
+The **?** next to each field says what it does and which value to use if in doubt. The app uses the same project folder as R code, so you can go on in R:
+
+```{r}
+config <- sev_config_read("my-folder/severus.yml")
+sev_job_list(config = config)
+```
 
 ## Next
 

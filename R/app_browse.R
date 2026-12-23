@@ -8,7 +8,7 @@
 # do not exist when R is on a server.
 
 
-SEV_BROWSE_FILES <- "[.](gpkg|geojson|json|shp|zip)$"
+SEV_BROWSE_FILES <- "[.](gpkg|geojson|json|kml|shp|zip)$"
 
 
 # One way to write paths, with / and without it at the end, except D:/

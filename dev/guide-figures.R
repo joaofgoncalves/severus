@@ -60,4 +60,7 @@ guide_figures <- function(folder){
                 main = names(x)[i], font.main = 1, col.main = ink, mar = c(0.5, 0.5, 2.5, if(i == 3) 6 else 0.5))
   }
   grDevices::dev.off()
+
+  # The README has the same maps
+  file.copy("vignettes/figures/maps.png", "man/figures/severity.png", overwrite = TRUE)
 }

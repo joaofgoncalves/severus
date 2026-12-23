@@ -20,6 +20,7 @@ The delta follows the homologous year approach: the pre-fire period is the same 
 - Anything that starts a GEE export or connects to Google (`sev_connect()`, `rgee::ee_Initialize()`) uses the user's account and quota: 1,000 EECU-hours per month. Ask first, and use one small fire.
 - Do not create or push to GitHub, or publish anything, without asking.
 - `legacy/` is local only (git-ignored). It holds the original SeverusPT scripts, task table and manuals. **Never run its scripts**: they `setwd()` into the live production project, overwrite public GEE assets and send email.
+- **The README and all other documentation must always be up to date and helpful**, because they are how users find their way in the package. Update them in the same change as the code, not later: `README.md` (what it does, installation, app, and one or two examples that anyone can repeat), the guides in `vignettes/`, the help pages (roxygen), the help of the app (`SEV_APP_HELP`), `NEWS.md` and the pictures. Write for someone who has never used the package. `test-docs.R` checks the code, links and pictures, but not if the text is still true: read it.
 - Keep emails, service accounts, buckets and project IDs out of tracked files. The only email is the maintainer's, in `DESCRIPTION`.
 
 ## Commands
@@ -50,7 +51,7 @@ No test connects to Google. `tests/testthat/helper-ee.R` starts Earth Engine wit
 
 **Monitoring** (`monitor.R`): `sev_monitor_fire()` runs `sev_gee_severity()` for one fire and gets the images directly with `computePixels` (`sev_get_image()`, in tiles). The control is another polygon with the same date. Metrics come from the local rasters. The main rasters must be the same with and without the extras.
 
-**App** (`app.R`, window for folders and files in `app_browse.R`): `sev_app()` is a thin layer that calls the same functions and keeps nothing of its own. Jobs run through `sev_job_run_background()` (`background.R`), a separate R process that holds the lock file of the project; `sev_job_stop()` leaves a file that asks it to stop. Errors of that process are written as `FAILED:` in `work/background.log`. In tests with `shiny::testServer()`, read each output, or errors in tables stay hidden.
+**App** (`app.R`; window for folders and files in `app_browse.R`, help and next step in `app_help.R`, lists of assets, fields and years in `app_assets.R`, region map and time windows in `app_visual.R`): `sev_app()` is a thin layer that calls the same functions and keeps nothing of its own. Every field needs a text in `SEV_APP_HELP`. An error in an `observe()` or in the reactive of an `observeEvent()` closes the page, so use `attempt()`. Connect with `online()`, which refuses logins that are not saved: `rgee` would wait for a new one in the console. Jobs run through `sev_job_run_background()` (`background.R`), a separate R process that holds the lock file of the project; `sev_job_stop()` leaves a file that asks it to stop. Errors of that process are written as `FAILED:` in `work/background.log`. In tests with `shiny::testServer()`, read each output, or errors in tables stay hidden.
 
 **Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected cost from past jobs.
 

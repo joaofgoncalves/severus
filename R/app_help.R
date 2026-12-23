@@ -1,0 +1,142 @@
+## ----------------------------------------------------------------------------------- ##
+## HELP IN THE APP ----
+## ----------------------------------------------------------------------------------- ##
+
+
+# One text for each field and button of the app, shown by the "?" next to it. A test checks
+# that no field is without one. Keep them short, and say what to do if in doubt.
+SEV_APP_HELP <- c(
+
+  # Setup
+  projectDir    = "Folder on this computer for the settings, the list of jobs and the products. Use one folder for each study.",
+  geeProject    = "The ID of your Google Cloud project with Earth Engine, for example my-project-123. It is at the top of code.earthengine.google.com, in the menu of your account.",
+  geeUser       = "Logins that were saved on this computer with sev_connect(). The name is only a label. If in doubt, use the last one.",
+  eecuQuota     = "EECU-hours measure the work done by Google. If you write your monthly limit, the app shows how much is left and can stop before the end. See your limit in the Earth Engine page of the Google Cloud console.",
+  region        = "Only fires that touch this box are used. Leave it empty to use all the fires of the dataset. For a large public dataset, always set a region.",
+  crs           = "Projection of the products. Automatic uses the local UTM zone for small regions, and an equal-area projection for large ones. You can also write any EPSG code with units in metres.",
+  fireYearStart = "Use the month with fewest fires, so a fire season is not split between two years. For example, July in the south of Australia. A fire year has the name of the year in which it starts.",
+  s2ClearScore  = "Sentinel-2 only. Pixels with a lower Cloud Score+ value are removed. Higher values remove more clouds and shadows, and also more clear pixels. If in doubt, keep 0.6.",
+  maskSnow      = "Snow before or after the fire hides the burn. Use it in mountains and at high latitudes.",
+  projectCode   = "First letters of all file names. For example SEV in SEV_RBR_NBR_S2MSI_MF2024...",
+  storage       = "Earth Engine leaves the results here, and the app downloads them. Google Drive needs no preparation.",
+  driveFolder   = "Name of the folder in Google Drive or in the bucket. It is created if it does not exist.",
+  bucket        = "Name of a bucket of Google Cloud Storage that you can write to. Google can charge for it.",
+
+  # Fires
+  fireSource    = "A file is the simplest option, and nothing has to be uploaded. Use an asset if your annual catalogue is already in Earth Engine. Public datasets are useful to start, or where there is no better one.",
+  fireFile      = "R is running on another computer, so the file has to be sent there.",
+  fireAsset     = "A table with one polygon for each fire. Get the list of your project, or write the path of any other asset that you can read.",
+  firePublic    = "Ready to use, but check if their dates and limits are good enough for your region.",
+  dateField     = "The day when each fire started. All time windows are counted from this day, separately for each fire.",
+  fireDates     = "The time windows are counted from this day. An approximate date is better than none.",
+  dateFormat    = "How dates are written in the field. The line below shows how they are read: check that day and month are not swapped.",
+  idField       = "Name or number of each fire, used in the maps and tables. Without it, fires are numbered.",
+  areaField     = "Used to leave out small fires. If there is none, or it is not in hectares, let the app calculate it.",
+  fireName      = "How this dataset is called in the lists of the app.",
+  fireCode      = "One to five letters that go to the file names, next to the year. For example MF in SEV_RBR_NBR_S2MSI_MF2024...",
+  showDataset   = "Datasets of this project. A new one with the same name replaces the old one. Jobs that exist do not change.",
+  showYear      = "Fires of one fire year. For files, the number of fires is shown.",
+  showSize      = "Smaller fires are not shown.",
+
+  # Plan
+  dataset       = "The annual catalogue to use. Add datasets in the Fires page.",
+  satCode       = "Smaller pixels show more detail. Sentinel-2 (20 m) is the best start since 2017, and Landsat (30 m) before that. MODIS and VIIRS (500 m) are only for very large fires.",
+  baseIndex     = "What is measured in the images. NBR is the usual choice for burn severity. A few indices, such as BAI and MIRBI, rise after fire, so their severity is negative.",
+  indicators    = "How the change is expressed. DELTA is before minus after. RDT and RBR divide it by the state before the fire, which helps to compare different vegetation. All of them come from the same images, so asking for the three costs the same as one.",
+  years         = "One product is made for each year. Years without fires are not listed, if the app knows them.",
+  postFireRef   = "Each window is one product. The first months show the immediate effect, and later ones include delayed mortality and recovery.",
+  window        = "Images inside a window are joined in one clean image. Use 1 or 2 months where the weather is clear, and more in cloudy regions.",
+  minFireSize   = "Small fires have few pixels and mixed limits. Use at least 10 ha with Sentinel-2 or Landsat, and 100 ha or more with MODIS and VIIRS.",
+  provisional   = "Usually a job waits until the windows of the last fires have ended. With this option it runs now with the images that exist, and the product is marked as provisional.",
+  exampleDate   = "Only to show the time windows. It does not change the plan.",
+  countPlan     = "Asks Earth Engine for the fires, to know their number and the expected cost. It uses very little quota and makes no products.",
+
+  # Follow a fire
+  monFires      = "Click a fire on the map of the Fires page, or choose it here.",
+  monSat        = "The same satellite is used for all the periods, so they can be compared.",
+  monIndex      = "NBR for burn severity. NDVI for the recovery of green vegetation.",
+  monIndicators = "RBR is a good choice to compare fires with different vegetation.",
+  monMonths     = "How long to follow the fire. Periods that have not ended are left out. Run it again later to add them.",
+  monStep       = "One raster is made for each period. Shorter ones show more detail in time, but can have gaps from clouds.",
+  monStats      = "Mean, median, percentiles and valid area for each raster, in metrics.csv. It is calculated on this computer.",
+  monControl    = "Calculates the same for a ring outside the fire. It shows changes that were not caused by the fire, such as a dry year. It costs more, because the area is larger.",
+  monGap        = "Leaves out the edge of the fire, where the limits are not certain.",
+  monWidth      = "A wide ring has more pixels, but can include different vegetation.",
+  monAdjust     = "Extra files with the median change of the ring subtracted. The main rasters do not change.",
+
+  # Jobs
+  maxShare      = "When this part of the monthly quota is used, no more work is sent. Work that was already sent continues. It needs the quota in the Setup page.",
+  retryJob      = "For failed or cancelled jobs. Only the parts that failed are calculated again.",
+  downloadJob   = "Gets the files from Google again, without new calculations.",
+  cancelJob     = "Stops the calculation at Google. Work that was already done still counts for the quota.",
+  removeJob     = "Takes the job out of the list. Product files are kept.",
+
+  # Products
+  product       = "Finished files, grouped by catalogue and by fire. The severity indicators come first.",
+  productFire   = "Moves the map to one fire. The colours are adjusted to the values of that part."
+)
+
+
+# What to do in the app when a check is missing. The others have the text of sev_setup().
+SEV_APP_CHECKS <- c("Google Cloud project" = "Write it on this page.",
+                    "Burned area dataset"  = "Add one in the Fires page.",
+                    "Project folder"       = "It is created when you save.")
+
+
+# Name of a field with its help. The help also opens with the keyboard.
+sev_app_label <- function(text, id){
+  shiny::tagList(text, sev_app_tip(id))
+}
+
+
+sev_app_tip <- function(id){
+  bslib::tooltip(shiny::tags$button(type = "button", class = "tip", `aria-label` = "Help", "?"), SEV_APP_HELP[[id]])
+}
+
+
+# A button with its help
+sev_app_button <- function(id, text, class = "btn-outline-secondary"){
+  bslib::tooltip(shiny::actionButton(id, text, class = class), SEV_APP_HELP[[id]])
+}
+
+
+# How to read the values of a product, from the name of its file
+sev_app_meaning <- function(path){
+
+  p <- strsplit(basename(path), "_", fixed = TRUE)[[1]]
+  if(length(p) < 6) return(NULL)
+  layer <- gsub("[a-z]", "", p[2])
+
+  if(layer == "DATE")  return("Ignition date of the fire in each pixel, in days since 1970.")
+  if(layer == "NPRE")  return("Number of clear images before the fire. Low numbers are less reliable.")
+  if(layer == "NPOST") return("Number of clear images after the fire. Low numbers are less reliable.")
+  if(layer %in% c("PRE", "POST")) return(paste("Values of", p[3], if(layer == "PRE") "before" else "after", "the fire."))
+  if(!grepl("^(DELTA|DLT|RDELTA|RDT|RBR)", layer)) return(NULL)
+
+  if(p[3] %in% c("BAI", "MIRBI", "CSI", "TCTB", "DBSI")) return("This index usually rises after fire, so lower values are more severe.")
+  return("Higher values are more severe. Values near 0 mean no change, and negative ones mean more vegetation than before.")
+}
+
+
+## ----------------------------------------------------------------------------------- ##
+## NEXT STEP ----
+## ----------------------------------------------------------------------------------- ##
+
+
+# What is missing to have a product, from the state of the project. The first step that is
+# not done is the next one.
+sev_app_next <- function(config, jobs = NULL, nProducts = 0, running = FALSE){
+
+  n    <- function(status) if(is.null(jobs)) 0 else sum(jobs$status %in% status)
+  todo <- n(c("ready", "waiting", "running"))
+  step <- function(number, page, text) list(number = number, page = page, text = text)
+
+  if(is.null(config$geeProject)) return(step(1, "Setup", "Choose a project folder, write your Google Cloud project, and use Save and connect."))
+  if(length(config$datasets) == 0) return(step(2, "Fires", "Choose the burned areas: a file, an Earth Engine asset or a public dataset."))
+  if(running) return(step(4, "Jobs", paste0(sev_app_count(todo, "job"), " in progress. You can close the app, and the jobs continue.")))
+  if(n("failed") > 0) return(step(4, "Jobs", paste0(sev_app_count(n("failed"), "job"), " failed. Select it to see why, and use Try again.")))
+  if(n(c("ready", "running")) > 0) return(step(4, "Jobs", paste0(sev_app_count(n(c("ready", "running")), "job"), " to do. Use Run to start.")))
+  if(nProducts > 0) return(step(5, "Products", paste0(sev_app_count(nProducts, "file"), " ready to see on the map.")))
+  if(todo > 0) return(step(4, "Jobs", paste0(sev_app_count(todo, "job"), " waiting for the time windows to end. Use Run again after the date in the table.")))
+  return(step(3, "Plan", "Choose the satellite, the index and the years, and add the jobs."))
+}

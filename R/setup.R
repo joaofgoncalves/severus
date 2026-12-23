@@ -25,7 +25,23 @@
 
 sev_setup <- function(config = sev_config_get(), quiet = FALSE){
 
-  py <- sev_python_status()
+  py  <- sev_python_status()
+  out <- sev_setup_table(config, py)
+
+  if(!quiet){
+    for(i in seq_len(nrow(out))){
+      # The text is passed as a value, so paths with braces print correctly
+      txt <- paste0(out$check[i], ": ", out$detail[i])
+      if(out$ok[i]) cli::cli_alert_success("{txt}") else cli::cli_alert_danger("{txt}")
+    }
+  }
+  attr(out, "logins") <- py$logins
+  return(invisible(out))
+}
+
+
+# The checks, from what is known about Python: finding that takes some seconds
+sev_setup_table <- function(config, py){
 
   checks <- list(
 
@@ -59,21 +75,11 @@ sev_setup <- function(config = sev_config_get(), quiet = FALSE){
            paste("Folder does not exist:", config$projectDir))
   )
 
-  out <- data.frame(
+  data.frame(
     check  = vapply(checks, function(x) x[[1]], character(1)),
     ok     = vapply(checks, function(x) isTRUE(x[[2]]), logical(1)),
     detail = vapply(checks, function(x) as.character(x[[3]]), character(1))
   )
-
-  if(!quiet){
-    for(i in seq_len(nrow(out))){
-      # The text is passed as a value, so paths with braces print correctly
-      txt <- paste0(out$check[i], ": ", out$detail[i])
-      if(out$ok[i]) cli::cli_alert_success("{txt}") else cli::cli_alert_danger("{txt}")
-    }
-  }
-  attr(out, "logins") <- py$logins
-  return(invisible(out))
 }
 
 

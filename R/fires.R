@@ -224,12 +224,21 @@ sev_guess_dates <- function(x){
 
   if(inherits(x, c("Date", "POSIXt"))) return(list(share = mean(!is.na(x)), format = ""))
 
+  # Times of Earth Engine: milliseconds since 1970
+  if(is.numeric(x)){
+    time <- abs(x[!is.na(x)]) > 1e11 & abs(x[!is.na(x)]) < 5e12
+    if(length(time) > 0 && mean(time) >= 0.5) return(list(share = mean(time), format = "time"))
+  }
+
   text <- trimws(as.character(x))
   text <- text[!is.na(text) & text != ""]
   if(length(text) == 0) return(list(share = 0, format = ""))
 
   iso  <- grepl("^[0-9]{4}[-/][0-9]{2}[-/][0-9]{2}", text)
   if(mean(iso) >= 0.5) return(list(share = mean(iso), format = ""))
+
+  joined <- grepl("^(19|20)[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$", text)
+  if(mean(joined) >= 0.5) return(list(share = mean(joined), format = "yyyyMMdd"))
 
   part <- regmatches(text, regexec("^([0-9]{2})([-/.])([0-9]{2})[-/.]([0-9]{4})", text))
   part <- part[lengths(part) > 0]

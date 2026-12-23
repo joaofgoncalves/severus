@@ -3,11 +3,25 @@
 * Five guides: get started, how severity is calculated, choose the satellite and the index,
   large catalogues and the quota, and follow a fire over time.
 * Examples in the help pages of the main functions. Those of jobs run without a Google account.
+* `sev_app()` is easier to use:
+    * A line at the top says what the next step is, and all fields have help.
+    * The region can be drawn on a map, and the page says which coordinate system it gets.
+    * Earth Engine assets are chosen from a list. The fields with the date, the name and the area
+      of each fire are found, and the page shows how the dates are read.
+    * Files without dates can be used: the ignition date of each fire is chosen in a calendar.
+    * Only years with fires are listed, with the number of fires.
+    * The plan is updated while you choose, and the time windows of an example fire are drawn.
+    * A click on a fire in the map is enough to follow it.
+    * KML files can be used.
+    * Datasets are saved with the project when they are added, and there is a warning about
+      changes that are not saved.
 * `sev_app()` has a window to choose the project folder and the file with the fires. Shapefiles
   do not need to be zipped, and a folder that already has a project is opened with its settings.
 * Saving in `sev_app()` never replaces the settings of another project.
 * `sev_app()` lists the Google logins saved on this computer, with their e-mail. A name that is
   not saved is reported, and no longer starts a new login.
+* `sev_job_plan(count = TRUE)` gives no number of fires and no cost to jobs that cannot be
+  calculated. They had the values of the first job, and the total cost was too high.
 * `sev_connect()` has its own message. The one of `rgee` showed an asset as if it were the account.
 
 # severus 0.5.0
