@@ -210,6 +210,10 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
                             "severityIndicator", "burntAreaDataset","referenceYear",
                             "preFireRef", "preFireType", "postFireRef", "minFireSize")
 
+  # The product is only for MODIS. Without it, tasks of other satellites could be repeated
+  taskCombns$modisProduct[!(taskCombns$satCode %in% c("MOD", "MYD"))] <- NA
+  taskCombns <- unique(taskCombns)
+
   # Generate a new task table
   nr <- nrow(taskCombns)
   newTaskTable <- sev_task_table(nr)

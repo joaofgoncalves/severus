@@ -409,6 +409,66 @@ test_that("exports are never paid twice", {
   expect_equal(out$status, "done")
   expect_length(g$exports, 2)
   expect_equal(out$eecuUsed, 1)
+
+  # The request to cancel did not arrive, and the exports are still running
+  g      <- fake_google()
+  config <- job_config()
+  g$state <- function(name) "RUNNING"
+  sev_job_add(job_tasks(config), config = config)
+  sev_job_sync(config = config, verbose = FALSE)
+  sev_job_cancel(1, config)
+  sev_job_retry(1, config = config)
+  sev_job_sync(config = config, verbose = FALSE)
+  g$state <- function(name) "COMPLETED"
+  out <- run_quiet(config = config)
+  expect_equal(out$status, "done")
+  expect_equal(out$eecuUsed, 1)
+  expect_length(g$exports, 2)
+})
+
+test_that("a cancelled job can be tried again when the state of its exports was not known", {
+  g      <- fake_google()
+  config <- job_config()
+  g$state <- function(name) "RUNNING"
+  sev_job_add(job_tasks(config), config = config)
+  sev_job_sync(config = config, verbose = FALSE)
+  sev_job_cancel(1, config)
+  g$state <- function(name) if(grepl("_T1$", name)) "CANCELLED" else "COMPLETED"
+  sev_job_retry(1, config = config)
+  expect_equal(run_quiet(config = config)$status, "done")
+  expect_length(g$exports, 4)
+})
+
+test_that("files of a removed job are not replaced", {
+  fake_google()
+  config <- job_config()
+  sev_job_add(job_tasks(config), config = config)
+  run_quiet(config = config)
+  old <- sev_job_products(1, config)$path
+  sum <- tools::md5sum(old)
+  sev_job_remove(1, config)
+  sev_job_add(job_tasks(config, minFireSize = 500), config = config)
+  run_quiet(config = config)
+  expect_equal(tools::md5sum(old), sum)
+  expect_match(basename(sev_job_products(config = config)$path), "_J2[.]tif$")
+  # A job replaces its own
+  sev_job_retry(2, from = "download", config = config)
+  run_quiet(config = config)
+  expect_false(any(grepl("_J2_J2", sev_job_products(config = config)$path)))
+  expect_length(list.files(file.path(config$projectDir, "products"), "[.]tif$"), 2 * length(old))
+})
+
+test_that("jobs of version 0.3.0 with an automatic projection are recognised", {
+  dir <- withr::local_tempdir()
+  sf::st_write(sf::st_sf(id = 1:2, day = "2020-02-10", geometry = sf::st_sfc(square(-8, 40), square(-7.9, 40), crs = 4326)),
+               file.path(dir, "p.gpkg"), quiet = TRUE)
+  config <- sev_config(projectDir = dir, datasets = sev_dataset("P", code = "P", file = "p.gpkg", dateField = "day", idField = "id"))
+  tasks  <- sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "P",
+                              referenceYear = 2020, postFireRef = 3, config = config)
+  sev_job_add(tasks, config = config)
+  sev_db(config, function(con) DBI::dbExecute(con, "UPDATE jobs SET config = json_remove(config, '$.crsResolved')"))
+  sev_job_add(tasks, config = config)
+  expect_equal(nrow(sev_job_list(config = config)), 1)
 })
 
 test_that("a batch that failed is sent as another export, with another name", {

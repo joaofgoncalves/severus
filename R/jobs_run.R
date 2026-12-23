@@ -144,12 +144,15 @@ sev_job_retry <- function(jobID, from = c("failed", "download", "prepare"), conf
                                  WHERE jobID = ? AND status = 'downloaded'", params = list(id))
           }
           # A batch that was exported but not downloaded does not need to be exported again.
-          # If its state is not known, Earth Engine is asked first.
-          DBI::dbExecute(con, "UPDATE batches SET attempts = 0, error = NULL,
-                                 status = CASE WHEN geeState = 'COMPLETED' THEN 'exported'
-                                               WHEN geeID IS NOT NULL AND geeState IS NULL THEN 'submitted'
-                                               ELSE 'ready' END
-                               WHERE jobID = ? AND status IN ('failed', 'cancelled')", params = list(id))
+          # It is only sent again if its export is known to have ended without files.
+          # Otherwise Earth Engine is asked first, because the export may still be running.
+          again <- "geeID IS NULL OR geeState IN ('CANCELLED', 'FAILED', 'UNKNOWN')"
+          DBI::dbExecute(con, paste("UPDATE batches SET attempts = 0, error = NULL,
+                                       status   = CASE WHEN geeState = 'COMPLETED' THEN 'exported'
+                                                       WHEN", again, "THEN 'ready' ELSE 'submitted' END,
+                                       geeState = CASE WHEN geeState = 'COMPLETED' OR", again, "THEN geeState
+                                                       WHEN status = 'cancelled' THEN 'STOPPING' ELSE geeState END
+                                     WHERE jobID = ? AND status IN ('failed', 'cancelled')"), params = list(id))
           sev_db_set(con, "jobs", id, status = "running", stage = "export", error = NA,
                      attempts = 0, finished = NA)
         }
@@ -211,7 +214,9 @@ sev_cancel_exports <- function(con, sent){
   now <- tryCatch(sev_ee_status(sent$geeID), error = function(e) NULL)
 
   for(i in seq_len(nrow(sent))){
-    used <- if(is.null(now) || is.na(now$eecu[i])) 0 else now$eecu[i]
+    # The cost of one that is still stopping is added when it ends
+    ended <- !is.null(now) && now$state[i] %in% c("COMPLETED", "FAILED", "CANCELLED")
+    used  <- if(!ended || is.na(now$eecu[i])) 0 else now$eecu[i]
     sev_db_set(con, "batches", sent$batchID[i], status = "cancelled", geeID = sent$geeID[i],
                geeState = if(is.null(now)) NA else now$state[i], eecuUsed = sent$eecuUsed[i] + used)
   }
@@ -248,7 +253,7 @@ sev_run_pass <- function(jobID, maxActive, maxShare, removeRemote, verbose, conf
 
     # Jobs whose time windows have ended
     for(id in open("'waiting'")){
-      if(sev_db_job(con, id)$completeOn <= as.character(Sys.Date())) sev_db_set(con, "jobs", id, status = "ready")
+      if(sev_db_job(con, id)$completeOn <= as.character(sev_today())) sev_db_set(con, "jobs", id, status = "ready")
     }
 
     if(length(open("'ready', 'running'")) == 0){
@@ -324,7 +329,7 @@ sev_run_prepare <- function(con, jobID, config, verbose){
   # New fires can still be added until the end of the fire year.
   completeOn <- as.character(max(sev_task_check(task, jobCfg, fireDates = range(fires$fireDate))$completeOn,
                                  sev_year_dates(task, jobCfg)[2] + 1))
-  if(completeOn > as.character(Sys.Date()) && job$provisional == 0){
+  if(completeOn > as.character(sev_today()) && job$provisional == 0){
     sev_db_set(con, "jobs", jobID, status = "waiting", completeOn = completeOn)
     sev_db_log(con, paste0("Waiting until ", completeOn, ", when the time windows of all fires are complete"),
                jobID, stage = "prepare", verbose = verbose)
@@ -419,7 +424,17 @@ sev_run_status <- function(con, jobIDs, config, verbose){
 
     b     <- as.list(sent[i, ])
     state <- now$state[i]
-    if(state != b$geeState || is.na(b$geeState)) sev_db_set(con, "batches", b$batchID, geeState = state)
+
+    # Stopped by sev_job_cancel(), and then the job was tried again
+    if(b$geeState %in% "STOPPING"){
+      if(state == "CANCELLED"){
+        used <- b$eecuUsed + ifelse(is.na(now$eecu[i]), 0, now$eecu[i])
+        sev_db_set(con, "batches", b$batchID, status = "ready", geeState = state, eecuUsed = used)
+        next
+      }
+    }else if(state != b$geeState || is.na(b$geeState)){
+      sev_db_set(con, "batches", b$batchID, geeState = state)
+    }
 
     # Exports are listed for some days only. If the files exist, it had finished.
     if(state == "UNKNOWN"){
@@ -672,13 +687,21 @@ sev_run_finish <- function(con, jobID, removeRemote, config, verbose){
     }
 
     paths <- sev_product_paths(job, jobCfg)
-    other <- sev_db_get(con, "SELECT path FROM products WHERE jobID != ?", jobID)$path
-    if(any(basename(paths) %in% basename(other))){
+    known <- sev_db_get(con, "SELECT jobID, path FROM products")
+    own   <- basename(known$path[known$jobID == jobID])
+    other <- basename(known$path[known$jobID != jobID])
+    if(any(basename(paths) %in% other | (file.exists(paths) & !basename(paths) %in% own))){
       # The name does not have all parameters, such as the smallest fire
       paths[] <- sub("[.]tif$", paste0("_J", jobID, ".tif"), paths)
-      sev_db_log(con, sprintf("Another job has products with the same name, so these end in _J%d", jobID), jobID,
+      sev_db_log(con, sprintf("There are other products with the same name, so these end in _J%d", jobID), jobID,
                  stage = "merge", level = "warning", verbose = verbose)
     }
+
+    # Saved before the files are written, so that a run that stops here knows which are its own
+    DBI::dbWithTransaction(con, {
+      DBI::dbExecute(con, "DELETE FROM products WHERE jobID = ?", params = list(jobID))
+      DBI::dbAppendTable(con, "products", data.frame(jobID = jobID, layer = names(paths), path = unname(paths)))
+    })
     dir.create(dirname(paths[1]), showWarnings = FALSE, recursive = TRUE)
     paths <- sev_merge_batches(files, paths)
 

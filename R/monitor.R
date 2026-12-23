@@ -304,11 +304,14 @@ sev_monitor_same <- function(dir, areas, water, satCode, modisProduct, procLevel
   if(!is.null(areas$control)) new$control <- paste(shape(areas$control), water)
   for(index in config$indices) new[[paste("formula of", index$code)]] <- index$formula
   # These are not in the names of the files
-  new[[paste("product or level of", satCode)]] <- paste(modisProduct, procLevel)
+  product <- paste("product or level of", satCode)
+  new[[product]] <- if(satCode %in% c("MOD", "MYD")) modisProduct else procLevel
 
   path <- file.path(dir, "monitor.json")
   if(file.exists(path)){
     old   <- jsonlite::fromJSON(path)
+    # Folders of version 0.3.0 only have it in the metadata of the files
+    if(is.null(old[[product]])) old[[product]] <- sev_monitor_product(dir, satCode, procLevel)
     names <- c(date = "ignition date", shape = "shape", settings = "calculation settings", control = "control")
     both  <- intersect(names(old), names(new))
     diff  <- both[!vapply(both, function(x) identical(old[[x]], new[[x]]), logical(1))]
@@ -319,6 +322,19 @@ sev_monitor_same <- function(dir, areas, water, satCode, modisProduct, procLevel
     new <- utils::modifyList(old, new)
   }
   writeLines(jsonlite::toJSON(new, auto_unbox = TRUE, pretty = TRUE), path)
+}
+
+
+# Product (MODIS) or processing level of the files of a satellite in a folder
+sev_monitor_product <- function(dir, satCode, procLevel){
+
+  files <- list.files(dir, paste0("_", satCode, "_.*[.]meta[.]csv$"), full.names = TRUE)
+  if(length(files) == 0) return(NULL)
+
+  meta  <- read.csv(files[1], colClasses = "character")
+  value <- function(nm) meta$Value[match(nm, meta$Parameter)]
+  if(satCode %in% c("MOD", "MYD")) return(sub("^.*Product: *", "", value("SatCollectionData")))
+  if(identical(value("SatProcLevel"), sev_proc_level_name(procLevel))) procLevel else value("SatProcLevel")
 }
 
 
@@ -348,8 +364,8 @@ sev_monitor_tasks <- function(fire, satCode, modisProduct, procLevel, baseIndex,
       if(verbose) cli::cli_alert_warning("Fire {fire$fire_id}, month {ends[k]}: {check$problems}")
       next
     }
-    if(check$completeOn > Sys.Date() && !provisional){ open <- open + 1; next }
-    if(sev_window_dates(task, fire$fire_date)$post[1] > Sys.Date()){ open <- open + 1; next }
+    if(check$completeOn > sev_today() && !provisional){ open <- open + 1; next }
+    if(sev_window_dates(task, fire$fire_date)$post[1] > sev_today()){ open <- open + 1; next }
     out[[length(out) + 1]] <- task
   }
   if(open > 0 && verbose) cli::cli_alert_info("Fire {fire$fire_id}: {open} period{?s} not complete yet.")
@@ -436,7 +452,7 @@ sev_monitor_meta <- function(task, layer, area, shape, path, config){
     ProductType       = c(burned   = "Severity of one fire over time",
                           control  = "Change in the unburned control area of one fire",
                           adjusted = "Severity of one fire over time, minus the median of the control")[[area]],
-    ProductStatus     = if(open > Sys.Date()) "Provisional: the period has not ended" else "Complete",
+    ProductStatus     = if(open > sev_today()) "Provisional: the period has not ended" else "Complete",
     BurntAreaDataset  = paste("Fire", shape$fire_id),
     NumberOfFires     = 1,
     FirstFireDate     = shape$fire_date,

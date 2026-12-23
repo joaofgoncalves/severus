@@ -52,7 +52,7 @@ sev_fires_read <- function(x, dateField = "fire_date", idField = NULL, areaField
     if(!file.exists(x)){
       stop("File not found: ", x, call. = FALSE)
     }
-    x <- if(is.null(layer)) sf::st_read(x, quiet = TRUE) else sf::st_read(x, layer = layer, quiet = TRUE)
+    x <- sev_read_shapes(x, layer)
   }
   if(!inherits(x, "sf")){
     stop("Fires must be a file or an sf object with one row per fire.", call. = FALSE)
@@ -241,6 +241,22 @@ sev_guess_dates <- function(x){
   format <- if(first > 12 && second <= 12) paste("dd", "MM", "yyyy", sep = sep) else
             if(second > 12 && first <= 12) paste("MM", "dd", "yyyy", sep = sep) else ""
   return(list(share = length(part) / length(text), format = format))
+}
+
+
+# Read a file with polygons. Dates with time are read in UTC, so they keep the day that is
+# written, whatever the time zone of the computer.
+sev_read_shapes <- function(path, layer = NULL){
+
+  zone <- Sys.getenv("TZ", NA)
+  on.exit(if(is.na(zone)) Sys.unsetenv("TZ") else Sys.setenv(TZ = zone), add = TRUE)
+  Sys.setenv(TZ = "UTC")
+
+  x <- if(is.null(layer)) sf::st_read(path, quiet = TRUE) else sf::st_read(path, layer = layer, quiet = TRUE)
+  for(nm in names(x)){
+    if(inherits(x[[nm]], "POSIXct")) attr(x[[nm]], "tzone") <- "UTC"
+  }
+  return(x)
 }
 
 
@@ -487,6 +503,10 @@ sev_task_fires_file <- function(task, config){
 
   if(!is.null(config$region) && nrow(fires) > 0){
     r <- config$region
+    # The limits follow the parallels, as in Earth Engine, and not the shortest path on the sphere
+    old <- sf::sf_use_s2()
+    on.exit(suppressMessages(sf::sf_use_s2(old)), add = TRUE)
+    suppressMessages(sf::sf_use_s2(FALSE))
     # The region can cross the 180 degree meridian
     lon <- if(r[["xmin"]] < r[["xmax"]]) list(r[c("xmin", "xmax")]) else list(c(r[["xmin"]], 180), c(-180, r[["xmax"]]))
     inside <- lapply(lon, function(x){

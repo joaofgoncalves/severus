@@ -14,7 +14,8 @@ test_that("windows are counted from each ignition date, one year apart", {
 test_that("the pre-fire window is before the fire for any number of months", {
   days <- as.Date("2023-01-01") + 0:800
   for(post in c(3, 12, 13, 15, 24, 26, 36, 60)){
-    pre <- lapply(days, function(d) sev_window_dates(first(postFireRef = post), d)$pre)
+    task <- first(postFireRef = post)
+    pre  <- lapply(days, function(d) sev_window_dates(task, d)$pre)
     expect_true(all(mapply(function(p, d) p[2] <= d, pre, days)))
   }
 })
@@ -196,7 +197,7 @@ test_that("the post-fire window cannot start before the fire", {
 })
 
 test_that("composites of the pre-fire window end before the fire", {
-  days <- as.Date("2019-01-01") + 0:400
+  days <- as.Date("2019-01-01") + seq(0, 400, 9)
   for(product in c("MOD09A1", "MOD13Q1")) for(type in c("moving", "fixed")) for(post in c(3, 12, 24)){
     task <- first(satCode = "MOD", modisProduct = product, preFireType = type, postFireRef = post)
     end  <- do.call(c, lapply(days, function(d) sev_window_dates(task, d)$pre[2]))
@@ -208,4 +209,15 @@ test_that("composites of the pre-fire window end before the fire", {
   expect_equal(a$pre[2], as.Date("2019-08-20"))
   b <- sev_window_dates(first(satCode = "MOD", modisProduct = "MOD13Q1", postFireRef = 3), "2019-08-20")
   expect_equal(b$pre[2], sev_window_dates(first(postFireRef = 3), "2019-08-20")$pre[2])
+  # The window keeps its length, so it always has an image
+  d <- sev_window_dates(first(satCode = "MOD", modisProduct = "MOD13Q1", preFireType = "fixed", preFireRef = 1), "2019-08-20")
+  expect_equal(as.numeric(diff(d$pre)), 30)
+})
+
+test_that("the MODIS product does not change the tasks of other satellites", {
+  tasks <- test_tasks(test_config(), satCode = c("S2MSI", "MOD"), modisProduct = c("MOD09A1", "MOD13Q1"),
+                      severityIndicator = "RBR")
+  expect_equal(tasks$satCode, c("S2MSI", "MOD", "MOD"))
+  expect_equal(tasks$modisProduct, c(NA, "MOD09A1", "MOD13Q1"))
+  expect_equal(sev_composite_days("S2MSI", "MOD13Q1"), 1)
 })

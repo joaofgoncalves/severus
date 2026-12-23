@@ -232,4 +232,12 @@ test_that("files of another product or level are not used", {
   # Other satellites can share the folder
   expect_s3_class(run("L8OLI"), "sev_monitor")
   expect_s3_class(run("MOD", modisProduct = "MOD09A1"), "sev_monitor")
+
+  # Folders of version 0.3.0 did not keep it, but the metadata of the files did
+  path <- list.files(dir, "monitor.json", recursive = TRUE, full.names = TRUE)
+  old  <- jsonlite::fromJSON(path)
+  writeLines(jsonlite::toJSON(old[!grepl("product or level", names(old))], auto_unbox = TRUE), path)
+  expect_error(run("MOD", modisProduct = "MOD13Q1"), "another product or level of MOD")
+  expect_error(run("S2MSI", procLevel = "L1C"), "another product or level of S2MSI")
+  expect_s3_class(run("MOD", modisProduct = "MOD09A1"), "sev_monitor")
 })

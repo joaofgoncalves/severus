@@ -229,3 +229,30 @@ test_that("unknown dates are left out in both calendar years of a fire year", {
                                          referenceYear = 2019, postFireRef = 3, config = config), taskID = 1)
   expect_setequal(sev_task_fires_file(task, config)$fire_id, c("a", "c"))
 })
+
+test_that("times in files do not change the day, in any time zone", {
+  days <- c("2020-08-01T00:00:00Z", "2020-08-01T23:30:00Z", "2020-08-01T00:30:00", "2020-08-01T23:30:00")
+  path <- withr::local_tempfile(fileext = ".geojson")
+  poly <- '{"type":"Feature","properties":{"id":"%s","day":"%s"},"geometry":{"type":"Polygon","coordinates":[[[148,-36],[148.1,-36],[148.1,-35.9],[148,-35.9],[148,-36]]]}}'
+  for(day in days) for(zone in c("America/Los_Angeles", "Europe/Lisbon", "Australia/Sydney")){
+    writeLines(sprintf('{"type":"FeatureCollection","features":[%s]}', sprintf(poly, "a", day)), path)
+    got <- withr::with_timezone(zone, sev_fires_read(path, dateField = "day", idField = "id"))
+    expect_equal(got$fire_date, as.Date("2020-08-01"), info = paste(day, zone))
+  }
+  # The time zone of the session does not change
+  withr::with_timezone("Asia/Tokyo", { sev_read_shapes(path); expect_equal(Sys.getenv("TZ"), "Asia/Tokyo") })
+})
+
+test_that("the limits of the region follow the parallels", {
+  dir <- withr::local_tempdir()
+  at  <- function(x, y) sf::st_polygon(list(cbind(x + c(0, 0.1, 0.1, 0, 0), y + c(0, 0, 0.1, 0.1, 0))))
+  f   <- sf::st_sf(code = c("Crete", "Tunisia", "north", "outside"), day = "2020-08-01",
+                   geometry = sf::st_sfc(at(24, 35.2), at(9, 36), at(15, 60.5), at(15, 34), crs = 4326))
+  sf::st_write(f, file.path(dir, "f.gpkg"), quiet = TRUE)
+  config <- sev_config(projectDir = dir, region = c(-10, 35, 40, 60), datasets = sev_dataset(
+    "F", code = "F", file = "f.gpkg", dateField = "day", idField = "code"))
+  task <- sev_task_get(sev_task_generate(satCode = "L8OLI", baseIndex = "NBR", severityIndicator = "RBR", burntAreaDataset = "F",
+                                         referenceYear = 2020, postFireRef = 3, config = config), taskID = 1)
+  expect_setequal(sev_task_fires_file(task, config)$fire_id, c("Crete", "Tunisia"))
+  expect_true(sf::sf_use_s2())
+})

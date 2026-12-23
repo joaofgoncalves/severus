@@ -145,6 +145,6 @@ test_that("the window before the fire is limited only for composites", {
     config <- test_config()
     ee_graph(sev_gee_severity(sev_task_get(test_tasks(config, ...), taskID = 1), ee$FeatureCollection("a/b"), config))
   }
-  expect_match(graph(satCode = "MOD", modisProduct = "MOD13Q1"), "Number.min", fixed = TRUE)
-  expect_false(grepl("Number.min", graph(), fixed = TRUE))
+  expect_match(graph(satCode = "MOD", modisProduct = "MOD13Q1"), "Number.max", fixed = TRUE)
+  expect_false(grepl("Number.max", graph(), fixed = TRUE))
 })

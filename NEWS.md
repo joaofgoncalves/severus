@@ -15,10 +15,13 @@ Results:
 * The post-fire window cannot start before the fire: `postFireRef` smaller than `preFireRef`
   is refused.
 * MODIS and VIIRS composites join 8 or 16 days. Those of the pre-fire window now end before
-  the ignition date. This affects windows that end 12 or 24 months after the fire, and
-  `preFireType = "fixed"`.
-* Dates with time in files keep the day that is written. East of UTC, the day before could be
-  used.
+  the ignition date: when needed, the window moves back by up to 15 days and keeps its length.
+  This affects windows that end 12 or 24 months after the fire, and `preFireType = "fixed"`.
+* `region` follows the parallels for fires of a file, as it already did for assets. Fires near
+  the north and south limits of a wide region could be lost.
+* Dates with time in files keep the day that is written, in any time zone. East of UTC, the day
+  before could be used.
+* `modisProduct` is ignored for other satellites, which could get repeated tasks.
 * `excludeDates = "{year}-01-01"` works for fire years that start in another month.
 * `maskSnow` also works with `s2CloudMask = "qa60"`.
 * Very large values, possible with BAI, no longer become no-data.
@@ -27,10 +30,12 @@ Results:
 Jobs:
 
 * A job that starts again from the list of fires never uses its older exports.
-* Jobs whose products would have the same file name keep separate files.
+* Jobs whose products would have the same file name keep separate files, also after one of them
+  is removed.
 * Products stay provisional if they were calculated before the time windows ended.
-* An export that ended just before it was cancelled is kept, and one with no answer from
-  Google is not sent as a new one, so nothing is paid twice.
+* An export that ended just before it was cancelled is kept, one that could not be cancelled is
+  used, and one with no answer from Google is not sent as a new one, so nothing is paid twice.
+* The end of the time windows is decided in UTC, like the dates of the images.
 * Exports of jobs that were not selected in `sev_job_run()` no longer block the others.
 * An export with missing files is not accepted.
 * `sev_job_fires()` has the identifier of each fire in the dataset (`fireID`).
