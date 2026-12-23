@@ -20,10 +20,15 @@ sev_config(
   maskDilated = TRUE,
   maskSnow = FALSE,
   fireLoop = "iterate",
+  batchFires = 50,
+  batchWidth = 150000,
+  extraLayers = NULL,
   projectDir = ".",
   geeProject = NULL,
   geeUser = NULL,
+  storage = "drive",
   driveFolder = "severus",
+  bucket = NULL,
   eecuQuota = NULL,
   projectName = NULL,
   projectWebsite = NULL,
@@ -94,6 +99,20 @@ sev_config(
   way, with its own ignition date, and the results are the same. `"map"`
   is faster and uses less quota for batches of more than about 50 fires.
 
+- batchFires:
+
+  Most fires that are calculated and exported together.
+
+- batchWidth:
+
+  Largest width and height of a group of fires, in metres.
+
+- extraLayers:
+
+  Other rasters to save: `"DATE"` (ignition date, in days since
+  1970-01-01), `"NPRE"` and `"NPOST"` (clear observations before and
+  after the fire).
+
 - projectDir:
 
   Folder for downloads, job records and logs.
@@ -106,9 +125,18 @@ sev_config(
 
   Name of the `rgee` user profile. Optional.
 
+- storage:
+
+  Where exports go before they are downloaded: `"drive"` (Google Drive)
+  or `"gcs"` (Google Cloud Storage).
+
 - driveFolder:
 
-  Google Drive folder that receives the exports.
+  Folder that receives the exports.
+
+- bucket:
+
+  Google Cloud Storage bucket, when `storage = "gcs"`.
 
 - eecuQuota:
 

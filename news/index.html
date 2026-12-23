@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.0.0.9000" id="severus-0009000">severus 0.0.0.9000<a class="anchor" aria-label="anchor" href="#severus-0009000"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.1.0" id="severus-010">severus 0.1.0<a class="anchor" aria-label="anchor" href="#severus-010"></a></h2>
 <p>First version as an R package, from the SeverusPT code.</p>
 <ul><li>All functions now start with <code>sev_</code>. The old names are listed in <code>dev/function-names.md</code>.</li>
 <li>
@@ -50,7 +50,7 @@
 <li>
 <code><a href="../reference/sev_task_get.html">sev_task_get()</a></code> finds tasks by any identifier, and stops if there is not exactly one.</li>
 </ul><div class="section level3">
-<h3 id="calculation-product-version-v03-0-0-0-9000">Calculation (product version v03)<a class="anchor" aria-label="anchor" href="#calculation-product-version-v03-0-0-0-9000"></a></h3>
+<h3 id="calculation-product-version-v03-0-1-0">Calculation (product version v03)<a class="anchor" aria-label="anchor" href="#calculation-product-version-v03-0-1-0"></a></h3>
 <ul><li>
 <code><a href="../reference/sev_gee_severity.html">sev_gee_severity()</a></code> describes the calculation. As before, each fire uses its own ignition date, so all fires have the same post-fire period.</li>
 <li>Several indicators are calculated in one export, with the ignition date and the number of clear observations before and after the fire.</li>
@@ -66,6 +66,22 @@
 <li>Fires can be split into batches by location with <code><a href="../reference/sev_fires_batch.html">sev_fires_batch()</a></code> and joined with <code><a href="../reference/sev_merge_batches.html">sev_merge_batches()</a></code>.</li>
 <li>Equal-area projections can be exported.</li>
 <li>Dates can be text in any format or Earth Engine times. Year and area fields are optional.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="jobs-0-1-0">Jobs<a class="anchor" aria-label="anchor" href="#jobs-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/sev_job_add.html">sev_job_add()</a></code> and <code><a href="../reference/sev_job_run.html">sev_job_run()</a></code> make whole catalogues: they list the fires, export them in batches, download and join the files, and write the metadata.</li>
+<li>A run can be stopped at any time, also by a crash. The next run continues, and exports that were already sent are found and not repeated.</li>
+<li>
+<code><a href="../reference/sev_job_plan.html">sev_job_plan()</a></code> shows the number of fires and the expected cost before running.</li>
+<li>
+<code><a href="../reference/sev_job_list.html">sev_job_list()</a></code>, <code><a href="../reference/sev_job_list.html">sev_job_batches()</a></code>, <code><a href="../reference/sev_job_list.html">sev_job_fires()</a></code>, <code><a href="../reference/sev_job_list.html">sev_job_products()</a></code> and <code><a href="../reference/sev_job_list.html">sev_job_log()</a></code> show the state. <code><a href="../reference/sev_job_edit.html">sev_job_edit()</a></code>, <code><a href="../reference/sev_job_retry.html">sev_job_retry()</a></code>, <code><a href="../reference/sev_job_cancel.html">sev_job_cancel()</a></code> and <code><a href="../reference/sev_job_edit.html">sev_job_remove()</a></code> change it. <code><a href="../reference/sev_job_export.html">sev_job_export()</a></code> and <code><a href="../reference/sev_job_export.html">sev_job_import()</a></code> use CSV files.</li>
+<li>Jobs wait until the time windows of all fires have ended. Provisional products are possible and are marked in the metadata.</li>
+<li>
+<code><a href="../reference/sev_eecu_usage.html">sev_eecu_usage()</a></code> gets the processing quota used this month and <code><a href="../reference/sev_eecu_estimate.html">sev_eecu_estimate()</a></code> the expected cost. Runs warn at 50, 80 and 100% of the quota and stop at the limit you set.</li>
+<li>Files can go through Google Drive or Google Cloud Storage. Large exports that Earth Engine splits are joined.</li>
+<li>Broken polygons are skipped and reported.</li>
+<li>The CSV task table with states was replaced by a database in the project folder.</li>
 </ul></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

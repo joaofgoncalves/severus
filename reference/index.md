@@ -13,6 +13,28 @@
 - [`sev_setup()`](sev_setup.md) : Check that this computer is ready
 - [`sev_connect()`](sev_connect.md) : Connect to Google Earth Engine
 
+## Jobs
+
+- [`sev_job_add()`](sev_job_add.md) : Add jobs
+- [`sev_job_cancel()`](sev_job_cancel.md) : Cancel jobs
+- [`sev_job_edit()`](sev_job_edit.md)
+  [`sev_job_remove()`](sev_job_edit.md) : Change or remove jobs
+- [`sev_job_export()`](sev_job_export.md)
+  [`sev_job_import()`](sev_job_export.md) : Save and read jobs as CSV
+- [`sev_job_list()`](sev_job_list.md)
+  [`sev_job_batches()`](sev_job_list.md)
+  [`sev_job_fires()`](sev_job_list.md)
+  [`sev_job_products()`](sev_job_list.md)
+  [`sev_job_log()`](sev_job_list.md) : List jobs, batches, fires,
+  products and messages
+- [`sev_job_plan()`](sev_job_plan.md) : Preview jobs
+- [`sev_job_retry()`](sev_job_retry.md) : Try a job again
+- [`sev_job_run()`](sev_job_run.md) [`sev_job_sync()`](sev_job_run.md) :
+  Run jobs
+- [`sev_eecu_estimate()`](sev_eecu_estimate.md) : Expected Earth Engine
+  cost
+- [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month
+
 ## Regions and dates
 
 - [`sev_crs_choose()`](sev_crs_choose.md) : Choose a coordinate system
@@ -27,26 +49,10 @@
 - [`sev_task_generate()`](sev_task_generate.md) : Generate Tasks
 - [`sev_task_get()`](sev_task_get.md) : Get a single task by its
   identifiers
-- [`sev_task_read_table()`](sev_task_read_table.md) : Read Tasks Table
-- [`sev_task_start_gee()`](sev_task_start_gee.md) : Start GEE Task
-  status
-- [`sev_task_statuses()`](sev_task_statuses.md) : Get List of Status
-  Values
 - [`sev_task_table()`](sev_task_table.md) : Create Tasks Table
 - [`sev_task_to_df()`](sev_task_to_df.md) : Convert Task to Data Frame
-- [`sev_task_update_closing()`](sev_task_update_closing.md) : Update
-  Closing Task status
-- [`sev_task_update_gee()`](sev_task_update_gee.md) : Update GEE Task
-- [`sev_task_update_main()`](sev_task_update_main.md) : Update Main Task
-  status
-- [`sev_task_update_meta()`](sev_task_update_meta.md) : Update Metadata
-  Task status
-- [`sev_task_update_post()`](sev_task_update_post.md) : Update
-  Post-Processing Task status
 - [`sev_task_values()`](sev_task_values.md) : Valid values of the task
   parameters
-- [`sev_task_write_table()`](sev_task_write_table.md) : Write Tasks
-  Table
 - [`sev_sat_code()`](task_parameters.md)
   [`sev_proc_level()`](task_parameters.md)
   [`sev_modis_product()`](task_parameters.md)
@@ -59,9 +65,7 @@
   [`sev_post_fire_ref()`](task_parameters.md)
   [`sev_min_fire_size()`](task_parameters.md)
   [`sev_crs_code()`](task_parameters.md)
-  [`sev_crs_name()`](task_parameters.md)
-  [`sev_task_status()`](task_parameters.md) : Read the parameters of a
-  task
+  [`sev_crs_name()`](task_parameters.md) : Read the parameters of a task
 - [`sev_check_values()`](sev_check_values.md) : Check Validity of
   Parameter Values
 - [`sev_post_window_days()`](sev_post_window_days.task.md) : Post-Fire
@@ -73,21 +77,13 @@
 
 - [`sev_gee_collection()`](sev_gee_collection.md) : Get an Earth Engine
   image collection
-- [`sev_gee_download_drive()`](sev_gee_download_drive.md) : Download a
-  Google Earth Engine (GEE) task result from Google Drive
+- [`sev_gee_download()`](sev_gee_download.md) : Download an export
 - [`sev_gee_export()`](sev_gee_export.md) : Export a severity image
 - [`sev_gee_process_task()`](sev_gee_process_task.md) : Process GEE Task
-- [`sev_gee_read_status()`](sev_gee_read_status.md) : Read a Google
-  Earth Engine (GEE) status list from disk.
-- [`sev_gee_save_status()`](sev_gee_save_status.md) : Save a Google
-  Earth Engine (GEE) status list to disk.
 - [`sev_gee_severity()`](sev_gee_severity.md) : Severity image of a set
   of fires
-- [`sev_gee_task_status()`](sev_gee_task_status.md) : Retrieve the
-  status of a Google Earth Engine (GEE) task and convert it to an R list
-  object
-- [`sev_gee_task_wait()`](sev_gee_task_wait.md) : Check the status of a
-  Google Earth Engine (GEE) task and wait until completion
+- [`sev_gee_task_status()`](sev_gee_task_status.md) : State of an export
+- [`sev_gee_task_wait()`](sev_gee_task_wait.md) : Wait for an export
 - [`sev_sensors()`](sev_sensors.md) : Satellites available
 - [`sev_fires_filter()`](sev_fires_filter.md) : Select the fires of a
   year

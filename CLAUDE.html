@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,7 +66,9 @@
 <div class="section level2">
 <h2 id="architecture">Architecture<a class="anchor" aria-label="anchor" href="#architecture"></a></h2>
 <p><strong>Settings</strong> (<code>config.R</code>): <code><a href="reference/sev_config.html">sev_config()</a></code> holds region, CRS, datasets, naming and account; <code><a href="reference/sev_dataset.html">sev_dataset()</a></code> describes one burned area asset and its field names. Functions take <code>config = sev_config_get()</code>.</p>
-<p><strong>Tasks</strong> (<code>task_generator.R</code>, <code>task_management.R</code>): one row per product. <code><a href="reference/sev_task_generate.html">sev_task_generate()</a></code> expands parameter vectors into rows; <code><a href="reference/sev_task_get.html">sev_task_get()</a></code> returns one row of class <code>task</code>, read with accessors such as <code>sev_sat_code(task)</code>. The CSV table and the <code>sev_task_update_*()</code> functions are temporary: the SQLite job engine of M3 replaces them. There is no loop that runs a whole table yet.</p>
+<p><strong>Tasks</strong> (<code>task_generator.R</code>, <code>task_management.R</code>): the parameters of one product. <code><a href="reference/sev_task_generate.html">sev_task_generate()</a></code> expands parameter vectors into rows; <code><a href="reference/sev_task_get.html">sev_task_get()</a></code> returns one row of class <code>task</code>, read with accessors such as <code>sev_sat_code(task)</code>.</p>
+<p><strong>Jobs</strong> (<code>jobs.R</code>, <code>jobs_run.R</code>, <code>jobs_db.R</code>; design in <code>dev/job-engine.md</code>): tasks that differ only in the indicator form one job. Jobs, batches, fires, products and log are in <code>severus.sqlite</code> in the project folder. <code>sev_run_pass()</code> moves every job as far as it can go: prepare, submit, status, download, merge, metadata. Batches are saved as <code>submitting</code> with their name <strong>before</strong> they are sent, so a crash never repeats an export. Each job keeps its own copy of the settings that change results. All contact with Earth Engine is in the <code>sev_ee_*()</code> functions at the end of <code>jobs_run.R</code> and in <code>storage.R</code>; <code>helper-jobs.R</code> replaces them in the tests and can fail or crash on purpose.</p>
+<p><strong>Quota</strong> (<code>eecu.R</code>): use of the month from Cloud Monitoring, expected cost from past jobs.</p>
 <p><strong>Sensors and time windows</strong> (<code>sensors.R</code>): <code><a href="reference/sev_sensors.html">sev_sensors()</a></code> holds pixel size and dates of each satellite. <code>sev_window_dates()</code> gives the windows of one ignition date in R; it must agree with <code><a href="reference/sev_gee_severity.html">sev_gee_severity()</a></code>. <code><a href="reference/sev_task_check.html">sev_task_check()</a></code> finds tasks without images or bands and windows that have not ended.</p>
 <p><strong>GEE computation</strong> (<code>gee_calc.R</code>):</p>
 <ol style="list-style-type: decimal"><li>
@@ -79,7 +81,7 @@
 </ol><p><code>LTH</code> joins the Landsat satellites with images in those years, adjusting TM/ETM+ reflectance to OLI.</p>
 <p><strong>Batches</strong> (<code>batches.R</code>): <code><a href="reference/sev_fires_table.html">sev_fires_table()</a></code> lists the fires with their limits, <code><a href="reference/sev_fires_batch.html">sev_fires_batch()</a></code> groups them by location (never by date), <code><a href="reference/sev_merge_batches.html">sev_merge_batches()</a></code> joins the files and keeps the most recent fire.</p>
 <p><code><a href="reference/sev_gee_collection.html">sev_gee_collection()</a></code> renames every sensor’s bands to common names (<code>Blue</code>, <code>NIR</code>, <code>SWIR1</code>, …), so index functions are written once. Tasseled cap and NBRP are sensor-specific.</p>
-<p><strong>After the export</strong>: <code><a href="reference/sev_gee_download_drive.html">sev_gee_download_drive()</a></code>, <code><a href="reference/sev_merge_batches.html">sev_merge_batches()</a></code>, optionally <code><a href="reference/sev_project.html">sev_project()</a></code>, then <code><a href="reference/sev_meta_build.html">sev_meta_build()</a></code> and <code><a href="reference/sev_meta_write.html">sev_meta_write()</a></code>.</p>
+<p><code><a href="reference/sev_gee_process_task.html">sev_gee_process_task()</a></code> exports one task in a single file, without the job engine.</p>
 <p><strong>Adding an index</strong> means editing <code>gee_indices.R</code>, the lookup in <code>gee_calc.R</code>, the name and formula in <code>metadata.R</code>, and <code><a href="reference/sev_task_values.html">sev_task_values()</a></code>. A new sensor also needs <code>gee_data.R</code>, <code>gee_prepare.R</code> and <code><a href="reference/sev_sensors.html">sev_sensors()</a></code>.</p>
 </div>
 <div class="section level2">
@@ -97,6 +99,7 @@
 <li>Never read Earth Engine times (milliseconds) into R: reticulate returns -1 for whole numbers above 2^31, without an error, and the next Python call fails with a misleading message. Format dates as text in Earth Engine.</li>
 <li>QA60 marks most clouds as clear from 2022-01-26 to 2024-02-27, so Cloud Score+ is the default for Sentinel-2.</li>
 <li>Earth Engine reads coordinate systems as EPSG codes or WKT 1, not WKT 2 or PROJ text: use <code>sev_crs_gee()</code>.</li>
+<li>Exports write 0 in masked pixels even with the <code>noData</code> option, so <code><a href="reference/sev_gee_export.html">sev_gee_export()</a></code> unmasks with the no-data value first.</li>
 <li>More than about 200 fires in one <code>iterate()</code> calculation can fail with “Computation is too complex”.</li>
 <li>
 <code>test-live.R</code> is the only test that connects to Google. It runs only with <code>SEV_LIVE_PROJECT</code> set, and alone (<code>filter = "live"</code>), because the offline Earth Engine stays active in the session.</li>

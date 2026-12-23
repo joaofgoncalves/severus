@@ -83,14 +83,26 @@ holds region, CRS, datasets, naming and account;
 [`sev_dataset()`](reference/sev_dataset.md) describes one burned area
 asset and its field names. Functions take `config = sev_config_get()`.
 
-**Tasks** (`task_generator.R`, `task_management.R`): one row per
-product. [`sev_task_generate()`](reference/sev_task_generate.md) expands
-parameter vectors into rows;
+**Tasks** (`task_generator.R`, `task_management.R`): the parameters of
+one product. [`sev_task_generate()`](reference/sev_task_generate.md)
+expands parameter vectors into rows;
 [`sev_task_get()`](reference/sev_task_get.md) returns one row of class
-`task`, read with accessors such as `sev_sat_code(task)`. The CSV table
-and the `sev_task_update_*()` functions are temporary: the SQLite job
-engine of M3 replaces them. There is no loop that runs a whole table
-yet.
+`task`, read with accessors such as `sev_sat_code(task)`.
+
+**Jobs** (`jobs.R`, `jobs_run.R`, `jobs_db.R`; design in
+`dev/job-engine.md`): tasks that differ only in the indicator form one
+job. Jobs, batches, fires, products and log are in `severus.sqlite` in
+the project folder. `sev_run_pass()` moves every job as far as it can
+go: prepare, submit, status, download, merge, metadata. Batches are
+saved as `submitting` with their name **before** they are sent, so a
+crash never repeats an export. Each job keeps its own copy of the
+settings that change results. All contact with Earth Engine is in the
+`sev_ee_*()` functions at the end of `jobs_run.R` and in `storage.R`;
+`helper-jobs.R` replaces them in the tests and can fail or crash on
+purpose.
+
+**Quota** (`eecu.R`): use of the month from Cloud Monitoring, expected
+cost from past jobs.
 
 **Sensors and time windows** (`sensors.R`):
 [`sev_sensors()`](reference/sev_sensors.md) holds pixel size and dates
@@ -131,12 +143,8 @@ and keeps the most recent fire.
 sensor’s bands to common names (`Blue`, `NIR`, `SWIR1`, …), so index
 functions are written once. Tasseled cap and NBRP are sensor-specific.
 
-**After the export**:
-[`sev_gee_download_drive()`](reference/sev_gee_download_drive.md),
-[`sev_merge_batches()`](reference/sev_merge_batches.md), optionally
-[`sev_project()`](reference/sev_project.md), then
-[`sev_meta_build()`](reference/sev_meta_build.md) and
-[`sev_meta_write()`](reference/sev_meta_write.md).
+[`sev_gee_process_task()`](reference/sev_gee_process_task.md) exports
+one task in a single file, without the job engine.
 
 **Adding an index** means editing `gee_indices.R`, the lookup in
 `gee_calc.R`, the name and formula in `metadata.R`, and
@@ -171,6 +179,9 @@ valid value. Months count as 30 days.
   Cloud Score+ is the default for Sentinel-2.
 - Earth Engine reads coordinate systems as EPSG codes or WKT 1, not WKT
   2 or PROJ text: use `sev_crs_gee()`.
+- Exports write 0 in masked pixels even with the `noData` option, so
+  [`sev_gee_export()`](reference/sev_gee_export.md) unmasks with the
+  no-data value first.
 - More than about 200 fires in one `iterate()` calculation can fail with
   “Computation is too complex”.
 - `test-live.R` is the only test that connects to Google. It runs only

@@ -1,7 +1,7 @@
 # Export a severity image
 
-Starts the export of an image to Google Drive. This uses processing
-quota (EECU) of the connected account.
+Starts the export of an image to Google Drive or Google Cloud Storage.
+This uses processing quota (EECU) of the connected account.
 
 ## Usage
 
@@ -13,7 +13,8 @@ sev_gee_export(
   crs,
   resolution,
   config = sev_config_get(),
-  cog = FALSE
+  cog = FALSE,
+  requestID = NULL
 )
 ```
 
@@ -46,6 +47,10 @@ sev_gee_export(
 - cog:
 
   Make Cloud optimized GeoTIFF? (default: FALSE)
+
+- requestID:
+
+  Number that Google uses to refuse the same request twice.
 
 ## Value
 

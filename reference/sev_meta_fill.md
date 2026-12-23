@@ -36,33 +36,38 @@ sev_meta_fill(sev_meta_template(), list(ReferenceYear = 2025))
 #> 6           ContactEmail                   
 #> 7            ProductType                   
 #> 8            ProductName                   
-#> 9      SpatialResolution                   
-#> 10    TemporalResolution                   
-#> 11        CoordRefSystem                   
-#> 12       CalculationDate                   
-#> 13  CalculationPlatforms                   
-#> 14      BurntAreaDataset                   
-#> 15   BurntAreaDatasetURL                   
-#> 16         ReferenceYear               2025
-#> 17           MinFireSize                   
-#> 18     SatCollectionData                   
-#> 19          SatProcLevel                   
-#> 20         SatColVersion                   
-#> 21         CloudMaskUsed                   
-#> 22       CloudMaskMethod                   
-#> 23      OtherCorrections                   
-#> 24             BaseIndex                   
-#> 25      BaseIndexFormula                   
-#> 26     SeverityIndicator                   
-#> 27 SeverityIndicatorForm                   
-#> 28        CompAggMeasure                   
-#> 29           PreFireType                   
-#> 30      PreFireRefPeriod                   
-#> 31          PostFireType                   
-#> 32     PostFireRefPeriod                   
-#> 33           ScaleFactor Multiply by 0.0001
-#> 34           NoDataValue                   
-#> 35     WindowsCompleteOn                   
-#> 36         VersionNumber                   
-#> 37     VersionFullNumber                   
+#> 9          ProductStatus                   
+#> 10     SpatialResolution                   
+#> 11    TemporalResolution                   
+#> 12        CoordRefSystem                   
+#> 13       CalculationDate                   
+#> 14  CalculationPlatforms                   
+#> 15        ProcessingUsed                   
+#> 16      BurntAreaDataset                   
+#> 17   BurntAreaDatasetURL                   
+#> 18         ReferenceYear               2025
+#> 19         NumberOfFires                   
+#> 20         FirstFireDate                   
+#> 21          LastFireDate                   
+#> 22           MinFireSize                   
+#> 23     SatCollectionData                   
+#> 24          SatProcLevel                   
+#> 25         SatColVersion                   
+#> 26         CloudMaskUsed                   
+#> 27       CloudMaskMethod                   
+#> 28      OtherCorrections                   
+#> 29             BaseIndex                   
+#> 30      BaseIndexFormula                   
+#> 31     SeverityIndicator                   
+#> 32 SeverityIndicatorForm                   
+#> 33        CompAggMeasure                   
+#> 34           PreFireType                   
+#> 35      PreFireRefPeriod                   
+#> 36          PostFireType                   
+#> 37     PostFireRefPeriod                   
+#> 38           ScaleFactor Multiply by 0.0001
+#> 39           NoDataValue                   
+#> 40     WindowsCompleteOn                   
+#> 41         VersionNumber                   
+#> 42     VersionFullNumber                   
 ```

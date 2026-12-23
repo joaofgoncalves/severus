@@ -31,8 +31,9 @@ The Google Earth Engine export task.
 
 ## Details
 
-It is meant for one fire or a few fires close together. Larger sets need
-to be processed in batches.
+It is meant for one fire or a few fires close together. For larger sets,
+and to download the results and write the metadata, use
+[`sev_job_add()`](sev_job_add.md) and [`sev_job_run()`](sev_job_run.md).
 
 ## Examples
 

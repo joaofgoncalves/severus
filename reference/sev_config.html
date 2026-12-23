@@ -11,7 +11,7 @@ package has no built-in region, account or dataset."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,10 +57,15 @@ package has no built-in region, account or dataset.</p>
 <span>  maskDilated <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  maskSnow <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  fireLoop <span class="op">=</span> <span class="st">"iterate"</span>,</span>
+<span>  batchFires <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  batchWidth <span class="op">=</span> <span class="fl">150000</span>,</span>
+<span>  extraLayers <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  projectDir <span class="op">=</span> <span class="st">"."</span>,</span>
 <span>  geeProject <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  geeUser <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  storage <span class="op">=</span> <span class="st">"drive"</span>,</span>
 <span>  driveFolder <span class="op">=</span> <span class="st">"severus"</span>,</span>
+<span>  bucket <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  eecuQuota <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  projectName <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  projectWebsite <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -133,6 +138,19 @@ own ignition date, and the results are the same. <code>"map"</code> is faster an
 quota for batches of more than about 50 fires.</p></dd>
 
 
+<dt id="arg-batchfires">batchFires<a class="anchor" aria-label="anchor" href="#arg-batchfires"></a></dt>
+<dd><p>Most fires that are calculated and exported together.</p></dd>
+
+
+<dt id="arg-batchwidth">batchWidth<a class="anchor" aria-label="anchor" href="#arg-batchwidth"></a></dt>
+<dd><p>Largest width and height of a group of fires, in metres.</p></dd>
+
+
+<dt id="arg-extralayers">extraLayers<a class="anchor" aria-label="anchor" href="#arg-extralayers"></a></dt>
+<dd><p>Other rasters to save: <code>"DATE"</code> (ignition date, in days since
+1970-01-01), <code>"NPRE"</code> and <code>"NPOST"</code> (clear observations before and after the fire).</p></dd>
+
+
 <dt id="arg-projectdir">projectDir<a class="anchor" aria-label="anchor" href="#arg-projectdir"></a></dt>
 <dd><p>Folder for downloads, job records and logs.</p></dd>
 
@@ -145,8 +163,17 @@ quota for batches of more than about 50 fires.</p></dd>
 <dd><p>Name of the <code>rgee</code> user profile. Optional.</p></dd>
 
 
+<dt id="arg-storage">storage<a class="anchor" aria-label="anchor" href="#arg-storage"></a></dt>
+<dd><p>Where exports go before they are downloaded: <code>"drive"</code> (Google Drive) or
+<code>"gcs"</code> (Google Cloud Storage).</p></dd>
+
+
 <dt id="arg-drivefolder">driveFolder<a class="anchor" aria-label="anchor" href="#arg-drivefolder"></a></dt>
-<dd><p>Google Drive folder that receives the exports.</p></dd>
+<dd><p>Folder that receives the exports.</p></dd>
+
+
+<dt id="arg-bucket">bucket<a class="anchor" aria-label="anchor" href="#arg-bucket"></a></dt>
+<dd><p>Google Cloud Storage bucket, when <code>storage = "gcs"</code>.</p></dd>
 
 
 <dt id="arg-eecuquota">eecuQuota<a class="anchor" aria-label="anchor" href="#arg-eecuquota"></a></dt>

@@ -6,24 +6,15 @@ identifiers are given, the task must match all of them.
 ## Usage
 
 ``` r
-sev_task_get(
-  taskTable = NULL,
-  taskID = NULL,
-  taskUID = NULL,
-  geeTaskID = NULL,
-  geeTaskCode = NULL,
-  postProcTaskID = NULL,
-  closingTaskID = NULL,
-  taskTablePath
-)
+sev_task_get(taskTable, taskID = NULL, taskUID = NULL)
 ```
 
 ## Arguments
 
 - taskTable:
 
-  A data frame with the task table. If not provided, it is read from
-  taskTablePath.
+  A data frame with the task table, from
+  [`sev_task_generate()`](sev_task_generate.md).
 
 - taskID:
 
@@ -32,26 +23,6 @@ sev_task_get(
 - taskUID:
 
   The unique ID of the task.
-
-- geeTaskID:
-
-  The ID of the GEE stage.
-
-- geeTaskCode:
-
-  The task code given by Google Earth Engine.
-
-- postProcTaskID:
-
-  The ID of the post-processing stage.
-
-- closingTaskID:
-
-  The ID of the closing stage.
-
-- taskTablePath:
-
-  The path to the task table file.
 
 ## Value
 

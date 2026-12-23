@@ -7,15 +7,15 @@ for any set of dated burned area polygons, anywhere in the world. Each
 fire is compared with the same period of a year before it, using
 cloud-masked median composites and the ignition date of that fire.
 
-> **Status: in development.** The calculation was corrected and checked
-> on fires in five regions (see [NEWS](NEWS.md)). The job engine that
-> runs whole catalogues comes next. See the [roadmap](ROADMAP.md).
+> **Status: in development.** Catalogues can be made for any region.
+> Import of fires from files, monitoring of single fires and an app come
+> next. See the [roadmap](ROADMAP.md) and [NEWS](NEWS.md).
 
 ## What it covers
 
 |  | Options |
 |----|----|
-| Satellites | Sentinel-2, Landsat 5, 7 and 8 (alone or merged), MODIS |
+| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or merged), MODIS |
 | Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others |
 | Severity indicators | Delta, relativised delta (RdNBR-type) and Relativized Burn Ratio (RBR) |
 | Time windows | Composites ending 3, 6, 9 or 12 months after the fire, or any other number of months |
@@ -25,7 +25,7 @@ cloud-masked median composites and the ignition date of that fire.
 ``` r
 
 # install.packages("pak")
-pak::pak("local::path/to/severus")
+pak::pak("joaofgoncalves/severus")
 ```
 
 You also need a Google Earth Engine account and its Python library,
@@ -56,26 +56,40 @@ sev_setup()                                # checks what is missing on this comp
 sev_config_write(config, "severus.yml")    # keep this file private
 ```
 
-## Calculate one product
+## Make a catalogue
 
 This uses Earth Engine processing quota (EECU) from your account.
 
 ``` r
 
 tasks <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
-                           severityIndicator = "RBR", burntAreaDataset = "MyFires",
-                           referenceYear = 2024, postFireRef = 6)
+                           severityIndicator = c("DELTA", "RDT", "RBR"),
+                           burntAreaDataset = "MyFires",
+                           referenceYear = 2021:2024, postFireRef = c(3, 6, 9, 12))
 
 sev_connect()
-export <- sev_gee_process_task(sev_task_get(tasks, taskID = 1))
-sev_gee_task_wait(export, verbose = TRUE)
-sev_gee_download_drive(export, outFolder = "products")
+sev_job_plan(tasks, count = TRUE)   # number of fires and expected cost; nothing is run
+sev_job_add(tasks)
+sev_job_run()                       # can be stopped, and continues when you run it again
 ```
+
+Every fire is calculated from its own ignition date, so all fires get
+the same post-fire period. Fires are grouped by location and exported in
+batches, then joined into one raster for each year, time window and
+indicator.
+
+| To | Use |
+|----|----|
+| See the jobs, files and messages | [`sev_job_list()`](reference/sev_job_list.md), [`sev_job_products()`](reference/sev_job_list.md), [`sev_job_log()`](reference/sev_job_list.md) |
+| Try a failed job again | [`sev_job_retry()`](reference/sev_job_retry.md), then [`sev_job_run()`](reference/sev_job_run.md) |
+| Stop a job | [`sev_job_cancel()`](reference/sev_job_cancel.md) |
+| See the quota used this month | [`sev_eecu_usage()`](reference/sev_eecu_usage.md) |
 
 The file name says how the product was made, for example
 `SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`: indicator,
 index, satellite, dataset and year, time windows, coordinate system,
-calculation date and version.
+calculation date and version. A metadata file with the methods is saved
+next to each product.
 
 ## Origin
 
@@ -104,6 +118,28 @@ Paula Portela.
 - [`sev_setup()`](sev_setup.md) : Check that this computer is ready
 - [`sev_connect()`](sev_connect.md) : Connect to Google Earth Engine
 
+## Jobs
+
+- [`sev_job_add()`](sev_job_add.md) : Add jobs
+- [`sev_job_cancel()`](sev_job_cancel.md) : Cancel jobs
+- [`sev_job_edit()`](sev_job_edit.md)
+  [`sev_job_remove()`](sev_job_edit.md) : Change or remove jobs
+- [`sev_job_export()`](sev_job_export.md)
+  [`sev_job_import()`](sev_job_export.md) : Save and read jobs as CSV
+- [`sev_job_list()`](sev_job_list.md)
+  [`sev_job_batches()`](sev_job_list.md)
+  [`sev_job_fires()`](sev_job_list.md)
+  [`sev_job_products()`](sev_job_list.md)
+  [`sev_job_log()`](sev_job_list.md) : List jobs, batches, fires,
+  products and messages
+- [`sev_job_plan()`](sev_job_plan.md) : Preview jobs
+- [`sev_job_retry()`](sev_job_retry.md) : Try a job again
+- [`sev_job_run()`](sev_job_run.md) [`sev_job_sync()`](sev_job_run.md) :
+  Run jobs
+- [`sev_eecu_estimate()`](sev_eecu_estimate.md) : Expected Earth Engine
+  cost
+- [`sev_eecu_usage()`](sev_eecu_usage.md) : Earth Engine use this month
+
 ## Regions and dates
 
 - [`sev_crs_choose()`](sev_crs_choose.md) : Choose a coordinate system
@@ -118,26 +154,10 @@ Paula Portela.
 - [`sev_task_generate()`](sev_task_generate.md) : Generate Tasks
 - [`sev_task_get()`](sev_task_get.md) : Get a single task by its
   identifiers
-- [`sev_task_read_table()`](sev_task_read_table.md) : Read Tasks Table
-- [`sev_task_start_gee()`](sev_task_start_gee.md) : Start GEE Task
-  status
-- [`sev_task_statuses()`](sev_task_statuses.md) : Get List of Status
-  Values
 - [`sev_task_table()`](sev_task_table.md) : Create Tasks Table
 - [`sev_task_to_df()`](sev_task_to_df.md) : Convert Task to Data Frame
-- [`sev_task_update_closing()`](sev_task_update_closing.md) : Update
-  Closing Task status
-- [`sev_task_update_gee()`](sev_task_update_gee.md) : Update GEE Task
-- [`sev_task_update_main()`](sev_task_update_main.md) : Update Main Task
-  status
-- [`sev_task_update_meta()`](sev_task_update_meta.md) : Update Metadata
-  Task status
-- [`sev_task_update_post()`](sev_task_update_post.md) : Update
-  Post-Processing Task status
 - [`sev_task_values()`](sev_task_values.md) : Valid values of the task
   parameters
-- [`sev_task_write_table()`](sev_task_write_table.md) : Write Tasks
-  Table
 - [`sev_sat_code()`](task_parameters.md)
   [`sev_proc_level()`](task_parameters.md)
   [`sev_modis_product()`](task_parameters.md)
@@ -150,9 +170,7 @@ Paula Portela.
   [`sev_post_fire_ref()`](task_parameters.md)
   [`sev_min_fire_size()`](task_parameters.md)
   [`sev_crs_code()`](task_parameters.md)
-  [`sev_crs_name()`](task_parameters.md)
-  [`sev_task_status()`](task_parameters.md) : Read the parameters of a
-  task
+  [`sev_crs_name()`](task_parameters.md) : Read the parameters of a task
 - [`sev_check_values()`](sev_check_values.md) : Check Validity of
   Parameter Values
 - [`sev_post_window_days()`](sev_post_window_days.task.md) : Post-Fire
@@ -164,21 +182,13 @@ Paula Portela.
 
 - [`sev_gee_collection()`](sev_gee_collection.md) : Get an Earth Engine
   image collection
-- [`sev_gee_download_drive()`](sev_gee_download_drive.md) : Download a
-  Google Earth Engine (GEE) task result from Google Drive
+- [`sev_gee_download()`](sev_gee_download.md) : Download an export
 - [`sev_gee_export()`](sev_gee_export.md) : Export a severity image
 - [`sev_gee_process_task()`](sev_gee_process_task.md) : Process GEE Task
-- [`sev_gee_read_status()`](sev_gee_read_status.md) : Read a Google
-  Earth Engine (GEE) status list from disk.
-- [`sev_gee_save_status()`](sev_gee_save_status.md) : Save a Google
-  Earth Engine (GEE) status list to disk.
 - [`sev_gee_severity()`](sev_gee_severity.md) : Severity image of a set
   of fires
-- [`sev_gee_task_status()`](sev_gee_task_status.md) : Retrieve the
-  status of a Google Earth Engine (GEE) task and convert it to an R list
-  object
-- [`sev_gee_task_wait()`](sev_gee_task_wait.md) : Check the status of a
-  Google Earth Engine (GEE) task and wait until completion
+- [`sev_gee_task_status()`](sev_gee_task_status.md) : State of an export
+- [`sev_gee_task_wait()`](sev_gee_task_wait.md) : Wait for an export
 - [`sev_sensors()`](sev_sensors.md) : Satellites available
 - [`sev_fires_filter()`](sev_fires_filter.md) : Select the fires of a
   year

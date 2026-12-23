@@ -1,0 +1,28 @@
+# Download an export
+
+Downloads the files of one export that has ended, from Google Drive or
+Google Cloud Storage. Large images have several files.
+
+## Usage
+
+``` r
+sev_gee_download(geeTask, outFolder, config = sev_config_get())
+```
+
+## Arguments
+
+- geeTask:
+
+  The export task, or its name.
+
+- outFolder:
+
+  Folder for the files.
+
+- config:
+
+  Settings created with [`sev_config()`](sev_config.md).
+
+## Value
+
+The paths of the files.

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -169,7 +169,8 @@
 <strong>Needs your OK:</strong> before/after comparisons, and the rule for overlapping fires (now summed; I propose the most recent).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="m3-job-engine-and-eecu-tracking">M3. Job engine and EECU tracking<a class="anchor" aria-label="anchor" href="#m3-job-engine-and-eecu-tracking"></a></h3>
+<h3 id="m3-job-engine-and-eecu-tracking-done">M3. Job engine and EECU tracking (done)<a class="anchor" aria-label="anchor" href="#m3-job-engine-and-eecu-tracking-done"></a></h3>
+<p>The design and its reasons are in <code>dev/job-engine.md</code>. Two names changed: running again always continues, so there is no <code>sev_job_resume()</code>, and the CSV functions are <code><a href="reference/sev_job_export.html">sev_job_export()</a></code> and <code><a href="reference/sev_job_export.html">sev_job_import()</a></code>.</p>
 <ul><li>
 <strong>Co-design first:</strong> a short design note on tables, states and functions, agreed with you before coding.</li>
 <li>
@@ -178,26 +179,26 @@
 <th>Proposed functions</th>
 </tr></thead><tbody><tr><td>Plan</td>
 <td>
-<code>sev_job_plan()</code> (preview with cost), <code>sev_job_add()</code>, <code>sev_job_edit()</code>, <code>sev_job_remove()</code>
+<code><a href="reference/sev_job_plan.html">sev_job_plan()</a></code> (preview with cost), <code><a href="reference/sev_job_add.html">sev_job_add()</a></code>, <code><a href="reference/sev_job_edit.html">sev_job_edit()</a></code>, <code><a href="reference/sev_job_edit.html">sev_job_remove()</a></code>
 </td>
 </tr><tr><td>Run</td>
 <td>
-<code>sev_job_run()</code>, <code>sev_job_sync()</code>
+<code><a href="reference/sev_job_run.html">sev_job_run()</a></code>, <code><a href="reference/sev_job_run.html">sev_job_sync()</a></code>
 </td>
 </tr><tr><td>Recover</td>
 <td>
-<code>sev_job_resume()</code>, <code>sev_job_retry(from = "download")</code>, <code>sev_job_cancel()</code>
+<code>sev_job_resume()</code>, <code>sev_job_retry(from = "download")</code>, <code><a href="reference/sev_job_cancel.html">sev_job_cancel()</a></code>
 </td>
 </tr><tr><td>Inspect</td>
 <td>
-<code>sev_job_list()</code>, <code>sev_job_log()</code>, <code>sev_job_export_csv()</code>, <code>sev_job_import_csv()</code>
+<code><a href="reference/sev_job_list.html">sev_job_list()</a></code>, <code><a href="reference/sev_job_list.html">sev_job_log()</a></code>, <code>sev_job_export_csv()</code>, <code>sev_job_import_csv()</code>
 </td>
 </tr></tbody></table><ul><li>
 <strong>Running:</strong> several jobs run at once and are checked together. A failed batch is retried alone, without repeating the others. After a crash, submissions are matched to GEE by name, so nothing is paid for twice.</li>
 <li>
 <strong>Storage:</strong> Google Drive or Google Cloud Storage. Large exports that GEE splits into several files are handled.</li>
 <li>
-<strong>EECU:</strong> <code>sev_eecu_usage()</code> reuses <code>scripts/gee_eecu_monthly.R</code>; <code>sev_eecu_estimate()</code> predicts cost from sensor, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.</li>
+<strong>EECU:</strong> <code><a href="reference/sev_eecu_usage.html">sev_eecu_usage()</a></code> reuses <code>scripts/gee_eecu_monthly.R</code>; <code><a href="reference/sev_eecu_estimate.html">sev_eecu_estimate()</a></code> predicts cost from sensor, burned area and past jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.</li>
 <li>
 <strong>Release 0.1.0</strong>: catalogues for any region.</li>
 </ul></div>

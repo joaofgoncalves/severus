@@ -187,7 +187,13 @@ Main files: `R/gee_calc.R`, `gee_data.R`, `gee_prepare.R`,
 - **Needs your OK:** before/after comparisons, and the rule for
   overlapping fires (now summed; I propose the most recent).
 
-### M3. Job engine and EECU tracking
+### M3. Job engine and EECU tracking (done)
+
+The design and its reasons are in `dev/job-engine.md`. Two names
+changed: running again always continues, so there is no
+`sev_job_resume()`, and the CSV functions are
+[`sev_job_export()`](reference/sev_job_export.md) and
+[`sev_job_import()`](reference/sev_job_export.md).
 
 - **Co-design first:** a short design note on tables, states and
   functions, agreed with you before coding.
@@ -197,10 +203,10 @@ Main files: `R/gee_calc.R`, `gee_data.R`, `gee_prepare.R`,
 
 | Task | Proposed functions |
 |----|----|
-| Plan | `sev_job_plan()` (preview with cost), `sev_job_add()`, `sev_job_edit()`, `sev_job_remove()` |
-| Run | `sev_job_run()`, `sev_job_sync()` |
-| Recover | `sev_job_resume()`, `sev_job_retry(from = "download")`, `sev_job_cancel()` |
-| Inspect | `sev_job_list()`, `sev_job_log()`, `sev_job_export_csv()`, `sev_job_import_csv()` |
+| Plan | [`sev_job_plan()`](reference/sev_job_plan.md) (preview with cost), [`sev_job_add()`](reference/sev_job_add.md), [`sev_job_edit()`](reference/sev_job_edit.md), [`sev_job_remove()`](reference/sev_job_edit.md) |
+| Run | [`sev_job_run()`](reference/sev_job_run.md), [`sev_job_sync()`](reference/sev_job_run.md) |
+| Recover | `sev_job_resume()`, `sev_job_retry(from = "download")`, [`sev_job_cancel()`](reference/sev_job_cancel.md) |
+| Inspect | [`sev_job_list()`](reference/sev_job_list.md), [`sev_job_log()`](reference/sev_job_list.md), `sev_job_export_csv()`, `sev_job_import_csv()` |
 
 - **Running:** several jobs run at once and are checked together. A
   failed batch is retried alone, without repeating the others. After a
@@ -208,9 +214,11 @@ Main files: `R/gee_calc.R`, `gee_data.R`, `gee_prepare.R`,
   twice.
 - **Storage:** Google Drive or Google Cloud Storage. Large exports that
   GEE splits into several files are handled.
-- **EECU:** `sev_eecu_usage()` reuses `scripts/gee_eecu_monthly.R`;
-  `sev_eecu_estimate()` predicts cost from sensor, burned area and past
-  jobs. Warnings at 50, 80 and 100% of whatever quota the user sets.
+- **EECU:** [`sev_eecu_usage()`](reference/sev_eecu_usage.md) reuses
+  `scripts/gee_eecu_monthly.R`;
+  [`sev_eecu_estimate()`](reference/sev_eecu_estimate.md) predicts cost
+  from sensor, burned area and past jobs. Warnings at 50, 80 and 100% of
+  whatever quota the user sets.
 - **Release 0.1.0**: catalogues for any region.
 
 ### M4. Burned area data
