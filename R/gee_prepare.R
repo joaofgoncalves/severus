@@ -23,7 +23,6 @@
 #'   \item Applies the mask to the input image using the \code{updateMask} function.
 #' }
 #'
-#' @importFrom ee Image select bitwiseAnd eq And updateMask
 #' @export
 #'
 
@@ -34,8 +33,8 @@ sev_mask_clouds_s2 <- function(img){
   qa <- img$select("QA60")
 
   # Bits 10 and 11 are clouds and cirrus, respectively.
-  cloudBitMask <- ee$Number(1 %<<% 10)  # 1 << 10
-  cirrusBitMask <- ee$Number(1 %<<% 11) # 1 << 11
+  cloudBitMask <- ee$Number(bitwShiftL(1L, 10L))  # 1 << 10
+  cirrusBitMask <- ee$Number(bitwShiftL(1L, 11L)) # 1 << 11
 
   # Both flags should be set to zero, indicating clear conditions.
   mask <- ((qa$bitwiseAnd(cloudBitMask))$eq(0))$And(qa$bitwiseAnd(cirrusBitMask)$eq(0))
@@ -61,7 +60,6 @@ sev_mask_clouds_s2 <- function(img){
 #'   the \code{multiply} function.
 #' }
 #'
-#' @importFrom ee Image multiply
 #' @export
 #'
 
@@ -99,7 +97,6 @@ sev_scale_s2 <- function(img){
 #'   identified as clouds or cloud shadows are masked out.
 #' }
 #'
-#' @importFrom ee Image select Number bitwiseAnd updateMask
 #' @export
 #'
 
@@ -109,8 +106,8 @@ sev_mask_clouds_lt5 <- function(img){
   # Select quality layer
   qa <- img$select("QA_PIXEL")
 
-  cloudBitMask       <- ee$Number(1 %<<% 3)  # 1 << 3
-  cloudShadowBitMask <- ee$Number(1 %<<% 4) # 1 << 4
+  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
+  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
 
   #mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
   mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
@@ -144,7 +141,6 @@ sev_mask_clouds_lt5 <- function(img){
 #'   identified as clouds or cloud shadows are masked out.
 #' }
 #'
-#' @importFrom ee Image select Number bitwiseAnd updateMask
 #' @export
 #'
 
@@ -153,8 +149,8 @@ sev_mask_clouds_lt7 <- function(img){
   # Select quality layer
   qa <- img$select("QA_PIXEL")
 
-  cloudBitMask       <- ee$Number(1 %<<% 3)  # 1 << 3
-  cloudShadowBitMask <- ee$Number(1 %<<% 4) # 1 << 4
+  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
+  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
 
   #mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
   mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
@@ -189,7 +185,6 @@ sev_mask_clouds_lt7 <- function(img){
 #'   pixels identified as cirrus clouds, clouds, or cloud shadows are masked out.
 #' }
 #'
-#' @importFrom ee Image select Number bitwiseAnd updateMask
 #' @export
 #'
 
@@ -199,9 +194,9 @@ sev_mask_clouds_lt8 <- function(img){
   # Select quality layer
   qa <- img$select("QA_PIXEL")
 
-  cirrusBitMask      <- ee$Number(1 %<<% 2) # 1 << 2
-  cloudBitMask       <- ee$Number(1 %<<% 3)  # 1 << 3
-  cloudShadowBitMask <- ee$Number(1 %<<% 4) # 1 << 4
+  cirrusBitMask      <- ee$Number(bitwShiftL(1L, 2L)) # 1 << 2
+  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
+  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
 
   mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
   mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
@@ -236,7 +231,6 @@ sev_mask_clouds_lt8 <- function(img){
 #'   identified as cirrus clouds, clouds, or cloud shadows are masked out.
 #' }
 #'
-#' @importFrom ee Image select Number bitwiseAnd updateMask
 #' @export
 #'
 
@@ -245,9 +239,9 @@ sev_mask_clouds_lt9 <- function(img){
   # Select quality layer
   qa <- img$select("QA_PIXEL")
 
-  cirrusBitMask      <- ee$Number(1 %<<% 2) # 1 << 2
-  cloudBitMask       <- ee$Number(1 %<<% 3)  # 1 << 3
-  cloudShadowBitMask <- ee$Number(1 %<<% 4) # 1 << 4
+  cirrusBitMask      <- ee$Number(bitwShiftL(1L, 2L)) # 1 << 2
+  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
+  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
 
   mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
   mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
@@ -279,7 +273,6 @@ sev_mask_clouds_lt9 <- function(img){
 #'   function.
 #' }
 #'
-#' @importFrom ee Image select multiply addBands
 #' @export
 #'
 
@@ -316,7 +309,6 @@ sev_scale_lt_tm_sr <- function(img){
 #'   function.
 #' }
 #'
-#' @importFrom ee Image select multiply addBands
 #' @export
 #'
 
@@ -342,7 +334,6 @@ sev_scale_lt_oli_sr <- function(img){
 #' The function simply multiplies the input image by a scaling factor of 1 using the \code{multiply} function.
 #' This operation retains the original TOA values of the image.
 #'
-#' @importFrom ee Image multiply
 #' @export
 #'
 
@@ -369,7 +360,6 @@ sev_scale_lt_toa <- function(img){
 #' helps fill in the gaps caused by missing or corrupted data in the Landsat 7 imagery caused by
 #' SLC-off.
 #'
-#' @importFrom ee Image focal_mean
 #' @export
 #'
 
@@ -402,15 +392,11 @@ sev_fill_lt7 <- function(img){
 #' inclusive of both positions. The extracted bits are returned as a numeric value.
 #'
 #' @examples
-#' # Extract a single bit
-#' value <- 10  # Binary representation: 1010
-#' extracted_bit <- sev_bitwise_extract(value, fromBit = 1)
-#' extracted_bit  # Output: 0
-#'
-#' # Extract a range of bits
-#' value <- 10  # Binary representation: 1010
-#' extracted_bits <- sev_bitwise_extract(value, fromBit = 2, toBit = 3)
-#' extracted_bits  # Output: 1
+#' \dontrun{
+#' # Bits 2 and 3 of a quality band
+#' qa <- ee$Image("MODIS/061/MOD09A1/2024_01_01")$select("StateQA")
+#' sev_bitwise_extract(qa, fromBit = 2, toBit = 3)
+#' }
 #'
 #' @export
 #'

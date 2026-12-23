@@ -5,67 +5,53 @@
 # ----------------------------------------------------------------------------------- #
 
 
-#' Get and pre-process the Burned Area Dataset
+#' Select the fires to process
 #'
-#' This function retrieves burned area (BA) data from the specified dataset and
-#' Google Earth Engine (GEE) asset. Performs a set of filters needed to remove NA's
-#' and the minimum area size.
+#' Gets burned area polygons from a Google Earth Engine asset and keeps those of one
+#' year, above a minimum size and with an ignition date. Works with any dataset: the
+#' field names come from [sev_dataset()].
 #'
-#' @param baDataset The dataset name ("ICNF" or "EFFIS").
-#' @param baGEEasset The GEE asset representing the burned area dataset.
-#' @param referenceYear The reference year for retrieving BA data.
-#' @param minFireSizeHa The minimum fire size in hectares to filter the BA data (default: 5).
-#' @param dateField The field name representing the date in the BA dataset.
-#' @param yearField The field name representing the year in the BA dataset.
-#' @param areaField The field name representing the area in hectares in the BA dataset.
+#' @param baGEEasset The GEE asset with the burned area polygons.
+#' @param referenceYear The year (or fire year) to select.
+#' @param minFireSizeHa The minimum fire size in hectares.
+#' @param dateField Name of the field with the ignition date.
+#' @param yearField Name of the field with the year.
+#' @param areaField Name of the field with the burned area in hectares.
+#' @param excludeDates Placeholder dates to leave out. `{year}` is replaced by the
+#' reference year.
 #'
-#' @return The burned area data as an ee.FeatureCollection object.
+#' @return The selected fires as an `ee.FeatureCollection`.
 #'
 #' @examples
-#' baData <- sev_fires_filter("ICNF", "users/username/ICNF_BA", 2022, 10, "date", "year", "area")
+#' \dontrun{
+#' sev_fires_filter("projects/my-project/assets/fires", 2025, 10,
+#'                  "fire_date", "fire_year", "area_ha")
+#' }
 #'
 #' @export
 #'
 
-sev_fires_filter <- function(baDataset, baGEEasset, referenceYear, minFireSizeHa = 5,
-                               dateField, yearField, areaField) {
+sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
+                             dateField, yearField, areaField, excludeDates = NULL) {
 
-  if (baDataset == "ICNF") {
-    aa_icnf <- ee$FeatureCollection(baGEEasset)
+  baData <- ee$FeatureCollection(baGEEasset) %>%
+    ee$FeatureCollection$filter(ee$Filter$Or(
+      ee$Filter$eq(yearField, as.character(referenceYear)),
+      ee$Filter$eq(yearField, as.integer(referenceYear))
+      )) %>%
+    ee$FeatureCollection$filter(ee$Filter$gte(areaField, minFireSizeHa)) %>%
+    ee$FeatureCollection$filter(ee$Filter$neq(dateField, ""))
 
-    baData <- aa_icnf %>%
-      ee$FeatureCollection$filter(ee$Filter$Or(
-        ee$Filter$eq(yearField, as.character(referenceYear)),
-        ee$Filter$eq(yearField, as.integer(referenceYear))
-        )) %>%
-      ee$FeatureCollection$filter(ee$Filter$gte(areaField, minFireSizeHa)) %>%
-      ee$FeatureCollection$filter(ee$Filter$neq(dateField, "")) %>%
-      ee$FeatureCollection$filter(ee$Filter$neq(dateField, NULL))
-
-    return(baData)
+  # Remove dates that the dataset uses for unknown dates
+  for(rmDate in gsub("{year}", referenceYear, excludeDates, fixed = TRUE)){
+    baData <- baData %>%
+      ee$FeatureCollection$filter(ee$Filter$neq(dateField, rmDate))
   }
 
-  if (baDataset == "EFFIS") {
+  baData <- baData %>%
+    ee$FeatureCollection$filter(ee$Filter$neq(dateField, NULL))
 
-    # Wrong date format to remove
-    rm_date <- paste0(referenceYear,"-01-01 00:00:00")
-
-    aa_effis <- ee$FeatureCollection(baGEEasset)
-
-    baData <- aa_effis %>%
-
-      #ee$FeatureCollection$filter(ee$Filter$eq(SPT_EFFIS_YEAR_FIELD, referenceYear)) %>%
-      ee$FeatureCollection$filter(ee$Filter$Or(
-        ee$Filter$eq(yearField, as.character(referenceYear)),
-        ee$Filter$eq(yearField, as.integer(referenceYear))
-        )) %>%
-      ee$FeatureCollection$filter(ee$Filter$gte(areaField, minFireSizeHa)) %>%
-      ee$FeatureCollection$filter(ee$Filter$neq(dateField, "")) %>%
-      ee$FeatureCollection$filter(ee$Filter$neq(dateField, rm_date)) %>% # Removes wrong dates in EFFIS
-      ee$FeatureCollection$filter(ee$Filter$neq(dateField, NULL))
-
-    return(baData)
-  }
+  return(baData)
 }
 
 
@@ -89,11 +75,13 @@ sev_fires_filter <- function(baDataset, baGEEasset, referenceYear, minFireSizeHa
 #' mission, processing level, and MODIS product (if applicable).
 #'
 #' @examples
+#' \dontrun{
 #' # Retrieve Sentinel-2 Level-2A image collection
 #' s2_collection <- sev_gee_collection(satCode = "S2MSI", procLevel = "L2A")
 #'
 #' # Retrieve MODIS MOD09A1 image collection
 #' modis_collection <- sev_gee_collection(satCode = "MOD", modisProduct = "MOD09A1")
+#' }
 #'
 #' @export
 #'
@@ -428,9 +416,11 @@ sev_gee_collection <- function(satCode = "S2MSI",
 #' @return An Earth Engine image object representing Landsat OLI reflectance.
 #'
 #' @examples
+#' \dontrun{
 #' # Convert Landsat ETM+ image to OLI reflectance
 #' etm_image <- ee$Image('LANDSAT/LE07/C01/T1_SR/LE07_044034_20181028')
 #' oli_image <- sev_adjust_etm_oli(etm_image)
+#' }
 #'
 #' @export
 #'

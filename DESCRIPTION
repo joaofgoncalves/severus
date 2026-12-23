@@ -1,12 +1,39 @@
-Package: SeverusPTproducts
+Package: severus
 Type: Package
-Title: Generate SeverusPT products for mapping burn severity
-Version: 0.1.2
-Author: Joao Goncalves
-Maintainer: Joao Goncalves <joao.goncalves@cibio.up.pt>
-Description: Generate SeverusPT products for mapping burn severity in GEE using the "Delta-approach"
-License: GPL (>=2)
-URL: https://severus.pt
+Title: Burn Severity Mapping with Google Earth Engine
+Version: 0.0.0.9000
+Authors@R: c(
+    person("Joao", "Goncalves", role = c("aut", "cre"),
+           email = "joao.goncalves@cibio.up.pt"),
+    person("Duarte", "Velho", role = "ctb"),
+    person("Bruno", "Marcos", role = "ctb"),
+    person("Ana Paula", "Portela", role = "ctb"))
+Description: Calculates burn severity rasters from satellite time series in
+    'Google Earth Engine', for any set of dated burned area polygons. Each fire
+    is compared with the same period of a year before it, using median
+    composites of 'Sentinel-2', 'Landsat' or 'MODIS' images. Several spectral
+    indices and severity indicators are available, including the Relativized
+    Burn Ratio of Parks et al. (2014) <doi:10.3390/rs6031827>.
+License: GPL (>= 2)
 Encoding: UTF-8
-LazyData: true
-RoxygenNote: 7.2.3
+Depends:
+    R (>= 4.1)
+Imports:
+    cli,
+    filelock,
+    jsonlite,
+    knitr,
+    magrittr,
+    reticulate,
+    rgee,
+    sf,
+    terra,
+    uuid,
+    yaml
+Suggests:
+    googledrive,
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3

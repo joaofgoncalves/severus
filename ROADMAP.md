@@ -62,13 +62,13 @@ SQLite job database with CSV import/export; DELTA, RDT and RBR computed in one G
 
 Each milestone ends with a pull request, passing checks and your review.
 
-### M0. New repository
+### M0. New repository (done locally)
 
 - Start git here with a clean first commit, without outputs, live task tables or personal details (emails, service accounts, buckets, project IDs).
 - Save this roadmap as `ROADMAP.md` and rewrite `CLAUDE.md` for the general package.
 - **Needs your OK:** creating the GitHub repo, and public or private.
 
-### M1. General package foundation
+### M1. General package foundation (done locally; GitHub checks pending)
 
 - **Settings:** `sev_config()` replaces `globvars.r`. It holds the GEE project, storage, region, CRS, fire-year start, naming, project details and quota, and can be saved per project as a readable file. Paths are relative to a project folder the user picks.
 - **Setup:** `sev_setup()` checks Python, the Earth Engine login and storage access, and explains what is missing.

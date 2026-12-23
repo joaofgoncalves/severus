@@ -1,2 +1,16 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^\.Rhistory$
+^\.gitattributes$
+^\.github$
+^\.claude$
+^legacy$
+^dev$
+^docs$
+^_pkgdown\.yml$
+^codecov\.yml$
+^CLAUDE\.md$
+^ROADMAP\.md$
+^severus\.yml$
+^.*\.Rcheck$
+^.*\.tar\.gz$

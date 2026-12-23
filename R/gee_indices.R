@@ -1,5 +1,5 @@
 
-# SeverusPT | Satellite spectral indices
+# Satellite spectral indices
 #
 # Authors: Joao Goncalves & Duarte Velho
 #
@@ -25,11 +25,13 @@
 #' The output image will have a band named 'NDVI' and will inherit the properties of the input image.
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with NIR and Red bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate NDVI
-#' # ndvi <- sev_calc_ndvi(img)
+#' ndvi <- sev_calc_ndvi(img)
+#' }
 #'
 #' @export
 #'
@@ -60,11 +62,13 @@ sev_calc_ndvi <- function(img) {
 #' The output image will have a band named 'NBR' and will inherit the properties of the input image.
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with NIR and SWIR2 bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR
-#' # nbr <- sev_calc_nbr(img)
+#' nbr <- sev_calc_nbr(img)
+#' }
 #'
 #' @export
 #'
@@ -94,11 +98,13 @@ sev_calc_nbr <- function(img) {
 #' The output image will have a band named 'EVI' and will inherit the properties of the input image.
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with NIR, Red, and Blue bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate EVI
-#' # evi <- sev_calc_evi(img)
+#' evi <- sev_calc_evi(img)
+#' }
 #'
 #' @export
 #'
@@ -142,11 +148,13 @@ sev_calc_evi <- function(img){
 #'
 #' NOTE: THIS INDEX WAS ADJUSTED TO NEGATIVE FORM TO GIVE POSITIVE DELTAS HIGH SEVERITY
 #' @examples
+#' \dontrun{
 #' # Load an image with SWIR1 and SWIR2 bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR_SWIR
-#' # nbr_swir <- sev_calc_nbrswir(img)
+#' nbr_swir <- sev_calc_nbrswir(img)
+#' }
 #'
 #' @export
 #'
@@ -191,11 +199,13 @@ sev_calc_nbrswir <- function(img){
 #' NOTE: THIS INDEX WAS ADJUSTED TO NEGATIVE FORM TO GIVE POSITIVE DELTAS HIGH SEVERITY
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with SWIR1 and SWIR2 bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate MIRBI
-#' # mirbi <- sev_calc_mirbi(img)
+#' mirbi <- sev_calc_mirbi(img)
+#' }
 #'
 #' @export
 #'
@@ -234,14 +244,16 @@ sev_calc_mirbi <- function(img){
 #' The output image will have a band named 'CSI' and will inherit the properties of the
 #' input image.
 #'
-#'# Smith et al. 2007
+#' Based on Smith et al. (2007).
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with NIR and SWIR2 bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate CSI
-#' # csi <- sev_calc_csi(img)
+#' csi <- sev_calc_csi(img)
+#' }
 #'
 #' @export
 #'
@@ -285,17 +297,20 @@ sev_calc_csi <- function(img){
 #' The adjustment was made according to the paper by Alcaras (2022).
 #'
 #' @references
-#' Alcaras, M. 2022. "Satellite-Based Burn Severity Mapping: Implementation of the Normalized Burn
-#' Ratio Plus (NBR+) for Sentinel-2 and Landsat-8."
-#' Remote Sensing, 14(7), 1727. DOI: 10.3390/rs14071727.
+#' Alcaras, E., Costantino, D., Guastaferro, F., Parente, C., Pepe, M. 2022. "Normalized Burn
+#' Ratio Plus (NBR+): A New Index for Sentinel-2 Imagery." Remote Sensing, 14(7), 1727.
+#' \doi{10.3390/rs14071727}
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with SWIR2, NIR, Green, and Blue bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR+
-#' # nbrp <- sev_calc_nbrp(img)
+#' nbrp <- sev_calc_nbrp(img)
+#' }
 #'
+#' @export
 
 sev_calc_nbrp <- function(img){
 
@@ -331,12 +346,14 @@ sev_calc_nbrp <- function(img){
 #' where RED represents the red band values of the input image and NIR represents the near-infrared band values.
 #' The BAI can be used to identify areas affected by fire and assess the severity of burn scars.
 #'
-#' @importFrom rgee ee
 #'
 #' @examples
+#' \dontrun{
 #' # Assuming 'image' is a valid GEE image object
 #' bai_image <- sev_calc_bai(image)
+#' }
 #'
+#' @export
 
 sev_calc_bai <- function(img){
 
@@ -370,12 +387,14 @@ sev_calc_bai <- function(img){
 #' The DBSI can be used to assess the degree of bareness and dryness of land surfaces, which is useful for
 #' monitoring desertification, land degradation, and vegetation health.
 #'
-#' @importFrom rgee ee
 #'
 #' @examples
+#' \dontrun{
 #' # Assuming 'image' is a valid GEE image object
 #' dbsi_image <- sev_calc_dbsi(image)
+#' }
 #'
+#' @export
 
 sev_calc_dbsi <- function(img){
 
@@ -414,12 +433,14 @@ sev_calc_dbsi <- function(img){
 #' The NBR2 can help identify and quantify the severity and extent of burn scars, vegetation
 #' recovery, and changes in land cover after a fire event.
 #'
-#' @importFrom rgee ee
 #'
 #' @examples
+#' \dontrun{
 #' # Assuming 'image' is a valid GEE image object
 #' nbr2_image <- sev_calc_nbr2(image)
+#' }
 #'
+#' @export
 
 sev_calc_nbr2 <- function(img){
 
@@ -461,12 +482,14 @@ sev_calc_nbr2 <- function(img){
 #' The GEMI can provide information about vegetation health, chlorophyll content, and overall environmental
 #' monitoring.
 #'
-#' @importFrom rgee ee
 #'
 #' @examples
+#' \dontrun{
 #' # Assuming 'image' is a valid GEE image object
 #' gemi_image <- sev_calc_gemi(image)
+#' }
 #'
+#' @export
 
 sev_calc_gemi <- function(img){
 
@@ -506,12 +529,14 @@ sev_calc_gemi <- function(img){
 #' The SAVI is useful for vegetation analysis in areas with varying soil backgrounds
 #' and can help minimize the influence of soil reflectance.
 #'
-#' @importFrom rgee ee
 #'
 #' @examples
+#' \dontrun{
 #' # Assuming 'image' is a valid GEE image object
 #' savi_image <- sev_calc_savi(image)
+#' }
 #'
+#' @export
 
 sev_calc_savi <- function(img){
 
@@ -555,12 +580,14 @@ sev_calc_savi <- function(img){
 #' The MSAVI is particularly useful for estimating vegetation greenness in sparse
 #' vegetation areas.
 #'
-#' @importFrom rgee ee
 #'
 #' @examples
+#' \dontrun{
 #' # Assuming 'image' is a valid GEE image object
 #' msavi_image <- sev_calc_msavi(image)
+#' }
 #'
+#' @export
 
 sev_calc_msavi <- function(img){
 
@@ -601,20 +628,24 @@ sev_calc_msavi <- function(img){
 #' Higher NDWI values indicate the presence of more water content, while lower values
 #' indicate less water content.
 #'
-#' Reference: [NDWI Factsheet](https://edo.jrc.ec.europa.eu/documents/factsheets/factsheet_ndwi.pdf)
-#'
-#' @importFrom rgee ee
+#' @references
+#' Gao, B. 1996. "NDWI - A normalized difference water index for remote sensing of vegetation
+#' liquid water from space." Remote Sensing of Environment, 58(3), 257-266.
+#' \doi{10.1016/S0034-4257(96)00067-3}
 #'
 #' @examples
+#' \dontrun{
 #' # Assuming 'image' is a valid GEE image object
 #' ndwi_image <- sev_calc_ndwi(image)
+#' }
 #'
+#' @export
 
 sev_calc_ndwi <- function(img){
 
   # Calculate the The Normalized Difference Water Index (NDWI) - a derived index
   # estimating the leaf water content at canopy level
-  # https://edo.jrc.ec.europa.eu/documents/factsheets/factsheet_ndwi.pdf
+  # Gao (1996)
   #
   out <- ee$Image(img$expression(
     '(NIR - SWIR1) / (NIR + SWIR1)',
@@ -657,17 +688,20 @@ sev_calc_ndwi <- function(img){
 #' The adjustment was made according to the specified note.
 #'
 #' @references
-#' Alcaras, M. 2022. "Satellite-Based Burn Severity Mapping: Implementation of the Normalized Burn
-#' Ratio Plus (NBR+) for Sentinel-2 and Landsat-8."
-#' Remote Sensing, 14(7), 1727. DOI: 10.3390/rs14071727.
+#' Alcaras, E., Costantino, D., Guastaferro, F., Parente, C., Pepe, M. 2022. "Normalized Burn
+#' Ratio Plus (NBR+): A New Index for Sentinel-2 Imagery." Remote Sensing, 14(7), 1727.
+#' \doi{10.3390/rs14071727}
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with SWIR2, RE4, Green, and Blue bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate NBR+ for Sentinel-2
-#' # nbrp <- sev_calc_nbrp_s2(img)
+#' nbrp <- sev_calc_nbrp_s2(img)
+#' }
 #'
+#' @export
 
 sev_calc_nbrp_s2 <- function(img){
 
@@ -708,12 +742,15 @@ sev_calc_nbrp_s2 <- function(img){
 #' The output image will have a band named 'TCTB' and will inherit the properties of the input image.
 #'
 #' @examples
+#' \dontrun{
 #' # Load an image with Blue, Green, Red, NIR, SWIR1, and SWIR2 bands
-#' # img <- ee$Image('path/to/image')
+#' img <- ee$Image('path/to/image')
 #'
 #' # Calculate TCTB for Sentinel-2
-#' # tctb <- sev_calc_tctb_s2(img)
+#' tctb <- sev_calc_tctb_s2(img)
+#' }
 #'
+#' @export
 
 sev_calc_tctb_s2 <- function(img){
 
@@ -751,12 +788,15 @@ sev_calc_tctb_s2 <- function(img){
 #'
 #'
 #' @examples
+#' \dontrun{
 #' # Load a Sentinel-2 image
 #' image <- ee$Image('COPERNICUS/S2_SR/20210901T184201_20210901T184205_T18TVJ')
 #'
 #' # Calculate TCTG
 #' tctg <- sev_calc_tctg_s2(image)
+#' }
 #'
+#' @export
 
 sev_calc_tctg_s2 <- function(img){
 

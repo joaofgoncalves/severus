@@ -8,7 +8,7 @@
 #' @param outFilePath The file path for the JSON output file.
 #'
 #' @examples
-#' sev_meta_write_json(myDataFrame, "path/to/output.json")
+#' sev_meta_write_json(head(iris), tempfile(fileext = ".json"))
 #'
 #' @export
 #'
@@ -30,7 +30,7 @@ sev_meta_write_json <- function(x, outFilePath) {
 #' @return The filled metadata template with updated values.
 #'
 #' @examples
-#' filledTemplate <- sev_meta_fill(metaTemplate, metaList)
+#' sev_meta_fill(sev_meta_template(), list(ReferenceYear = 2025))
 #'
 #' @export
 #'
@@ -38,10 +38,9 @@ sev_meta_write_json <- function(x, outFilePath) {
 
 sev_meta_fill <- function(metaTemplate, metaList) {
 
-  #metaTemplate <- SPT_META_TABLE
   nms <- names(metaList)
 
-  for (i in 1:length(metaList)) {
+  for (i in seq_along(metaList)) {
 
     if (!(nms[i] %in% metaTemplate$Parameter)) {
       warning(nms[i], " is not a valid parameter to metadata")
@@ -51,34 +50,6 @@ sev_meta_fill <- function(metaTemplate, metaList) {
     metaTemplate[metaTemplate$Parameter == nms[i], "Value"] <- as.character(metaList[[i]])
   }
   return(metaTemplate)
-}
-
-#' Burned Area Dataset Code
-#'
-#' This function retrieves the code for a given burned area dataset.
-#'
-#' @param baDataset The burnt area dataset name.
-#'
-#' @return Character. The dataset code corresponding to the given
-#' burned area dataset.
-#'
-#' @examples
-#' code <- spt_ba_dataset_code("ICNF")
-#'
-#' @export
-#'
-
-spt_ba_dataset_code <- function(baDataset) {
-  baCodes <- list(
-    ICNF    = "I",
-    EFFIS   = "E",
-    MCD64   = "M",
-    MICNF   = "C",
-    FireCCI = "F",
-    VIIRS   = "V"
-  )
-
-  return(baCodes[[baDataset]])
 }
 
 
@@ -116,7 +87,7 @@ sev_index_name <- function(spiAcronym) {
     ALB  = "Albedo",
     FVC  = "Fractional Vegetation Cover",
 
-    # New indices added from Duarte Velho contributed code:
+    # Indices contributed by Duarte Velho:
     BAI   = "Burned Area Index",
     DBSI  = "Dry Bareness Index",
     NBR2  = "Normalized Burn Ratio 2",
@@ -159,7 +130,7 @@ sev_index_formula <- function(spiAcronym, satCode) {
     CSI     = 'NIR / SWIR2',
     NBRP    = '(SWIR2 - NIR - GREEN - BLUE) / (SWIR2 + NIR + GREEN + BLUE); Note: for Sentinel2-2 NIR is replaced by RE4 - band L8A',
 
-    # New indices added from Duarte Velho contributed code:
+    # Indices contributed by Duarte Velho:
     BAI   = "1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))",
     DBSI  = "((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED))",
     NBR2  = "(SWIR1 - SWIR2) / (SWIR1 + SWIR2)",
@@ -235,7 +206,7 @@ sev_sat_name <- function(satCode) {
     L7ETM  = "Landsat-7/ETM+",
     L8OLI  = "Landsat-8/OLI",
     L8TIRS = "Landsat-8/TIRS",
-    L8OLI  = "Landsat-9/OLI",
+    L9OLI  = "Landsat-9/OLI",
     L9TIRS = "Landsat-9/TIRS",
     LTH    = "Landsat Harmonized (LT-5,7,8)"
   )
@@ -270,38 +241,11 @@ sev_indicator_formula <- function(spi, si) {
     return(paste(si, " = (", spi, "_prefire - ", spi, "_postfire",") / (", spi, "_prefire + 1.001)", sep = ""))
   }
   else if (si %in% c("RDELTA", "RDT")) {
-    return(paste(si, " = (", spi, "_prefire - ", spi, "_postfire) / (sqrt(abs(",spi,"_prefire))", sep = ""))
+    return(paste(si, " = (", spi, "_prefire - ", spi, "_postfire) / sqrt(abs(",spi,"_prefire))", sep = ""))
   }
   else {
     return("N/A")
   }
-}
-
-
-#' Burned Area Dataset URL
-#'
-#' This function retrieves the URL of the specified burned area dataset.
-#'
-#' @param baDataset The burned area dataset code (eg., EFFIS, ICNF).
-#'
-#' @return The URL of the specified burned area dataset.
-#'
-#' @examples
-#' url <- spt_ba_data_url("EFFIS")
-#'
-#' @export
-#'
-
-spt_ba_data_url <- function(baDataset) {
-  if (baDataset == "EFFIS") {
-    baDataURL <- "https://effis.jrc.ec.europa.eu/applications/data-and-services"
-  } else if (baDataset == "ICNF") {
-    baDataURL <- "https://geocatalogo.icnf.pt/catalogo_tema5.html"
-  } else {
-    baDataURL <- "N/A"
-  }
-
-  return(baDataURL)
 }
 
 
@@ -330,3 +274,137 @@ sev_proc_level_name <- function(procLevel) {
 }
 
 
+#' Metadata template
+#'
+#' Creates the empty metadata table of a product, with the project details from the
+#' settings.
+#'
+#' @param config Settings created with [sev_config()].
+#'
+#' @return A data frame with the columns `Parameter` and `Value`.
+#'
+#' @examples
+#' sev_meta_template(sev_config(projectName = "My project"))
+#'
+#' @export
+#'
+
+sev_meta_template <- function(config = sev_config_get()){
+
+  template <- read.csv(system.file("extdata", "meta_template.csv", package = "severus"),
+                       colClasses = "character", na.strings = NULL)
+
+  sev_meta_fill(template, sev_drop_null(list(
+    ProjectAcronym = config$projectCode,
+    ProjectName    = config$projectName,
+    ProjectWebsite = config$projectWebsite,
+    ContactEntity  = config$contactEntity,
+    ContactAddress = config$contactAddress,
+    ContactEmail   = config$contactEmail
+  )))
+}
+
+
+#' Metadata of a product
+#'
+#' Describes how a product was made: data, methods, dates and settings.
+#'
+#' @param task An object of class `task`, from [sev_task_get()].
+#' @param config Settings created with [sev_config()].
+#'
+#' @return A data frame with the columns `Parameter` and `Value`.
+#'
+#' @seealso [sev_meta_write()] to save it.
+#'
+#' @export
+#'
+
+sev_meta_build <- function(task, config = sev_config_get()){
+
+  dataset <- sev_dataset_get(sev_ba_dataset(task), config)
+
+  sev_meta_fill(sev_meta_template(config), list(
+
+    ProductType          = "Observed/historical severity",
+    ProductName          = paste("Fire/burn severity / Indicator:",
+                                 task$severityIndicator, task$baseIndex,
+                                 "/", task$preFireType, "window", task$preFireRef,
+                                 "months composite"),
+    SpatialResolution    = paste(sev_spatial_resolution(task), "meters"),
+    TemporalResolution   = paste(task$preFireRef, "months composite"),
+    CoordRefSystem       = sev_crs_name(task),
+    CalculationDate      = paste(sev_current_date_time(), "UTC"),
+    CalculationPlatforms = paste("Google Earth Engine; R package severus",
+                                 utils::packageVersion("severus"),
+                                 "/ rgee", utils::packageVersion("rgee"),
+                                 "/ Earth Engine API", sev_ee_version()),
+
+    BurntAreaDataset     = task$burntAreaDataset,
+    BurntAreaDatasetURL  = if(is.null(dataset$url)) "N/A" else dataset$url,
+    ReferenceYear        = task$referenceYear,
+    MinFireSize          = paste(task$minFireSize, "hectares"),
+
+    SatCollectionData    = paste0(task$satCode, " / ", sev_sat_name(task$satCode),
+                                  ifelse(task$satCode %in% c("MOD", "MYD", "MCD"),
+                                         paste(" / Product:", task$modisProduct), "")),
+    SatProcLevel         = sev_proc_level_name(task$procLevel),
+    CloudMaskUsed        = "Yes",
+    CloudMaskMethod      = "Pixel QA band: Cirrus, clouds and/or cloud shadows removed",
+
+    BaseIndex             = paste(task$baseIndex, sev_index_name(task$baseIndex), sep = " - "),
+    BaseIndexFormula      = sev_index_formula(task$baseIndex, task$satCode),
+    SeverityIndicator     = task$severityIndicator,
+    SeverityIndicatorForm = sev_indicator_formula(task$baseIndex, task$severityIndicator),
+    CompAggMeasure        = "Median",
+
+    PreFireType          = paste(task$preFireType,
+                                 "/ considers the year before fire, i.e., homologous year"),
+    PreFireRefPeriod     = paste(task$preFireRef, "months"),
+    PostFireType         = "moving",
+    PostFireRefPeriod    = paste("Start post-fire window:",
+                                 task$postFireRef - task$preFireRef, "months",
+                                 "/ End:", task$postFireRef, "months", ", i.e.,",
+                                 paste(sev_post_window_days(task), collapse = " to "),
+                                 "days after ignition date"),
+
+    VersionNumber        = config$productVersion,
+    VersionFullNumber    = config$productVersionFull
+  ))
+}
+
+
+#' Save product metadata
+#'
+#' Writes the metadata next to a product file, as text (`.meta.txt`), CSV
+#' (`.meta.csv`) and JSON (`.meta.json`).
+#'
+#' @param meta Metadata from [sev_meta_build()].
+#' @param rasterPath Path of the product file.
+#'
+#' @return The paths of the three files, invisibly.
+#'
+#' @examples
+#' sev_meta_write(sev_meta_template(), file.path(tempdir(), "product.tif"))
+#'
+#' @export
+#'
+
+sev_meta_write <- function(meta, rasterPath){
+
+  paths <- paste0(rasterPath, c(".meta.txt", ".meta.csv", ".meta.json"))
+
+  sev_meta_write_md(meta, paths[1])
+  write.csv(meta, paths[2], row.names = FALSE, quote = TRUE, fileEncoding = "UTF-8")
+  sev_meta_write_json(meta, paths[3])
+
+  return(invisible(paths))
+}
+
+
+# Version of the Earth Engine library in use. Python is not started just for this.
+sev_ee_version <- function(){
+  if(!reticulate::py_available()){
+    return("not recorded")
+  }
+  return(tryCatch(as.character(rgee::ee_version()), error = function(e) "not recorded"))
+}

@@ -1,45 +1,69 @@
+# severus
 
-# SeverusPTproducts repository
+Burn severity mapping with Google Earth Engine, in R.
 
-Welcome to the SeverusPT project! This repository contains the code libraries developed for the SeverusPT project, which are used to map observed/historical burn severity in mainland Portugal through Google Earth Engine. 
+`severus` calculates burn severity rasters from satellite time series for any set of dated burned area polygons, anywhere in the world. Each fire is compared with the same period of a year before it, using cloud-masked median composites and the ignition date of that fire.
 
-Specifically, this repository implements the pipeline responsible for calculating one part of the data products 
-generated in SeverusPT, defined as _"Delta approach"_.
+> **Status: in development. Do not use the results yet.** The calculation still has known errors from the original code, for example with merged Landsat data and Sentinel-2 cloud masks. They are corrected in the next milestone. The job engine that runs whole catalogues comes after that. See the [roadmap](ROADMAP.md).
 
-The project is funded by the Portuguese Foundation for Science and Technology and led by BIOPOLIS/CIBIO/InBIO - Center of Excellence in Environmental Biology, Ecosystem Research, and Agro-biodiversity of the University of Porto, in collaboration with IPVC - Polytechnic Institute of Viana do Castelo.
+## What it covers
 
+| | Options |
+|---|---|
+| Satellites | Sentinel-2, Landsat 5, 7 and 8 (alone or merged), MODIS |
+| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others |
+| Severity indicators | Delta, relativised delta (RdNBR-type) and Relativized Burn Ratio (RBR) |
+| Time windows | Composites ending 3, 6, 9 or 12 months after the fire, or any other number of months |
 
-## Project Description
+## Install
 
-Despite increasing investments in fire suppression, extreme fire events have become more frequent in Mediterranean Europe, including mainland Portugal. The SeverusPT project addresses this challenge by developing a comprehensive framework for assessing, mapping, and predicting fire severity using satellite-derived indicators of ecosystem functioning related to carbon, water, and energy balance.
+```r
+# install.packages("pak")
+pak::pak("local::path/to/severus")
+```
 
+You also need a Google Earth Engine account and its Python library, which `rgee::ee_install()` can set up.
 
-## Key Features
+## Describe your project
 
-- Robust framework: The project implements a spatially explicit framework that assesses, maps, and predicts fire severity, considering the effects of fires on ecosystems under a changing climate.
-    
-- Satellite data analysis: Spectral and ecosystem functioning indicators extracted through remote sensing are leveraged to assess fire severity and provide detailed characterizations on a large scale.
-    
-- Web-based services: A user-friendly web service is being developed to provide continuous and standardized fire severity products, facilitating preventive fire risk management, surveillance, and post-fire restoration efforts.
+Nothing about region, coordinate system or account is built in. You set it once:
 
+```r
+library(severus)
 
-## Main objectives
+config <- sev_config(
+  datasets = sev_dataset("MyFires", code = "MF",
+                         asset = "projects/my-project/assets/fires",
+                         dateField = "ignition", yearField = "year", areaField = "area_ha"),
+  region        = c(147, -38, 150, -35),   # xmin, ymin, xmax, ymax in degrees
+  fireYearStart = 7,                       # fire years from July to June
+  geeProject    = "my-project"
+)
 
-- Develop a spatially explicit framework to assess, map, and predict fire severity.
-    
-- Deliver a co-designed product/service that enhances institutional and operational capacity for fire hazard management and post-fire restoration.
-    
-- Foster collaboration with key stakeholders for long-term sustainability and continuous improvement of the product/service.
-    
-- Contribute to advancing the state-of-the-art in fire severity mapping and modeling, understanding its driving factors, and its links to fire hazard management.
+sev_config_set(config)
+sev_setup()                                # checks what is missing on this computer
+sev_config_write(config, "severus.yml")    # keep this file private
+```
 
+## Calculate one product
 
-## Authors and contributors
+This uses Earth Engine processing quota (EECU) from your account.
 
-_Main author_:
-João Gonçalves    
+```r
+tasks <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
+                           severityIndicator = "RBR", burntAreaDataset = "MyFires",
+                           referenceYear = 2024, postFireRef = 6)
 
-_Contributors_:
-Duarte Velho     
-Bruno Marcos    
-Ana Paula Portela     
+sev_connect()
+export <- sev_gee_process_task(sev_task_get(tasks, taskID = 1))
+sev_gee_task_wait(export, verbose = TRUE)
+sev_gee_download_drive(export, outFolder = "products")
+```
+
+The file name says how the product was made, for example `SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03`: indicator, index, satellite, dataset and year, time windows, coordinate system, calculation date and version.
+
+## Origin
+
+`severus` starts from the code of the [SeverusPT](https://severus.pt) project, which mapped burn severity in mainland Portugal with funding from the Portuguese Foundation for Science and Technology (FCT). That project was led by BIOPOLIS/CIBIO/InBIO, University of Porto, with the Polytechnic Institute of Viana do Castelo. This package is independent of it and is meant for any region.
+
+Author: João Gonçalves. Contributors: Duarte Velho, Bruno Marcos, Ana Paula Portela.

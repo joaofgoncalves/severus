@@ -215,27 +215,59 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 
 #' Process GEE Task
 #'
-#' This function processes a GEE task by performing various calculations and operations
-#' on satellite imagery and burned area data.
+#' Calculates one severity product in Google Earth Engine and starts its export to
+#' Google Drive. This uses processing quota (EECU) of the connected account.
 #'
-#' @param task An object representing the GEE task.
-#' @param boundBox A bounding box specifying the spatial extent of the analysis.
-#' @param coordRefSys The coordinate reference system (CRS) code for the analysis.
-#' @param baGEEasset The GEE asset containing the burned area data.
-#' @param dateField The name of the field in the burned area data representing the date.
-#' @param yearField The name of the field in the burned area data representing the year.
-#' @param areaField The name of the field in the burned area data representing the area.
-#' @param outFolder The output folder where the processed data will be saved.
+#' For each fire, median composites of the post-fire window and of the same period
+#' before the fire are compared, using the ignition date of that fire.
+#'
+#' @param task An object of class `task`, from [sev_task_get()].
+#' @param config Settings created with [sev_config()]. They provide the burned area
+#' dataset, region, product name and Google Drive folder.
+#' @param boundBox Area to export, as an `ee.Geometry`. By default, the region in the
+#' settings.
 #' @param cog Make Cloud optimized GeoTIFF? (default: FALSE)
 #'
-#' @return None.
+#' @return The Google Earth Engine export task.
+#'
+#' @examples
+#' \dontrun{
+#' geeTask <- sev_gee_process_task(task)
+#' sev_gee_task_wait(geeTask, verbose = TRUE)
+#' }
 #'
 #' @export
 #'
 
-sev_gee_process_task <- function(task,boundBox, coordRefSys, baGEEasset,
-                                 dateField, yearField, areaField, outFolder,
+sev_gee_process_task <- function(task, config = sev_config_get(), boundBox = NULL,
                                  cog = FALSE){
+
+  # Get the project settings
+  dataset     = sev_dataset_get(sev_ba_dataset(task), config)
+  baGEEasset  = dataset$asset
+  dateField   = dataset$dateField
+  yearField   = dataset$yearField
+  areaField   = dataset$areaField
+  outFolder   = config$driveFolder
+  crsCode     = sev_crs_code(task)
+
+  if(is.null(baGEEasset)){
+    stop("Dataset '", dataset$name, "' has no Google Earth Engine asset. ",
+         "Set it with sev_dataset(asset = ...).")
+  }
+
+  if(!grepl("^[0-9]+$", crsCode)){
+    stop("Exports need an EPSG code for now, and this task uses '", crsCode, "'. ",
+         "Set one with sev_config(crs = ...).")
+  }
+  coordRefSys = paste0("EPSG:", crsCode)
+
+  if(is.null(boundBox)){
+    if(is.null(config$region)){
+      stop("Set the area to export with sev_config(region = ...).")
+    }
+    boundBox = sev_gee_region(config$region)
+  }
 
   # Get run parameters
   mainTaskStatus    = sev_task_status(task,taskStep = "main")
@@ -246,7 +278,7 @@ sev_gee_process_task <- function(task,boundBox, coordRefSys, baGEEasset,
   baseIndex         = sev_base_index(task)               # Base index name, eg NBR
   severityIndicator = sev_severity_indicator(task)       # Severity indicator name, eg, DELTA
 
-  burntAreaDataset  = sev_ba_dataset(task)               # Burned area dataset used in calculations eg, ICNF, EFFIS
+  burntAreaDataset  = sev_ba_dataset(task)               # Burned area dataset name, as in the settings
   referenceYear     = sev_reference_year(task)           # Reference year for calculations
 
   minFireSizeHa          = sev_min_fire_size(task)        # Minimum size of the fire (hectares)
@@ -254,7 +286,6 @@ sev_gee_process_task <- function(task,boundBox, coordRefSys, baGEEasset,
   preFireWindowType      = sev_pre_fire_type(task)
   postFireWindowEndMonths= sev_post_fire_ref(task)
   postFireWindowDays     = sev_post_window_days(task)
-  crsCode                = spt_secondary_crs_code(task) # Added primary CRS code
 
   refPeriods = paste0(# Pre-fire ref period
                       ifelse(preFireWindowType %in% c("moving","mov","m"),"R","S"),
@@ -263,29 +294,29 @@ sev_gee_process_task <- function(task,boundBox, coordRefSys, baGEEasset,
                       "P",sev_pad_number(postFireWindowEndMonths))
 
 
-  prodName = sev_product_name(ProjectAccronym   = SPT_PROJ_ACRONYM,
+  prodName = sev_product_name(ProjectAccronym   = config$projectCode,
                               SeverityIndicator = severityIndicator,
                               BaseIndex         = baseIndex,
                               SatCode           = satCode,
-                              BurntAreaDataset  = burntAreaDataset,
+                              BurntAreaDataset  = dataset$code,
                               ReferenceYear  = referenceYear,
                               RefPeriods     = refPeriods,
-                              CRScode        = crsCode, # Added secondary CRS code
+                              CRScode        = crsCode, # CRS code of the task
                               addCalcDate    = TRUE,
-                              VersionNumber  = SPT_VERSION)
+                              VersionNumber  = config$productVersion)
 
   # Get the spatial resolution of the data
   spatialRes <- sev_spatial_resolution(task)
 
   # Create the burned area feature collection
   baData = sev_fires_filter(
-    baDataset     = burntAreaDataset,
     baGEEasset    = baGEEasset,
     referenceYear = referenceYear,
     minFireSizeHa = minFireSizeHa,
     dateField     = dateField,
     yearField     = yearField,
-    areaField     = areaField)
+    areaField     = areaField,
+    excludeDates  = dataset$excludeDates)
 
   ## Convert burned area polygons to a list to iterate more easily
   baList = ee$FeatureCollection$toList(baData, baData$size())
@@ -645,3 +676,9 @@ sev_gee_process_task <- function(task,boundBox, coordRefSys, baGEEasset,
 
 }
 
+
+# Export area as an Earth Engine geometry. Edges follow parallels and meridians, and
+# boxes with xmin > xmax cross the 180 degree meridian.
+sev_gee_region <- function(region){
+  ee$Geometry$BBox(region[["xmin"]], region[["ymin"]], region[["xmax"]], region[["ymax"]])
+}

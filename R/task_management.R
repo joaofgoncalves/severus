@@ -7,24 +7,29 @@
 
 #' Get a single task by its identifiers
 #'
-#' This function retrieves a specific task from a task table based on the provided parameters.
-#' It can search for a task using taskID, taskUID, geeTaskID, geeTaskCode, postProcTaskID, or
-#' closingTaskID.
+#' Finds one task in a task table by any of its identifiers. If several identifiers are
+#' given, the task must match all of them.
 #'
-#' @param taskTable A data frame representing the task table. If not provided, it will be
-#' read from the specified taskTablePath.
-#' @param taskID The ID of the task to retrieve.
-#' @param taskUID The UID of the task to retrieve.
-#' @param geeTaskID The GEE task ID of the task to retrieve.
-#' @param geeTaskCode The GEE task code of the task to retrieve.
-#' @param postProcTaskID The post-processing task ID of the task to retrieve.
-#' @param closingTaskID The closing task ID of the task to retrieve.
+#' @param taskTable A data frame with the task table. If not provided, it is read from
+#' taskTablePath.
+#' @param taskID The ID of the task (row number given when it was created).
+#' @param taskUID The unique ID of the task.
+#' @param geeTaskID The ID of the GEE stage.
+#' @param geeTaskCode The task code given by Google Earth Engine.
+#' @param postProcTaskID The ID of the post-processing stage.
+#' @param closingTaskID The ID of the closing stage.
 #' @param taskTablePath The path to the task table file.
 #'
-#' @return A data frame representing the retrieved task, with an additional "task" class.
+#' @return A data frame with one row and the additional class `task`.
 #'
 #' @examples
-#' sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' config <- sev_config(datasets = sev_dataset("MyFires", code = "MF"), crs = 32755)
+#' tasks <- sev_task_generate(satCode = "S2MSI", baseIndex = "NBR",
+#'                            severityIndicator = "RBR", burntAreaDataset = "MyFires",
+#'                            referenceYear = 2024, postFireRef = c(3, 6),
+#'                            config = config)
+#' task <- sev_task_get(tasks, taskID = 2)
+#' sev_post_fire_ref(task)
 #'
 #' @export
 #'
@@ -38,9 +43,16 @@ sev_task_get <- function(taskTable      = NULL,
                          closingTaskID  = NULL,
                          taskTablePath) {
 
-  if (is.null(taskID) && is.null(taskUID) && is.null(geeTaskID) &&
-    is.null(geeTaskCode) && is.null(postProcTaskID) && is.null(metadataTaskID) &&
-    is.null(closingTaskID)) {
+  ids <- sev_drop_null(list(
+    taskID         = taskID,
+    taskUID        = taskUID,
+    geeTaskID      = geeTaskID,
+    geeTaskCode    = geeTaskCode,
+    postProcTaskID = postProcTaskID,
+    closingTaskID  = closingTaskID
+  ))
+
+  if (length(ids) == 0) {
     stop("At least one UID or ID needed")
   }
 
@@ -48,130 +60,156 @@ sev_task_get <- function(taskTable      = NULL,
     taskTable <- sev_task_read_table(taskTablePath)
   }
 
-  if (!is.null(taskID)) {
-    outTask <- taskTable %>% filter(taskID == !!taskID)
-  }
-  if (!is.null(taskUID)) {
-    outTask <- taskTable %>% filter(taskUID == !!taskUID)
-  }
-  if (!is.null(geeTaskID)) {
-    outTask <- taskTable %>% filter(geeTaskID == !!geeTaskID)
-  }
-  if (!is.null(geeTaskCode)) {
-    outTask <- taskTable %>% filter(geeTaskCode == !!geeTaskCode)
-  }
-  if (!is.null(taskID)) {
-    outTask <- taskTable %>% filter(postProcTaskID == !!postProcTaskID)
-  }
-  if (!is.null(taskID)) {
-    outTask <- taskTable %>% filter(closingTaskID == !!closingTaskID)
+  idx <- rep(TRUE, nrow(taskTable))
+  for (nm in names(ids)) {
+    idx <- idx & taskTable[[nm]] %in% ids[[nm]]
   }
 
+  if (sum(idx) != 1) {
+    stop("Expected one task and found ", sum(idx), " for ",
+         paste(names(ids), unlist(ids), sep = " = ", collapse = ", "))
+  }
+
+  outTask <- taskTable[idx, ]
   class(outTask) <- c("task", class(outTask))
 
   return(outTask)
 }
 
 
-#' Define the generic methods to access task parameters
+#' Read the parameters of a task
 #'
-#' This function is a dispatch method that performs various satellite analysis
-#' operations based on the input object. The specific method to be executed is determined
-#' by the class of the input object.
+#' Each function returns one parameter of a task.
 #'
-#' @param x An object for which the satellite analysis operation is to be performed.
-#' @param ... Additional arguments to be passed to the dispatched method.
+#' @param x An object of class `task`, from [sev_task_get()].
+#' @param taskStep Processing stage: `"main"`, `"gee"`, `"post"`, `"meta"` or `"close"`.
+#' @param ... Not used.
 #'
-#' @export
+#' @return The value of the parameter.
 #'
+#' @name task_parameters
+NULL
 
+
+#' @rdname task_parameters
+#' @export
 sev_sat_code <- function(x) UseMethod("sev_sat_code", x)
 
-sev_base_index <- function(x) UseMethod("sev_base_index", x)
-
-sev_severity_indicator <- function(x) UseMethod("sev_severity_indicator", x)
-
-sev_ba_dataset <- function(x) UseMethod("sev_ba_dataset", x)
-
-sev_reference_year <- function(x) UseMethod("sev_reference_year", x)
-
-sev_pre_fire_ref <- function(x) UseMethod("sev_pre_fire_ref", x)
-
-sev_pre_fire_type <- function(x) UseMethod("sev_pre_fire_type", x)
-
-sev_post_fire_ref <- function(x) UseMethod("sev_post_fire_ref", x)
-
-sev_task_status <- function(x, ...) UseMethod("sev_task_status", x)
-
-sev_post_window_days <- function(x, ...) UseMethod("sev_post_window_days", x)
-
-sev_min_fire_size <- function(x) UseMethod("sev_min_fire_size", x)
-
-spt_file_name <- function(x) UseMethod("spt_file_name", x)
-
+#' @rdname task_parameters
+#' @export
 sev_proc_level <- function(x) UseMethod("sev_proc_level", x)
 
+#' @rdname task_parameters
+#' @export
 sev_modis_product <- function(x) UseMethod("sev_modis_product", x)
 
+#' @rdname task_parameters
+#' @export
+sev_base_index <- function(x) UseMethod("sev_base_index", x)
+
+#' @rdname task_parameters
+#' @export
+sev_severity_indicator <- function(x) UseMethod("sev_severity_indicator", x)
+
+#' @rdname task_parameters
+#' @export
+sev_ba_dataset <- function(x) UseMethod("sev_ba_dataset", x)
+
+#' @rdname task_parameters
+#' @export
+sev_reference_year <- function(x) UseMethod("sev_reference_year", x)
+
+#' @rdname task_parameters
+#' @export
+sev_pre_fire_ref <- function(x) UseMethod("sev_pre_fire_ref", x)
+
+#' @rdname task_parameters
+#' @export
+sev_pre_fire_type <- function(x) UseMethod("sev_pre_fire_type", x)
+
+#' @rdname task_parameters
+#' @export
+sev_post_fire_ref <- function(x) UseMethod("sev_post_fire_ref", x)
+
+#' @rdname task_parameters
+#' @export
+sev_min_fire_size <- function(x) UseMethod("sev_min_fire_size", x)
+
+#' @rdname task_parameters
+#' @export
+sev_crs_code <- function(x) UseMethod("sev_crs_code", x)
+
+#' @rdname task_parameters
+#' @export
+sev_crs_name <- function(x) UseMethod("sev_crs_name", x)
+
+#' @rdname task_parameters
+#' @export
+sev_task_status <- function(x, taskStep, ...) UseMethod("sev_task_status", x)
+
+#' @rdname sev_post_window_days.task
+#' @export
+sev_post_window_days <- function(x, ...) UseMethod("sev_post_window_days", x)
+
+#' @rdname sev_spatial_resolution.task
+#' @export
 sev_spatial_resolution <- function(x) UseMethod("sev_spatial_resolution", x)
-
-spt_primary_crs_code <- function(x) UseMethod("spt_primary_crs_code", x)
-
-spt_secondary_crs_code <- function(x) UseMethod("spt_secondary_crs_code", x)
-
-spt_primary_crs <- function(x) UseMethod("spt_primary_crs", x)
-
-spt_secondary_crs <- function(x) UseMethod("spt_secondary_crs", x)
 
 
 ## ------------------------------------------------------------------------------------- ##
-#' Define the get functions to access task parameters
+# Get functions to access task parameters
 
+#' @export
 sev_sat_code.task <- function(x) as.character(x$satCode)
 
-sev_base_index.task <- function(x) as.character(x$baseIndex)
-
-sev_severity_indicator.task <- function(x) as.character(x$severityIndicator)
-
-sev_ba_dataset.task <- function(x) as.character(x$burntAreaDataset)
-
-sev_reference_year.task <- function(x) as.integer(x$referenceYear)
-
-sev_pre_fire_ref.task <- function(x) as.integer(x$preFireRef)
-
-sev_pre_fire_type.task <- function(x) as.character(x$preFireType)
-
-sev_post_fire_ref.task <- function(x) as.integer(x$postFireRef)
-
-sev_min_fire_size.task <- function(x) as.double(x$minFireSize)
-
+#' @export
 sev_proc_level.task <- function(x) as.character(x$procLevel)
 
+#' @export
 sev_modis_product.task <- function(x) as.character(x$modisProduct)
 
-# Added get functions for CRS codes
-spt_primary_crs_code.task <- function(x) as.character(x$primaryCRScode)
+#' @export
+sev_base_index.task <- function(x) as.character(x$baseIndex)
 
-spt_secondary_crs_code.task <- function(x) as.character(x$secondaryCRScode)
+#' @export
+sev_severity_indicator.task <- function(x) as.character(x$severityIndicator)
 
-spt_primary_crs.task <- function(x) as.character(x$primaryCRS)
+#' @export
+sev_ba_dataset.task <- function(x) as.character(x$burntAreaDataset)
 
-spt_secondary_crs.task <- function(x) as.character(x$secondaryCRS)
+#' @export
+sev_reference_year.task <- function(x) as.integer(x$referenceYear)
 
+#' @export
+sev_pre_fire_ref.task <- function(x) as.integer(x$preFireRef)
 
-sev_task_status.task <- function(x, taskStep) {
-  if (taskStep == "main") {
-    return(as.character(x$mainStatus))
-  }
-  if (taskStep == "gee") {
-    return(as.character(x$geeTaskStatus))
-  }
-  if (taskStep == "post") {
-    return(as.character(x$postProcTaskStatus))
-  }
-  if (taskStep == "close") {
-    return(as.character(x$closingTaskStatus))
-  }
+#' @export
+sev_pre_fire_type.task <- function(x) as.character(x$preFireType)
+
+#' @export
+sev_post_fire_ref.task <- function(x) as.integer(x$postFireRef)
+
+#' @export
+sev_min_fire_size.task <- function(x) as.double(x$minFireSize)
+
+#' @export
+sev_crs_code.task <- function(x) as.character(x$crsCode)
+
+#' @export
+sev_crs_name.task <- function(x) as.character(x$crsName)
+
+#' @export
+sev_task_status.task <- function(x, taskStep, ...) {
+
+  column <- switch(taskStep,
+                   main  = "mainStatus",
+                   gee   = "geeTaskStatus",
+                   post  = "postProcTaskStatus",
+                   meta  = "metadataTaskStatus",
+                   close = "closingTaskStatus",
+                   stop("Unknown stage in taskStep: ", taskStep))
+
+  return(as.character(x[[column]]))
 }
 
 
@@ -190,8 +228,10 @@ sev_task_status.task <- function(x, taskStep) {
 #' @return The spatial resolution in meters.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_spatial_resolution.task(task)
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_spatial_resolution(task)
+#' }
 #'
 #' @export
 #'
@@ -232,19 +272,22 @@ sev_spatial_resolution.task <- function(x) {
 #' based on the pre-fire and post-fire references.
 #'
 #' @param x A task object containing information about the pre-fire and post-fire references.
+#' @param ... Not used.
 #'
 #' @return A numeric vector with two elements: the number of days in the post-fire window
 #' from pre-fire reference to post-fire reference, and the number of days in the post-fire
 #' reference.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_post_window_days.task(task)
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_post_window_days(task)
+#' }
 #'
 #' @export
 #'
 
-sev_post_window_days.task <- function(x) {
+sev_post_window_days.task <- function(x, ...) {
   return(c(
     (sev_post_fire_ref(x) - sev_pre_fire_ref(x)) * 30 + 1,
     sev_post_fire_ref(x) * 30
@@ -255,34 +298,35 @@ sev_post_window_days.task <- function(x) {
 #' Generate Task Filename
 #'
 #' This function generates a filename for a given task based on its properties and the
-#' specified project acronym and version number.
+#' project settings.
 #'
 #' @param task A task object containing information about the task.
-#' @param projectAcronym A character string specifying the project acronym.
-#' @param versionNumber A numeric value specifying the version number.
+#' @param config Settings created with [sev_config()].
 #'
 #' @return A character string representing the generated filename for the task.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_task_filename(task, projectAcronym = "ABC", versionNumber = 1.0)
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_task_filename(task)
+#' }
 #'
 #' @export
 #'
 
-sev_task_filename <- function(task, projectAccronym, versionNumber){
+sev_task_filename <- function(task, config = sev_config_get()){
 
   satCode           = sev_sat_code(task)
   baseIndex         = sev_base_index(task)
   severityIndicator = sev_severity_indicator(task)
 
-  burntAreaDataset  = sev_ba_dataset(task)
+  burntAreaDataset  = sev_dataset_get(sev_ba_dataset(task), config)$code
   referenceYear     = sev_reference_year(task)
 
   fixedPreFireWindowSize    = sev_pre_fire_ref(task)
   preFireWindowType         = sev_pre_fire_type(task)
   postFireWindowEndMonths   = sev_post_fire_ref(task)
-  crsCode                   = spt_secondary_crs_code(task) # Added secondary CRS code
+  crsCode                   = sev_crs_code(task)
 
   refPeriods = paste0(
     # Pre-fire ref period
@@ -290,16 +334,16 @@ sev_task_filename <- function(task, projectAccronym, versionNumber){
     # Post-fire ref period
     "P",sev_pad_number(postFireWindowEndMonths))
 
-  prodName = sev_product_name(ProjectAccronym   = projectAccronym,
+  prodName = sev_product_name(ProjectAccronym   = config$projectCode,
                               SeverityIndicator = severityIndicator,
                               BaseIndex         = baseIndex,
                               SatCode           = satCode,
                               BurntAreaDataset  = burntAreaDataset,
                               ReferenceYear     = referenceYear,
                               RefPeriods        = refPeriods,
-                              CRScode           = crsCode, # Added primary CRS code
+                              CRScode           = crsCode, # CRS code of the task
                               addCalcDate       = FALSE,
-                              VersionNumber     = versionNumber)
+                              VersionNumber     = config$productVersion)
 
   return(prodName)
 }
@@ -321,8 +365,10 @@ sev_task_filename <- function(task, projectAccronym, versionNumber){
 #' and "taskValue" representing the corresponding task values.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
 #' sev_task_to_df(task)
+#' }
 #'
 #' @export
 #'
@@ -353,9 +399,11 @@ sev_task_to_df <- function(task) {
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' geeTask <- spt_create_gee_task(task)
-#' sev_task_update_gee(geeTask, task, taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' geeTask <- sev_gee_process_task(task)
+#' sev_task_update_gee(geeTask, task, taskTablePath = "tasks.csv")
+#' }
 #'
 #' @export
 #'
@@ -431,8 +479,10 @@ sev_task_update_gee <- function(geeTask, task, taskTable=NULL, taskTablePath){
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_task_start_gee(task, taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_task_start_gee(task, taskTablePath = "tasks.csv")
+#' }
 #'
 #' @export
 #'
@@ -479,9 +529,10 @@ sev_task_start_gee <- function(task, taskTable=NULL, taskTablePath){
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_task_update_post(task, state = "COMPLETED", taskTable = myTaskTable,
-#' taskTablePath = "path/to/taskTable.csv")
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_task_update_post(task, state = "COMPLETED", taskTablePath = "tasks.csv")
+#' }
 #'
 #' @export
 #'
@@ -531,9 +582,10 @@ sev_task_update_post <- function(task, state, taskTable=NULL, taskTablePath){
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_task_update_meta(task, state = "COMPLETED", taskTable = myTaskTable,
-#' taskTablePath = "path/to/taskTable.csv")
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_task_update_meta(task, state = "COMPLETED", taskTablePath = "tasks.csv")
+#' }
 #'
 #' @export
 #'
@@ -583,9 +635,10 @@ sev_task_update_meta <- function(task, state, taskTable = NULL, taskTablePath) {
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_task_update_closing(task, state = "COMPLETED", taskTable = myTaskTable,
-#' taskTablePath = "path/to/taskTable.csv")
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_task_update_closing(task, state = "COMPLETED", taskTablePath = "tasks.csv")
+#' }
 #'
 #' @export
 #'
@@ -634,9 +687,10 @@ sev_task_update_closing <- function(task, state, taskTable = NULL, taskTablePath
 #' @return \code{TRUE} if the update is successful, \code{FALSE} otherwise.
 #'
 #' @examples
-#' task <- sev_task_get(taskTable = myTaskTable, taskID = "12345")
-#' sev_task_update_main(task, state = "COMPLETED", taskTable = myTaskTable,
-#' taskTablePath = "path/to/taskTable.csv")
+#' \dontrun{
+#' task <- sev_task_get(taskID = 1, taskTablePath = "tasks.csv")
+#' sev_task_update_main(task, state = "COMPLETED", taskTablePath = "tasks.csv")
+#' }
 #'
 #' @export
 #'
@@ -659,148 +713,6 @@ sev_task_update_main <- function(task, state, taskTable = NULL, taskTablePath) {
 
   out <- try({
     #sev_task_write_table(taskTable)
-    sev_task_write_table(taskTable, taskTablePath)
-
-    filelock::unlock(lck)
-  })
-
-  if (inherits(out, "try-error")) {
-    return(FALSE)
-  } else {
-    return(TRUE)
-  }
-}
-
-
-#' Remove completed tasks
-#'
-#' This function removes completed tasks from the task table.
-#'
-#' @param taskTable The task table to remove completed tasks from (optional).
-#' If not provided, it will be read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the removal is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' spt_rm_completed_tasks(taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
-#'
-#' @export
-#'
-
-spt_rm_completed_tasks <- function(taskTable = NULL, taskTablePath) {
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if (is.null(taskTable)) {
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if (is.null(lck)) {
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-  }
-
-  idx <- taskTable$mainStatus == "COMPLETED"
-  taskTable <- taskTable[-idx, ]
-
-  out <- try({
-    #sev_task_write_table(taskTable)
-    sev_task_write_table(taskTable, taskTablePath)
-
-    filelock::unlock(lck)
-  })
-
-  if (inherits(out, "try-error")) {
-    return(FALSE)
-  } else {
-    return(TRUE)
-  }
-}
-
-
-
-#' Remove not completed tasks
-#'
-#' This function removes uncompleted tasks from the task table.
-#'
-#' @param taskTable The task table to remove not completed tasks from (optional).
-#' If not provided, it will be read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the removal is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' spt_rm_not_completed_tasks(taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
-#'
-#' @export
-#'
-
-spt_rm_not_completed_tasks <- function(taskTable = NULL, taskTablePath) {
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if (is.null(taskTable)) {
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if (is.null(lck)) {
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-  }
-
-  idx <- taskTable$mainStatus == "NOT COMPLETED"
-  taskTable <- taskTable[-idx, ]
-
-  out <- try({
-    #sev_task_write_table(taskTable)
-    sev_task_write_table(taskTable, taskTablePath)
-
-    filelock::unlock(lck)
-  })
-
-  if (inherits(out, "try-error")) {
-    return(FALSE)
-  } else {
-    return(TRUE)
-  }
-}
-
-
-
-#' Remove all tasks
-#'
-#' This function removes all tasks from the task table.
-#'
-#' @param taskTable The task table to remove all tasks from (optional).
-#' If not provided, it will be read from the specified \code{taskTablePath}.
-#' @param taskTablePath The file path to the task table.
-#'
-#' @return \code{TRUE} if the removal is successful, \code{FALSE} otherwise.
-#'
-#' @examples
-#' spt_rm_all_tasks(taskTable = myTaskTable, taskTablePath = "path/to/taskTable.csv")
-#'
-#' @export
-#'
-
-spt_rm_all_tasks <- function(taskTable = NULL, taskTablePath) {
-  # Acquire a lock over the file
-  lck <- filelock::lock(paste0(tools::file_path_sans_ext(taskTablePath),
-                               ".lock"), timeout = 30000)
-
-  if (is.null(taskTable)) {
-    taskTable <- sev_task_read_table(taskTablePath)
-  }
-
-  if (is.null(lck)) {
-    stop("Failed to acquire a lock over the task table file!", call. = TRUE)
-  }
-
-  idx <- 1:nrow(taskTable)
-  taskTable <- taskTable[-idx, ]
-
-  out <- try({
     sev_task_write_table(taskTable, taskTablePath)
 
     filelock::unlock(lck)
