@@ -5,51 +5,111 @@
 # ----------------------------------------------------------------------------------- #
 
 
-#' Select the fires to process
+#' Select the fires of a year
 #'
-#' Gets burned area polygons from a Google Earth Engine asset and keeps those of one
-#' year, above a minimum size and with an ignition date. Works with any dataset: the
-#' field names come from [sev_dataset()].
+#' Selects burned areas in a Google Earth Engine dataset by year, size and date, and
+#' gives them the same field names, whatever the dataset uses.
 #'
-#' @param baGEEasset The GEE asset with the burned area polygons.
-#' @param referenceYear The year (or fire year) to select.
-#' @param minFireSizeHa The minimum fire size in hectares.
-#' @param dateField Name of the field with the ignition date.
-#' @param yearField Name of the field with the year.
-#' @param areaField Name of the field with the burned area in hectares.
-#' @param excludeDates Placeholder dates to leave out. `{year}` is replaced by the
-#' reference year.
+#' @param baGEEasset Asset of the dataset, or an `ee.FeatureCollection`.
+#' @param referenceYear Year of the fires.
+#' @param minFireSizeHa Minimum fire size, in hectares.
+#' @param dateField Field with the ignition date.
+#' @param yearField Field with the year of the fire. If `NULL`, the year is taken from
+#' the ignition date.
+#' @param areaField Field with the burned area in hectares. If `NULL`, the area is
+#' calculated from the polygon.
+#' @param idField Field that identifies the fire. If `NULL`, the Earth Engine index.
+#' @param dateFormat How dates are written. `NULL`: text that starts with year, month and
+#' day, as in `2024-08-15`. `"time"`: Earth Engine time numbers. Otherwise a pattern,
+#' for example `"dd/MM/yyyy"`.
+#' @param excludeDates Dates that mean "unknown" in the dataset, as they are written
+#' there. `{year}` is replaced by the year, for example `"{year}-01-01"`.
+#' @param fireYearStart First month of the fire year, when `yearField` is `NULL`.
+#' @param region Keep only fires that touch this area: `c(xmin, ymin, xmax, ymax)` in
+#' degrees. If `NULL`, all fires are used.
 #'
-#' @return The selected fires as an `ee.FeatureCollection`.
-#'
-#' @examples
-#' \dontrun{
-#' sev_fires_filter("projects/my-project/assets/fires", 2025, 10,
-#'                  "fire_date", "fire_year", "area_ha")
-#' }
+#' @return An `ee.FeatureCollection` with the fields `fire_id`, `fire_date`
+#' (year-month-day, as text) and `area_ha`.
 #'
 #' @export
 #'
 
 sev_fires_filter <- function(baGEEasset, referenceYear, minFireSizeHa = 5,
-                             dateField, yearField, areaField, excludeDates = NULL) {
+                             dateField = "fire_date", yearField = NULL, areaField = NULL,
+                             idField = NULL, dateFormat = NULL, excludeDates = NULL,
+                             fireYearStart = 1, region = NULL) {
 
-  baData <- ee$FeatureCollection(baGEEasset) %>%
-    ee$FeatureCollection$filter(ee$Filter$Or(
-      ee$Filter$eq(yearField, as.character(referenceYear)),
-      ee$Filter$eq(yearField, as.integer(referenceYear))
-      )) %>%
-    ee$FeatureCollection$filter(ee$Filter$gte(areaField, minFireSizeHa)) %>%
-    ee$FeatureCollection$filter(ee$Filter$neq(dateField, ""))
+  baData <- ee$FeatureCollection(baGEEasset)
+  dates  <- sev_year_limits(referenceYear, fireYearStart)
 
-  # Remove dates that the dataset uses for unknown dates
-  for(rmDate in gsub("{year}", referenceYear, excludeDates, fixed = TRUE)){
+  # Filters on the original fields come first, because they are much faster
+  if(!is.null(region)){
+    baData <- baData %>%
+      ee$FeatureCollection$filterBounds(ee$Geometry$BBox(region[[1]], region[[2]],
+                                                         region[[3]], region[[4]]))
+  }
+
+  timeNumber <- identical(dateFormat, "time")
+
+  if(is.null(yearField) && (is.null(dateFormat) || timeNumber)){
+
+    limits <- c(dates[1], dates[2] + 1)
+    limits <- if(timeNumber) as.numeric(limits) * 86400000 else as.character(limits)
+    baData <- baData %>%
+      ee$FeatureCollection$filter(ee$Filter$gte(dateField, limits[1])) %>%
+      ee$FeatureCollection$filter(ee$Filter$lt(dateField, limits[2]))
+  }
+
+  if(!is.null(yearField)){
+    baData <- baData %>%
+      ee$FeatureCollection$filter(ee$Filter$Or(
+        ee$Filter$eq(yearField, as.character(referenceYear)),
+        ee$Filter$eq(yearField, as.integer(referenceYear))
+      ))
+  }
+  if(!is.null(areaField)){
+    baData <- baData %>%
+      ee$FeatureCollection$filter(ee$Filter$gte(areaField, minFireSizeHa))
+  }
+
+  # Remove fires without date, and dates that the dataset uses for unknown dates
+  noDates <- c(if(!timeNumber) "", gsub("{year}", referenceYear, excludeDates, fixed = TRUE))
+  for(rmDate in noDates){
     baData <- baData %>%
       ee$FeatureCollection$filter(ee$Filter$neq(dateField, rmDate))
   }
-
   baData <- baData %>%
-    ee$FeatureCollection$filter(ee$Filter$neq(dateField, NULL))
+    ee$FeatureCollection$filter(ee$Filter$notNull(list(dateField)))
+
+  # Same field names for all datasets. Dates become text here, because R cannot read
+  # the large numbers that Earth Engine uses for time.
+  baData <- baData$map(ee_utils_pyfunc(function(f){
+
+    f    <- ee$Feature(f)
+    date <- f$get(dateField)
+    text <- if(is.null(dateFormat)){
+      ee$String(date)$trim()$slice(0, 10)
+    }else if(timeNumber){
+      ee$Date(date)$format("YYYY-MM-dd")
+    }else{
+      ee$Date$parse(dateFormat, ee$String(date)$trim())$format("YYYY-MM-dd")
+    }
+    area <- if(is.null(areaField)) f$geometry()$area(10)$divide(10000) else f$get(areaField)
+    id   <- f$get(if(is.null(idField)) "system:index" else idField)
+
+    f$set(list(fire_id = id, fire_date = text, area_ha = area))$
+      select(list("fire_id", "fire_date", "area_ha"))
+  }))
+
+  if(is.null(yearField)){
+    baData <- baData %>%
+      ee$FeatureCollection$filter(ee$Filter$gte("fire_date", as.character(dates[1]))) %>%
+      ee$FeatureCollection$filter(ee$Filter$lte("fire_date", as.character(dates[2])))
+  }
+  if(is.null(areaField)){
+    baData <- baData %>%
+      ee$FeatureCollection$filter(ee$Filter$gte("area_ha", minFireSizeHa))
+  }
 
   return(baData)
 }
@@ -101,11 +161,11 @@ sev_gee_collection <- function(satCode = "S2MSI",
       # Harmonized Sentinel-2 MSI: MultiSpectral Instrument, Level-2A
       imCol = ee$ImageCollection("COPERNICUS/S2_SR_HARMONIZED") %>%
               ee$ImageCollection$select(c("B2", "B3", "B4", "B5", "B6", "B7",
-                                          "B8", "B8A", "B11", "B12", "QA60"),
+                                          "B8", "B8A", "B11", "B12", "QA60", "SCL"),
                                         # Renamed bands
                                         c("Blue", "Green", "Red", "RE1", "RE2", "RE3",
-                                          "NIR", "RE4", "SWIR1", "SWIR2", "QA60"))
-      return(imCol)
+                                          "NIR", "RE4", "SWIR1", "SWIR2", "QA60", "SCL"))
+      return(sev_link_cloud_score(imCol))
 
     } else if (procLevel %in% c("L1C", "L1")) {
 
@@ -116,7 +176,7 @@ sev_gee_collection <- function(satCode = "S2MSI",
                                    # Renamed bands
                                   c("Blue", "Green", "Red","RE1","RE2",
                                     "RE3","NIR","RE4","SWIR1", "SWIR2","QA60"))
-      return(imCol)
+      return(sev_link_cloud_score(imCol))
 
     } else {
       stop("Sentinel-2 - Processing level value in procLevel is not supported")
@@ -438,3 +498,9 @@ sev_adjust_etm_oli <- function(img){
 }
 
 
+# Add the Cloud Score+ of each Sentinel-2 image, as the band "CS"
+sev_link_cloud_score <- function(imCol){
+  scores <- ee$ImageCollection("GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED")$
+    select(list("cs_cdf"), list("CS"))
+  return(imCol$linkCollection(scores, list("CS")))
+}

@@ -4,10 +4,14 @@
 \alias{sev_mask_clouds_lt5}
 \title{Masks clouds in Landsat 5 imagery}
 \usage{
-sev_mask_clouds_lt5(img)
+sev_mask_clouds_lt5(img, dilated = TRUE, snow = FALSE)
 }
 \arguments{
 \item{img}{An Earth Engine image object representing Landsat 5 imagery.}
+
+\item{dilated}{Also mask the pixels next to clouds?}
+
+\item{snow}{Also mask snow?}
 }
 \value{
 An Earth Engine image object with clouds and cloud shadows masked out.

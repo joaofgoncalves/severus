@@ -349,7 +349,8 @@ sev_meta_build <- function(task, config = sev_config_get()){
                                          paste(" / Product:", task$modisProduct), "")),
     SatProcLevel         = sev_proc_level_name(task$procLevel),
     CloudMaskUsed        = "Yes",
-    CloudMaskMethod      = "Pixel QA band: Cirrus, clouds and/or cloud shadows removed",
+    CloudMaskMethod      = sev_mask_text(task, config),
+    OtherCorrections     = sev_corrections_text(task),
 
     BaseIndex             = paste(task$baseIndex, sev_index_name(task$baseIndex), sep = " - "),
     BaseIndexFormula      = sev_index_formula(task$baseIndex, task$satCode),
@@ -357,8 +358,12 @@ sev_meta_build <- function(task, config = sev_config_get()){
     SeverityIndicatorForm = sev_indicator_formula(task$baseIndex, task$severityIndicator),
     CompAggMeasure        = "Median",
 
-    PreFireType          = paste(task$preFireType,
-                                 "/ considers the year before fire, i.e., homologous year"),
+    PreFireType          = paste(task$preFireType, "/", if(sev_pre_fire_type(task) %in% c("fixed", "fix", "f")){
+      "period that ends on the ignition date"
+    }else{
+      paste("same period of the year,", sev_window_years(task),
+            "year(s) before the post-fire period, i.e., homologous year")
+    }),
     PreFireRefPeriod     = paste(task$preFireRef, "months"),
     PostFireType         = "moving",
     PostFireRefPeriod    = paste("Start post-fire window:",
@@ -367,9 +372,47 @@ sev_meta_build <- function(task, config = sev_config_get()){
                                  paste(sev_post_window_days(task), collapse = " to "),
                                  "days after ignition date"),
 
+    NoDataValue          = "-2147483648. Zero is a valid value",
+    WindowsCompleteOn    = as.character(sev_task_check(task, config)$completeOn),
+
     VersionNumber        = config$productVersion,
     VersionFullNumber    = config$productVersionFull
   ))
+}
+
+
+# Cloud mask of a task, in words
+sev_mask_text <- function(task, config = sev_config_get()){
+
+  sat <- sev_sat_code(task)
+
+  out <- if(sat == "S2MSI"){
+    if(config$s2CloudMask == "csplus"){
+      paste("Cloud Score+ (cs_cdf), pixels with a score of", config$s2ClearScore, "or more are kept")
+    }else{
+      "QA60 band: clouds and cirrus removed"
+    }
+  }else if(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1")){
+    "SummaryQA band: only pixels of good quality are kept"
+  }else if(sat %in% c("MOD", "MYD")){
+    "StateQA band: clouds, cloud shadows and cirrus removed"
+  }else{
+    paste0("QA_PIXEL band: clouds, cloud shadows", if(config$maskDilated) ", pixels next to clouds",
+           " and cirrus (Landsat 8 and 9) removed")
+  }
+
+  if(config$maskSnow && !(sev_modis_product(task) %in% c("MOD13Q1", "MYD13Q1"))){
+    out <- paste0(out, "; snow removed")
+  }
+  return(out)
+}
+
+
+sev_corrections_text <- function(task){
+  out <- c(
+    if(sev_sat_code(task) %in% c("L7ETM", "LTH")) "Gaps of Landsat 7 filled with the mean of pixels up to 8 pixels away",
+    if(sev_sat_code(task) == "LTH") "TM and ETM+ reflectance adjusted to OLI (Roy et al., 2016)")
+  if(length(out) == 0) "None" else paste(out, collapse = "; ")
 }
 
 

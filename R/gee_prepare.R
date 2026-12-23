@@ -43,6 +43,34 @@ sev_mask_clouds_s2 <- function(img){
 }
 
 
+#' Mask clouds in Sentinel-2 with Cloud Score+
+#'
+#' Keeps the pixels that Google's Cloud Score+ rates as clear. It covers all Sentinel-2
+#' images since 2015, while the older QA60 band is incomplete from January 2022 to
+#' February 2024: in most regions it marks clouds as clear.
+#'
+#' @param img An Earth Engine image from [sev_gee_collection()], with the `CS` band.
+#' @param threshold Minimum score, from 0 (cloudy) to 1 (clear). Higher values remove
+#' more haze and shadow, but also leave fewer images.
+#' @param snow Also mask snow? Needs the scene classification of level 2 images.
+#'
+#' @return An Earth Engine image with the other pixels masked.
+#'
+#' @export
+#'
+
+sev_mask_clouds_s2cs <- function(img, threshold = 0.60, snow = FALSE){
+
+  mask <- img$select("CS")$gte(threshold)
+
+  if(snow){
+    mask <- mask$And(img$select("SCL")$neq(11)) # 11 = snow or ice
+  }
+
+  return(ee$Image(img$updateMask(mask)))
+}
+
+
 #' Scales Sentinel-2 imagery data
 #'
 #' This function scales the pixel values of Sentinel-2 imagery by multiplying them
@@ -80,6 +108,8 @@ sev_scale_s2 <- function(img){
 #' masks and are then masked out in the image.
 #'
 #' @param img An Earth Engine image object representing Landsat 5 imagery.
+#' @param dilated Also mask the pixels next to clouds?
+#' @param snow Also mask snow?
 #'
 #' @return An Earth Engine image object with clouds and cloud shadows masked out.
 #'
@@ -101,19 +131,8 @@ sev_scale_s2 <- function(img){
 #'
 
 # Works with L1 and L2!!
-sev_mask_clouds_lt5 <- function(img){
-
-  # Select quality layer
-  qa <- img$select("QA_PIXEL")
-
-  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
-  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
-
-  #mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
-  mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
-  mask_sha <- qa$bitwiseAnd(cloudShadowBitMask)$eq(0)
-
-  return(img$updateMask(mask_clo$And(mask_sha)))
+sev_mask_clouds_lt5 <- function(img, dilated=TRUE, snow=FALSE){
+  return(img$updateMask(sev_clear_lt(img, dilated=dilated, snow=snow)))
 }
 
 
@@ -124,6 +143,8 @@ sev_mask_clouds_lt5 <- function(img){
 #' bit masks and are then masked out in the image.
 #'
 #' @param img An Earth Engine image object representing Landsat 7 imagery.
+#' @param dilated Also mask the pixels next to clouds?
+#' @param snow Also mask snow?
 #'
 #' @return An Earth Engine image object with clouds and cloud shadows masked out.
 #'
@@ -144,19 +165,12 @@ sev_mask_clouds_lt5 <- function(img){
 #' @export
 #'
 
-sev_mask_clouds_lt7 <- function(img){
+sev_mask_clouds_lt7 <- function(img, dilated=TRUE, snow=FALSE){
 
-  # Select quality layer
-  qa <- img$select("QA_PIXEL")
+  out <- img$updateMask(sev_clear_lt(img, dilated=dilated, snow=snow))
 
-  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
-  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
-
-  #mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
-  mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
-  mask_sha <- qa$bitwiseAnd(cloudShadowBitMask)$eq(0)
-
-  return(img$updateMask(mask_clo$And(mask_sha)))
+  # Keep the quality band as it was, so sev_fill_lt7() can tell gaps from clouds
+  return(out$addBands(img$select("QA_PIXEL"), NULL, TRUE))
 }
 
 
@@ -167,6 +181,8 @@ sev_mask_clouds_lt7 <- function(img){
 #' using specific bit masks and are then masked out in the image.
 #'
 #' @param img An Earth Engine image object representing Landsat 8 imagery.
+#' @param dilated Also mask the pixels next to clouds?
+#' @param snow Also mask snow?
 #'
 #' @return An Earth Engine image object with clouds, cloud shadows, and cirrus
 #' clouds masked out.
@@ -189,20 +205,18 @@ sev_mask_clouds_lt7 <- function(img){
 #'
 
 # Works with L1 and L2!!
-sev_mask_clouds_lt8 <- function(img){
+sev_mask_clouds_lt8 <- function(img, dilated=TRUE, snow=FALSE){
+  return(img$updateMask(sev_clear_lt(img, cirrus=TRUE, dilated=dilated, snow=snow)))
+}
 
-  # Select quality layer
-  qa <- img$select("QA_PIXEL")
 
-  cirrusBitMask      <- ee$Number(bitwShiftL(1L, 2L)) # 1 << 2
-  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
-  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
+# Clear pixels in the Landsat quality band (the same bits in levels 1 and 2)
+sev_clear_lt <- function(img, cirrus=FALSE, dilated=TRUE, snow=FALSE){
 
-  mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
-  mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
-  mask_sha <- qa$bitwiseAnd(cloudShadowBitMask)$eq(0)
+  # Bits: 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow, 5 snow
+  bits <- c(if(dilated) 1L, if(cirrus) 2L, 3L, 4L, if(snow) 5L)
 
-  return(img$updateMask(mask_cir$And(mask_clo)$And(mask_sha)))
+  return(img$select("QA_PIXEL")$bitwiseAnd(sum(bitwShiftL(1L, bits)))$eq(0))
 }
 
 
@@ -213,6 +227,8 @@ sev_mask_clouds_lt8 <- function(img){
 #' using specific bit masks and are then masked out in the image.
 #'
 #' @param img An Earth Engine image object representing Landsat 9 imagery.
+#' @param dilated Also mask the pixels next to clouds?
+#' @param snow Also mask snow?
 #'
 #' @return An Earth Engine image object with clouds, cloud shadows, and cirrus
 #' clouds masked out.
@@ -234,20 +250,8 @@ sev_mask_clouds_lt8 <- function(img){
 #' @export
 #'
 
-sev_mask_clouds_lt9 <- function(img){
-
-  # Select quality layer
-  qa <- img$select("QA_PIXEL")
-
-  cirrusBitMask      <- ee$Number(bitwShiftL(1L, 2L)) # 1 << 2
-  cloudBitMask       <- ee$Number(bitwShiftL(1L, 3L))  # 1 << 3
-  cloudShadowBitMask <- ee$Number(bitwShiftL(1L, 4L)) # 1 << 4
-
-  mask_cir <- qa$bitwiseAnd(cirrusBitMask)$eq(0)
-  mask_clo <- qa$bitwiseAnd(cloudBitMask)$eq(0)
-  mask_sha <- qa$bitwiseAnd(cloudShadowBitMask)$eq(0)
-
-  return(img$updateMask(mask_cir$And(mask_clo)$And(mask_sha)))
+sev_mask_clouds_lt9 <- function(img, dilated=TRUE, snow=FALSE){
+  return(sev_mask_clouds_lt8(img, dilated=dilated, snow=snow))
 }
 
 
@@ -342,29 +346,31 @@ sev_scale_lt_toa <- function(img){
 }
 
 
-#' Interpolates missing values in Landsat 7 imagery
+#' Fill the gaps of Landsat-7 images
 #'
-#' This function applies a focal mean filter to the Landsat 7 imagery in order to
-#' interpolate missing values due to SLC-off issues. It calculates the average of
-#' neighboring pixels within a square kernel of size 8x8 and replaces the missing
-#' alues with the interpolated values.
+#' Since May 2003, Landsat-7 images have gaps between scan lines. This function fills
+#' them with the mean of the pixels around. All other pixels keep their values, and
+#' clouds stay masked.
 #'
-#' @param img An Earth Engine image object representing Landsat 7 imagery.
+#' @param img An Earth Engine image after [sev_mask_clouds_lt7()].
 #'
-#' @return An Earth Engine image object with missing values interpolated using a focal mean filter.
-#'
-#' @details
-#' The function uses the \code{focal_mean} function to calculate the average of neighboring
-#' pixels within a square kernel of size 8x8. This kernel is applied to the input image, and
-#' the resulting values are used to replace the missing values in the image. The interpolation
-#' helps fill in the gaps caused by missing or corrupted data in the Landsat 7 imagery caused by
-#' SLC-off.
+#' @return The image with its optical bands filled.
 #'
 #' @export
 #'
 
 sev_fill_lt7 <- function(img){
-  return(ee$Image$focal_mean(img, 1, 'square', 'pixels', 8))
+
+  bands  <- c('Blue', 'Green', 'Red', 'NIR', 'SWIR1', 'SWIR2')
+  sr     <- img$select(bands)
+  filled <- ee$Image$focal_mean(sr, 1, 'square', 'pixels', 8)
+
+  # Gaps have no quality value, or are marked as fill (bit 0)
+  qa   <- img$select("QA_PIXEL")
+  gaps <- qa$unmask(1)$bitwiseAnd(1)$eq(1)
+
+  out <- sr$unmask(filled)$updateMask(sr$select("NIR")$mask()$Or(gaps))
+  return(ee$Image(out$copyProperties(img, list("system:time_start"))))
 }
 
 ## ----------------------------------------------------------------------------------- ##
@@ -421,6 +427,7 @@ sev_bitwise_extract <- function(value, fromBit, toBit = NULL) {
 #' using the \code{sev_bitwise_extract} function and applies masks based on the extracted values.
 #'
 #' @param image An ee$Image object representing the MOD09A1 imagery.
+#' @param snow Also mask snow?
 #'
 #' @return An ee$Image object with clouds, cloud shadows, and cirrus masked out.
 #'
@@ -434,7 +441,7 @@ sev_bitwise_extract <- function(value, fromBit, toBit = NULL) {
 #' @export
 #'
 
-sev_mask_clouds_mod09a1 <- function(image) {
+sev_mask_clouds_mod09a1 <- function(image, snow=FALSE) {
 
   qa <- image$select("StateQA")
 
@@ -445,10 +452,13 @@ sev_mask_clouds_mod09a1 <- function(image) {
   cloud  <- cloudState$eq(0)
   shadow <- cloudShadowState$eq(0)
   cirrus <- cirrusState$eq(0)
+  mask   <- cloud$And(shadow)$And(cirrus)
 
-  maskedImage <- image$updateMask(cloud$And(shadow)$And(cirrus))
+  if(snow){
+    mask <- mask$And(sev_bitwise_extract(qa, 12)$eq(0))
+  }
 
-  return(maskedImage)
+  return(image$updateMask(mask))
 }
 
 

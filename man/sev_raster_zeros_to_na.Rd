@@ -24,3 +24,7 @@ The modified raster.
 This function reads a raster file, converts all zero values to NA (missing values),
 and optionally writes the modified raster to the same file.
 }
+\details{
+Only for files made before version v03, where zero meant "no data". In newer products
+zero is a valid value, and this function would remove it.
+}

@@ -4,12 +4,7 @@
 \alias{sev_gee_process_task}
 \title{Process GEE Task}
 \usage{
-sev_gee_process_task(
-  task,
-  config = sev_config_get(),
-  boundBox = NULL,
-  cog = FALSE
-)
+sev_gee_process_task(task, config = sev_config_get(), cog = FALSE)
 }
 \arguments{
 \item{task}{An object of class \code{task}, from \code{\link[=sev_task_get]{sev_task_get()}}.}
@@ -17,21 +12,18 @@ sev_gee_process_task(
 \item{config}{Settings created with \code{\link[=sev_config]{sev_config()}}. They provide the burned area
 dataset, region, product name and Google Drive folder.}
 
-\item{boundBox}{Area to export, as an \code{ee.Geometry}. By default, the region in the
-settings.}
-
 \item{cog}{Make Cloud optimized GeoTIFF? (default: FALSE)}
 }
 \value{
 The Google Earth Engine export task.
 }
 \description{
-Calculates one severity product in Google Earth Engine and starts its export to
-Google Drive. This uses processing quota (EECU) of the connected account.
+Calculates one task in Google Earth Engine and starts its export to Google Drive, in
+a single file. This uses processing quota (EECU) of the connected account.
 }
 \details{
-For each fire, median composites of the post-fire window and of the same period
-before the fire are compared, using the ignition date of that fire.
+It is meant for one fire or a few fires close together. Larger sets need to be
+processed in batches.
 }
 \examples{
 \dontrun{

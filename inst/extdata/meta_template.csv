@@ -32,5 +32,7 @@ PreFireRefPeriod,
 PostFireType,
 PostFireRefPeriod,
 ScaleFactor,Multiply by 0.0001
+NoDataValue,
+WindowsCompleteOn,
 VersionNumber,
 VersionFullNumber,

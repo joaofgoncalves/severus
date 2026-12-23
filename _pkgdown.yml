@@ -24,10 +24,14 @@ reference:
 - title: Earth Engine processing
   contents:
   - starts_with("sev_gee_")
+  - sev_sensors
   - sev_fires_filter
+  - sev_fires_table
+  - sev_fires_batch
   - starts_with("sev_get_")
 - title: Products and metadata
   contents:
+  - sev_merge_batches
   - sev_product_name
   - starts_with("sev_meta_")
   - sev_project

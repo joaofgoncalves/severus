@@ -65,22 +65,17 @@ sev_task_values <- function(config = sev_config_get()){
   list(
 
     # Satellite codes
-    satCode = c("S2MSI", "MOD", "MYD", "MCD", "L5TM", "L7ETM",
-                "L8OLI", "L8TIRS", "LTH"),
+    satCode = unique(sev_sensors()$satCode),
 
     # Processing levels
     procLevel = c("L1", "L1C", "L2", "L2A", NA), # Can be NA for MODIS
 
     # MODIS products
-    modisProduct = c("MOD09A1", "MOD13Q1", "MOD09GQ", "MOD09Q1",
-                     "MYD09A1", "MYD09GQ", "MYD09Q1", "MYD13Q1",
-                     "MCD43A4", NA), # Can be NA for Sentinel-2 and Landsat
+    modisProduct = c(stats::na.omit(sev_sensors()$modisProduct), NA), # NA if not MODIS
 
     # Spectral indices
     baseIndex = c("NBR", "NDVI", "EVI", "TCTB", "TCTG", "TCTW",
-                  "NBRSWIR", "MIRBI", "CSI", "NBRP", "LST",
-                  "LAI", "GPP", "NPP", "ALB", "FVC",
-                  "BAI", "DBSI", "NBR2", "GEMI", "SAVI", "MSAVI", "NDWI"),
+                  "NBRSWIR", "MIRBI", "CSI", "NBRP", "BAI", "DBSI", "NBR2", "GEMI", "SAVI", "MSAVI", "NDWI"),
 
     # Severity indicators
     severityIndicator = c("DELTA", "DLT", "RDELTA", "RDT", "RBR"),
@@ -257,7 +252,7 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
     }
   }
 
-  if(any(satCode %in% c("MOD", "MYD", "MCD")) && anyNA(modisProduct)){
+  if(any(satCode %in% c("MOD", "MYD")) && anyNA(modisProduct)){
     stop("MODIS tasks need a product in modisProduct, for example \"MOD09A1\".")
   }
 

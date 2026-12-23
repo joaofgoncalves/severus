@@ -237,32 +237,7 @@ sev_task_status.task <- function(x, taskStep, ...) {
 #'
 
 sev_spatial_resolution.task <- function(x) {
-  if (x$satCode %in% c("L5TM", "L7ETM", "L8OLI", "L8TIRS", "LTH")) {
-
-    spatialRes <- 30
-
-  } else if (x$satCode %in% c("MOD", "MYD", "MCD")) {
-    if (x$modisProduct %in% c("MOD13Q1", "MOD09GQ", "MOD09Q1",
-                              "MYD09GQ", "MYD09Q1", "MYD13Q1")) {
-      spatialRes <- 250
-
-    } else if (x$modisProduct %in% c("MOD09A1", "MYD09A1", "MCD43A4")) {
-
-      spatialRes <- 500
-
-    } else {
-      stop("Cannot find spatial resolution - unsupported MODIS product")
-    }
-  } else if (x$satCode == "S2MSI") {
-
-    spatialRes <- 20
-
-  }
-  else{
-    stop("Satellite code not supported in sev_spatial_resolution")
-  }
-
-  return(spatialRes)
+  return(sev_sensor_get(sev_sat_code(x), sev_modis_product(x))$resolution)
 }
 
 
