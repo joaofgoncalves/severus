@@ -61,6 +61,7 @@ SQLite job database with CSV import/export; DELTA, RDT and RBR computed in one G
   - The number of fires in one calculation has a limit. In one area of Zambia, 200 fires took 76 seconds, 400 did not finish in 100 seconds and 800 failed with "Computation is too complex".
   - The same per-fire function run side by side (`map()`) instead of one after another (`iterate()`) gave the same values, handled 800 fires in 20 seconds and used half the quota at 200 fires (142 against 302 EECU-seconds).
 - **What was decided:** `iterate()` stays the default, in batches of up to 50 fires, where both ways cost about the same. `sev_config(fireLoop = "map")` is there for larger batches.
+- **Test with real exports (23 December 2026):** Landsat 8, three indicators, GlobFire 2020. With 26 fires, one export used 0.5 EECU-hours and 4 batches 0.17. With 135 fires, one export (`"map"`) used 5.0, 8 batches 0.8 to 1.0, and 23 batches 0.35. Google worked on 3 exports at a time, the time was not clearly shorter with batches, and the products were identical. So `batches = "auto"` keeps the groups by location, because they use less quota.
 - Median cost per product, from 84 past jobs over Portugal: Sentinel-2 27.6, LTH 14.2, L8 13.1, MODIS 0.3 EECU-hours. The three indicators repeat the same work.
 - Jobs cannot resume: the GEE task exists only in the R session, download failures are hidden, one error stops the loop, and cancelled tasks count as finished.
 

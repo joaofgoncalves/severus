@@ -61,15 +61,40 @@ sev_config(fireYearStart = 7)   # 2019 is July 2019 to June 2020
 
 ## Batches
 
-Fires are put in groups by location, and each group is one export. The groups are joined when all are downloaded. Each fire is still calculated from its own ignition date, in the same way as if it were alone.
+A batch is a group of close fires, and each batch is one export. The files are joined when all are downloaded. Each fire is still calculated from its own ignition date, in the same way as if it were alone, so the products are the same with any number of batches.
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `batchFires` | Most fires in a group | 50 |
-| `batchWidth` | Largest width of a group, in metres | 150000 |
-| `fireLoop` | `"map"` is faster for groups of more than about 50 fires | `"iterate"` |
+| `batches` | `"auto"`, or the number of batches. `1` puts all fires in one export | `"auto"` |
+| `batchFires` | With `"auto"`, most fires in a batch | 50 |
+| `batchWidth` | With `"auto"`, largest width and height of a batch, in metres | 150000 |
+| `fireLoop` | How the fires of a batch are put together. `"map"` accepts more fires in one batch | `"iterate"` |
 
-If Earth Engine says that a computation is too complex or out of memory, use fewer fires: `batchFires = 20`.
+```{r}
+sev_config(batches = 8)   # or "Divide the work in batches" in the Plan page of the app
+```
+
+A job that has not started takes the new number when it is added again. It is never calculated twice.
+
+### Are batches worth it?
+
+Yes, because they use less quota. They do not clearly save time. This was measured in December 2026 in one project with the Contributor plan, with Landsat 8, three indicators and one window of 3 months. Most cases ran twice:
+
+| Fires | Batches | EECU-hours | Minutes at Google |
+|---|---|---|---|
+| 26 | 1 | 0.51 and 0.52 | 7.3 and 7.1 |
+| 26 | 1, with `fireLoop = "map"` | 0.60 | 4.6 |
+| 26 | 4 (`"auto"`) | 0.17 and 0.17 | 7.5 and 6.8 |
+| 135 | 1, with `fireLoop = "map"` | 4.96 | 17.1 |
+| 135 | 8 (`"auto"`) | 0.98 and 0.76 | 16.9 and 11.1 |
+| 135 | 23 (`batchFires = 9`) | 0.36 and 0.35 | 27.4 and 9.6 |
+
+- **Cost.** One export used 3 times as much quota as batches with 26 fires, and 5 to 14 times as much with 135. One export with 135 fires was only tried with `"map"`.
+- **Time.** Google worked on 3 exports at a time, and the others waited. The same work took almost 3 times longer in one run than in the other, so the time depends more on Google than on the number of batches.
+- **Products.** The files were identical in all cases.
+- **Failures.** Only the batch that failed is repeated. A batch that is too complex for Google is divided in two.
+
+These are the numbers of one catalogue. The limit of exports at a time belongs to each project, and Google can change it. If the quota is short, try more and smaller batches, such as `batchFires = 10`, first with one year.
 
 ## Cost
 

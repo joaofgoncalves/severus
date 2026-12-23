@@ -51,7 +51,7 @@ SEV_APP_HELP <- c(
   window        = "Images inside a window are joined in one clean image. Use 1 or 2 months where the weather is clear, and more in cloudy regions.",
   minFireSize   = "Small fires have few pixels and mixed limits. Use at least 10 ha with Sentinel-2 or Landsat, and 100 ha or more with MODIS and VIIRS.",
   provisional   = "Usually a job waits until the windows of the last fires have ended. With this option it runs now with the images that exist, and the product is marked as provisional.",
-  batches       = "A batch is a group of close fires that Google calculates together. The files are joined at the end, so the products are the same. If in doubt, keep Automatic.",
+  batches       = "A batch is a group of close fires that Google calculates together. The files are joined at the end, so the products are the same. Batches do not always save time, but they use much less of the quota than one big batch. If in doubt, keep Automatic.",
   exampleDate   = "Only for this example. Each real fire uses its own ignition date.",
   countPlan     = "Asks Earth Engine for the fires, to know their number and the expected cost. It uses very little quota and makes no products.",
 

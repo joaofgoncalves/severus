@@ -72,13 +72,13 @@ vegetation products always remove snow.}
 
 \item{fireLoop}{How the fires of a batch are put together: \code{"iterate"}, one after
 another, or \code{"map"}, side by side. Each fire is calculated in the same way, with its
-own ignition date, and the results are the same. \code{"map"} is faster and uses less
-quota for batches of more than about 50 fires.}
+own ignition date, and the results are the same. \code{"map"} accepts more fires in one batch
+and can be faster, but smaller batches use much less quota than one large batch.}
 
 \item{batches}{How the fires of a job are divided. Each batch is one export, and the files
 are joined at the end. \code{"auto"} (recommended) uses \code{batchFires} and \code{batchWidth}; a number
-makes that many batches; \code{1} makes one export with all the fires. The products are the same.
-\code{vignette("catalogues")} compares cost and time.}
+makes that many batches; \code{1} makes one export with all the fires, which can use several
+times more quota. The products are the same. \code{vignette("catalogues")} compares cost and time.}
 
 \item{batchFires}{With \code{batches = "auto"}, most fires in a batch.}
 

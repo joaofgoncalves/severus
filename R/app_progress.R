@@ -125,7 +125,7 @@ sev_app_result <- function(jobs, started = NULL, failure = NULL, stopped = FALSE
              if(done > 0) sprintf("%s ready.", sev_app_products_of(j)),
              if(bad > 0) sprintf("%s failed: %s", sev_app_count(bad, "job"), sev_app_text(stats::na.omit(c(j$error[j$status == "failed"], "see the Jobs page."))[1])),
              if(left > 0) sprintf("%s not finished. Use Run to continue.", sev_app_count(left, "job")),
-             if(left > 0 && !stopped && is.null(failure)) "This happens when the part of the quota that you chose is used.",
+             if(left > 0 && !stopped && is.null(failure)) "This can happen when the part of the quota that you chose is used, or if the work was interrupted. See the messages.",
              if(wait > 0) sprintf("%s waiting until the time windows end. Use Run again after the date in the table of the Jobs page.", sev_app_count(wait, "job")))
   return(list(title = title, text = if(length(text) > 0) text else "There was nothing to do.", products = done > 0, ok = is.null(failure) && bad == 0))
 }

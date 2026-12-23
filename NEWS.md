@@ -16,6 +16,10 @@
   closed. The same bar follows one fire, also after the page is loaded again.
 * The Fires page of `sev_app()` separates choosing the fires from looking at them on the map.
   **Plan these fires** takes the dataset, the year and the smallest size to the plan.
+* The number of batches can be chosen, with `sev_config(batches = )` or in the Plan page of
+  `sev_app()`: automatic, one, or any number. The products are the same. In a test, one batch
+  used 3 to 14 times as much quota as several, and was not clearly faster or slower: see
+  `vignette("catalogues")`.
 * Time windows up to 10 years after the fire in `sev_app()`, with their real dates. The plan
   says how many jobs must wait for their windows to end.
 * All formats of ignition dates are listed in `vignette("severus")` and `?sev_dataset`.

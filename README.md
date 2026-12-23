@@ -69,7 +69,7 @@ The app needs no code. A line at the top says what the next step is, and the **?
 
 1. **Setup.** Choose a folder and your Google Cloud project, and connect. You can draw a region on the map.
 2. **Fires.** Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.
-3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost.
+3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: [Large catalogues and the quota](vignettes/catalogues.Rmd) compares their cost and time.
 4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected.
 5. **Products.** See the rasters on the map, and open their folder.
 

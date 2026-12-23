@@ -128,7 +128,7 @@ Log in to Google once before, as in `vignette("setup")`. The app goes through fi
 2. **Fires.** This page has two parts:
     - *Choose the burned areas*: a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020", and the first and last day. If the file has no dates, choose the day of each fire in the calendar (up to 20 fires). **Use these fires** adds them to the project.
     - *Check them on the map (optional)*: only shows the fires, and calculates nothing. **Plan these fires** takes the dataset, the year and the smallest size to the next page.
-3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. The box *Which dates do these windows cover?* shows an example. **Count fires and cost** asks Earth Engine for the expected cost. To follow one fire, click it on the map of the Fires page.
+3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. The box *Which dates do these windows cover?* shows an example. **Count fires and cost** asks Earth Engine for the expected cost. *Divide the work in batches* can stay in Automatic: `vignette("catalogues")` compares the options. To follow one fire, click it on the map of the Fires page.
 4. **Jobs.** Use **Run**. A bar at the top of every page shows what is happening, and a window says when the work finished. You can close the page, the app and R, and the work goes on. Keep the computer on, awake and connected.
 5. **Products.** See the rasters on the map, how they were made, and their folder.
 

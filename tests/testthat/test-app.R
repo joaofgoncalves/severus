@@ -679,8 +679,12 @@ test_that("the number of batches is chosen in the plan, and never makes a second
     session$setInputs(batches = "auto", addJobs = 3)
     expect_equal(saved(), "auto")
     expect_equal(nrow(sev_job_list(config = config)), 1)
-    now$counted <- transform(sev_job_plan(tasks(), config = now$config), nFires = 300, eecuEstimate = 2)
+    expect_false(grepl("One batch can use", output$planSummary$html))
     session$setInputs(batches = "1")
+    expect_match(output$planSummary$html, "One batch can use several times more")     # also before the fires are counted
+    now$counted <- transform(sev_job_plan(tasks(), config = now$config), nFires = 300, eecuEstimate = 2); session$flushReact()
     expect_match(output$planSummary$html, "too complex")
+    now$counted <- transform(now$counted, nFires = 1); session$flushReact()
+    expect_false(grepl("One batch can use", output$planSummary$html))
   })
 })

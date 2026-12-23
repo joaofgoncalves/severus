@@ -138,12 +138,12 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' vegetation products always remove snow.
 #' @param fireLoop How the fires of a batch are put together: `"iterate"`, one after
 #' another, or `"map"`, side by side. Each fire is calculated in the same way, with its
-#' own ignition date, and the results are the same. `"map"` is faster and uses less
-#' quota for batches of more than about 50 fires.
+#' own ignition date, and the results are the same. `"map"` accepts more fires in one batch
+#' and can be faster, but smaller batches use much less quota than one large batch.
 #' @param batches How the fires of a job are divided. Each batch is one export, and the files
 #' are joined at the end. `"auto"` (recommended) uses `batchFires` and `batchWidth`; a number
-#' makes that many batches; `1` makes one export with all the fires. The products are the same.
-#' `vignette("catalogues")` compares cost and time.
+#' makes that many batches; `1` makes one export with all the fires, which can use several
+#' times more quota. The products are the same. `vignette("catalogues")` compares cost and time.
 #' @param batchFires With `batches = "auto"`, most fires in a batch.
 #' @param batchWidth With `batches = "auto"`, largest width and height of a batch, in metres.
 #' @param extraLayers Other rasters to save: `"DATE"` (ignition date, in days since

@@ -885,8 +885,9 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       shiny::p(class = "mt-3", shiny::strong(sprintf("%s, %s.", sev_app_count(nrow(p), "job"), sev_app_count(files, "file"))),
                if(any(!p$ok)) shiny::span(class = "bad", sprintf(" %d cannot be calculated: see the notes.", sum(!p$ok))),
                if(!isTRUE(input$provisional)) sev_app_waiting(p),
-               if(identical(input$batches, "1") && any(p$nFires > SEV_MANY_FIRES, na.rm = TRUE)) shiny::span(class = "warn", sprintf(
-                 " One batch with more than %d fires can be too complex for Google. It is then divided in two.", SEV_MANY_FIRES)),
+               if(identical(input$batches, "1") && !isTRUE(all((p$nFires %||% NA) == 1))) shiny::span(class = "warn",
+                 " One batch can use several times more of the quota than Automatic, and it is not always faster.",
+                 if(any(p$nFires > SEV_MANY_FIRES, na.rm = TRUE)) sprintf("With more than %d fires it can also be too complex for Google. It is then divided in two.", SEV_MANY_FIRES)),
                if(!is.null(p$eecuEstimate)) sprintf(" About %s EECU-hours. Real cost can be several times higher or lower.", signif(sum(p$eecuEstimate, na.rm = TRUE), 2)))
     })
     shiny::observe({
