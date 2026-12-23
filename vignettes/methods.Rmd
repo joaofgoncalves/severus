@@ -79,7 +79,7 @@ When two fires of the same year cover the same pixel, the most recent one is kep
 
 | Clear Landsat images in the window with fewer | Fires | Correlation | Typical difference in RBR |
 |---|---|---|---|
-| 0 or 1 | 30 | 0.67 | 0.06 |
+| 1 | 30 | 0.67 | 0.06 |
 | 2 | 22 | 0.88 | 0.05 |
 | 3 or 4 | 36 | 0.94 | 0.03 |
 | 5 or more | 47 | 0.99 | 0.02 |
