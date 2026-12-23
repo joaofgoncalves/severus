@@ -95,6 +95,8 @@ Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid valu
 - Exports write 0 in masked pixels even with the `noData` option, so `sev_gee_export()` unmasks with the no-data value first.
 - `clip()` gives pixels at the limit of a polygon a mask between 0 and 1, and `mosaic()` uses the mask as opacity, so fires that touch are mixed. Use `sev_gee_clip()`.
 - More than about 200 fires in one `iterate()` calculation can fail with "Computation is too complex".
+- Snow before and after a fire hides it (RBR 0.01 instead of 0.35 in a boreal fire), so `sev_snow_note()` warns above 45 degrees of latitude when `maskSnow = FALSE`.
+- Guides (`vignettes/`) must not connect to Google: chunks that need it have `eval = FALSE`. Their figures are made with `dev/guide-fires.R` (uses quota) and `dev/guide-figures.R`.
 - `test-live.R` is the only test that connects to Google. It runs only with `SEV_LIVE_PROJECT` set, and alone (`filter = "live"`), because the offline Earth Engine stays active in the session.
 
 ## Code style

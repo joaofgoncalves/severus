@@ -1,3 +1,9 @@
+# severus 1.0.0
+
+* Five guides: get started, how severity is calculated, choose the satellite and the index,
+  large catalogues and the quota, and follow a fire over time.
+* Examples in the help pages of the main functions. Those of jobs run without a Google account.
+
 # severus 0.4.0
 
 * Harmonized Landsat Sentinel-2 can be used: `HLS`, or its parts `HLSL30` and `HLSS30`.

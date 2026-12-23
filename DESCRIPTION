@@ -1,7 +1,7 @@
 Package: severus
 Type: Package
 Title: Burn Severity Mapping with Google Earth Engine
-Version: 0.4.0
+Version: 1.0.0
 Authors@R: c(
     person("Joao", "Goncalves", role = c("aut", "cre"),
            email = "joao.goncalves@cibio.up.pt"),

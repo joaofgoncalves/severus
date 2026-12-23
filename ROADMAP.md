@@ -188,9 +188,11 @@ Metrics are calculated locally from the downloaded rasters, so they add no GEE c
 - Single fires in Greece, Brazil, Canada and South Africa were followed for 24 months with HLS. Unmasked snow hid the fire in Canada, with no message, so the package now warns above 45 degrees of latitude.
 - The code of the existing satellites was kept as it was. New ones are described only by data in `sev_sensor_data()`, so adding one means an entry there, a row in `sev_sensors()` and its cost.
 
-### M8. Documentation and 1.0.0
+### M8. Documentation and 1.0.0 (done)
 
 Complete help pages, guides with examples from different continents, README, website and a final CRAN-style check. Help pages are kept correct along the way; this is the full pass.
+
+The guides are in `vignettes/`. Their code is shown but not run, except where no account is needed, so building them never uses quota. The figures come from four real fires: `dev/guide-fires.R` calculates them and `dev/guide-figures.R` draws them.
 
 ## Testing
 
