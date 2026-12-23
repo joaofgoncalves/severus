@@ -195,6 +195,9 @@ sev_monitor_plan <- function(fires, satCode, baseIndex = "NBR", months = 24, ste
   if(!inherits(fires, "sf") || !all(c("fire_id", "fire_date", "area_ha") %in% names(fires))){
     stop("Read the fires with sev_fires_read() first.", call. = FALSE)
   }
+  if(!is.numeric(step) || step < 1 || !is.numeric(months) || months < step){
+    stop("months and step must be positive, and months at least as long as step.", call. = FALSE)
+  }
   fires <- fires[!is.na(fires$fire_date) & !sf::st_is_empty(fires), ]
   if(nrow(fires) == 0) stop("There are no fires to follow.", call. = FALSE)
   res   <- sev_sensor_get(satCode, modisProduct, procLevel)$resolution

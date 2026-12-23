@@ -1,7 +1,8 @@
 # severus 1.0.0
 
-First stable version. It includes everything listed under 0.5.0 and 0.4.0, which were not
-released.
+First stable version. It also includes what `NEWS.md` lists under 0.5.0 and 0.4.0, which were not
+released: harmonized Landsat and Sentinel-2 images (HLS), VIIRS, your own spectral indices, and the
+corrections of a review of the calculation and of the jobs.
 
 Guides and help:
 

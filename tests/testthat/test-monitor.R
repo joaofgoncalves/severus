@@ -101,6 +101,7 @@ test_that("periods and cost are known before anything is calculated", {
   expect_equal(g$n, 0)
   expect_error(sev_monitor_plan(shapes(a = 1), "L8OLI"), "sev_fires_read")
   expect_error(sev_monitor_plan(fires[3, ], "L8OLI", config = config), "no fires")
+  expect_error(sev_monitor_plan(fires, "L8OLI", months = 2, step = 3, config = config), "at least as long as step")
 })
 
 test_that("a small control is reported, also without metrics", {
