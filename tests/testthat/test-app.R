@@ -717,6 +717,8 @@ test_that("the plan says what is missing, and forgets a cost of another plan", {
   config <- job_config()
   fake_google()
   local_mocked_bindings(sev_is_connected = function() TRUE, sev_ee_asset_years = function(...) NULL)
+  said <- character()
+  local_mocked_bindings(showNotification = function(ui, ...) said <<- c(said, paste(as.character(ui), collapse = "")), .package = "shiny")
   shiny::testServer(sev_app_server(config), {
     session$setInputs(dataset = names(config$datasets)[1], satCode = "L8OLI", baseIndex = "NBR", indicators = "RBR", years = NULL,
                       postFireRef = "3", minFireSize = 1, window = 3, provisional = FALSE)
@@ -727,6 +729,7 @@ test_that("the plan says what is missing, and forgets a cost of another plan", {
     expect_false(grepl("EECU", output$planSummary$html))
     session$setInputs(countPlan = 1)
     expect_match(output$planSummary$html, "EECU-hours")
+    expect_match(said[length(said)], "EECU-hours.*For 1 job")
     session$setInputs(years = "2019")
     session$elapse(500)
     expect_false(grepl("EECU", output$planSummary$html))
@@ -734,6 +737,8 @@ test_that("the plan says what is missing, and forgets a cost of another plan", {
     session$setInputs(satCode = "L9OLI")
     session$elapse(500)
     expect_match(output$planSummary$html, "1 cannot be calculated")
+    session$setInputs(countPlan = 2)
+    expect_match(said[length(said)], "None of these jobs can be calculated yet")
     # Only the others are added
     session$setInputs(satCode = c("L8OLI", "L9OLI"), addJobs = 1)
     expect_equal(sev_job_list(config = config)$satCode, "L8OLI")

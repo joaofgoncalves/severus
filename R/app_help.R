@@ -28,6 +28,7 @@ SEV_APP_HELP <- c(
   storage       = "Earth Engine leaves the results here, and the app downloads them. Google Drive needs no preparation.",
   driveFolder   = "Name of the folder in Google Drive or in the bucket. It is created if it does not exist.",
   bucket        = "Name of a bucket of Google Cloud Storage that you can write to. Google can charge for it.",
+  connect       = "Saves this page, checks your saved login and connects to Google Earth Engine. Nothing is calculated.",
 
   # Fires
   fireSource    = "A file is the simplest option, and nothing has to be uploaded. Use an asset if your annual catalogue is already in Earth Engine. Public datasets are useful to start, or where there is no better one.",
@@ -41,7 +42,9 @@ SEV_APP_HELP <- c(
   idField       = "Name or number of each fire, used in the maps and tables. Without it, fires are numbered.",
   areaField     = "Used to leave out small fires. If there is none, or it is not in hectares, let the app calculate it.",
   fireName      = "How this dataset is called in the lists of the app.",
-  useFires      = "Adds these burned areas to the project, so the Plan page can use them. Nothing is calculated yet.",
+  getAssets     = "Asks Google for the tables of your Cloud project, also inside folders. Only their names are read.",
+  useFires      = "Adds these burned areas to the project, so the Plan page can use them. For an asset, it also counts the fires of each year and shows the last one. Nothing is calculated yet.",
+  showFires     = "Draws the fires of these years. The shapes of an Earth Engine dataset are downloaded first: the more fires, the longer it takes.",
   planFires     = "Opens the Plan page with this dataset, year and smallest size.",
   fireCode      = "One to five letters that go to the file names, next to the year. For example MF in SEV_RBR_NBR_S2MSI_MF2024...",
   showDataset   = "The burned areas to show: the ones of this project, chosen above. A new one with the same name replaces the old one. Jobs that exist do not change.",
@@ -75,15 +78,20 @@ SEV_APP_HELP <- c(
   monWidth      = "A wide ring has more pixels, but can include different vegetation.",
   monExclude    = "Other fires near this one, from two years before it, are not unburned areas. Show the fires of the same region and years on the map first.",
   monWater      = "Lakes, rivers and sea change with the season and not with the fire. Uses the map of permanent water of the Joint Research Centre.",
+  startMonitor  = "Starts another R process, which asks Google for one raster for each period. It uses your quota.",
   monAdjust     = "Extra files with the median change of the ring subtracted. The main rasters do not change.",
 
   # Jobs
   maxShare      = "When this part of the monthly quota is used, no more work is sent. Work that was already sent continues. It needs the quota in the Setup page.",
+  runJobs       = "Starts another R process, which sends the jobs to Google, waits and downloads the results. It uses your quota.",
   retryJob      = "For failed or cancelled jobs. Only the parts that failed are calculated again.",
   downloadJob   = "Gets the files from Google again, without new calculations.",
   cancelJob     = "Stops the calculation at Google. Work that was already done still counts for the quota.",
   removeJob     = "Takes the selected jobs out of the list. Product files are kept. Asks first.",
   removeFinished = "Takes all jobs with the status Done out of the list, on all pages. Product files are kept. Asks first.",
+
+  # Usage
+  updateUsage   = "Asks Google Cloud how much of the Earth Engine quota was used this month.",
 
   # Products
   product       = "Finished files, grouped by catalogue and by fire. The severity indicators come first.",
@@ -114,9 +122,11 @@ sev_app_info <- function(...){
 }
 
 
-# A button with its help
-sev_app_button <- function(id, text, class = "btn-outline-secondary"){
-  bslib::tooltip(shiny::actionButton(id, text, class = class), SEV_APP_HELP[[id]])
+# A button with its help. With `gee` it has the logo, because it asks something to Google: TRUE,
+# or a condition of the page in JavaScript. `busy` is its text while R works.
+sev_app_button <- function(id, text, class = "btn-outline-secondary", gee = FALSE, busy = NULL){
+  icon <- if(is.character(gee)) sev_app_gee_icon(`data-display-if` = gee, `data-ns-prefix` = "") else if(gee) sev_app_gee_icon()
+  bslib::tooltip(shiny::actionButton(id, text, icon = icon, class = class, `data-busy` = busy), SEV_APP_HELP[[id]])
 }
 
 

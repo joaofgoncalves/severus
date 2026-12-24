@@ -20,7 +20,7 @@ test_that("each step of the work has its text, and how much is ready", {
   expect_equal(x$step, "Google Earth Engine is calculating")
   expect_true(x$gee)
   expect_match(as.character(sev_app_run_bar(x$step, gee = x$gee)), "gee-icon.*<svg.*Google Earth Engine is calculating")
-  expect_no_match(as.character(sev_app_run_bar("Downloading the files")), "<svg")
+  expect_no_match(as.character(sev_app_run_bar("Joining the batches")), "gee-icon")
   expect_match(as.character(sev_app_has_started("Jobs to do: 1.", folder = "D:/my data")), 'sev_app("D:/my data")', fixed = TRUE)
   expect_equal(x$detail, "1 of 3 jobs done, 1 of 2 batches ready")
   expect_equal(x$share, 0.5)
@@ -189,4 +189,25 @@ test_that("following a fire has its progress, also after the page is loaded agai
     session$elapse(3500)
     expect_length(seen$title, 1)
   })
+})
+
+test_that("the bar has the parts of the work, and marks the ones that ended when only one job is left", {
+  bar <- function(x) as.character(sev_app_run_bar(x$step, x$detail, x$share, gee = x$gee, stage = x$stage, alone = x$alone))
+  j   <- jobs_table(c("done", "running"), stage = c("done", "merge"), progress = 1, finished = c("2026-12-23 10:05:00", NA))
+  x   <- sev_app_progress(j, NULL, start)
+  expect_equal(x$stage, "merge")
+  expect_false(x$gee)
+  expect_equal(lengths(regmatches(bar(x), gregexpr('<li class="done">', bar(x)))), 3)
+  expect_match(bar(x), 'class="now" aria-current="step">\\s*Join the batches')
+
+  # Other jobs can be in other parts
+  j$status[1] <- "ready"
+  expect_no_match(bar(sev_app_progress(j, NULL, start)), 'class="done"')
+  expect_no_match(bar(sev_app_progress(j, NULL, start, quiet = TRUE)), "stages")
+
+  # Fires of a file are read on this computer, and those of an asset at Google
+  j <- cbind(jobs_table("ready"), burntAreaDataset = "Mine")
+  expect_false(sev_app_progress(j, files = "Mine")$gee)
+  expect_true(sev_app_progress(j)$gee)
+  expect_match(bar(sev_app_progress(j)), "Read the fires.*gee-icon.*Google calculates")
 })

@@ -819,6 +819,15 @@ sev_ee_count <- function(task, config){
 }
 
 
+# Number of fires of a collection, and the shapes of some of them
+sev_ee_size <- function(fires) fires$size()$getInfo()
+
+sev_ee_shapes <- function(fires, from, n){
+  part <- ee$FeatureCollection(fires$toList(as.integer(n), as.integer(from)))
+  sf::st_read(reticulate::import("json")$dumps(part$getInfo()), quiet = TRUE)
+}
+
+
 sev_ee_submit <- function(task, indicators, fires, name, requestID, config){
 
   res   <- sev_spatial_resolution(task)

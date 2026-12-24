@@ -191,3 +191,9 @@ sev_replace_crs_code <- function(x, from, to){
 }
 
 
+# How much is ready, for who is listening: the app shows it. In R code nothing happens.
+sev_progress <- function(done, total, what = "fire"){
+  signalCondition(structure(class = c("sev_progress", "condition"),
+                            list(message = "progress", call = NULL, done = done, total = total, what = what)))
+  return(invisible(NULL))
+}

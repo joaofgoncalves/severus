@@ -126,8 +126,8 @@ Log in to Google once before, as in `vignette("setup")`. The app goes through fi
 
 1. **Setup.** Choose the project folder and write your Google Cloud project. To use only part of a dataset, draw a region on the map. *Names and version of the products* has the first and last parts of the file names: see [below](#version-of-the-products). *Project and contact details for the metadata* says who made the products: see [below](#project-and-contact-details).
 2. **Fires.** This page has two parts:
-    - *Choose the burned areas*: a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020", and the first and last day. If the file has no dates, choose the day of each fire in the calendar (up to 20 fires). **Use these fires** adds them to the project. Each dataset needs its own code, because the code is part of the file names.
-    - *Check them on the map (optional)*: only shows the fires, and calculates nothing. **Plan these fires** takes the dataset, the year and the smallest size to the next page.
+    - *Choose the burned areas*: a file, one of your Earth Engine assets, or a public dataset. Check that the dates are read well: the page shows one of them, for example "10/01/2020 is read as 10 January 2020", and the first and last day. If the file has no dates, choose the day of each fire in the calendar (up to 20 fires). **Use these fires** adds them to the project. For an asset, it also asks Google how many fires each year has, and shows the last year on the map. Each dataset needs its own code, because the code is part of the file names.
+    - *Check them on the map (optional)*: only shows the fires, and calculates nothing. Columns show how many fires each year has. **Plan these fires** takes the dataset, the year and the smallest size to the next page.
 3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. The box *Which dates do these windows cover?* shows an example. **Count fires and cost** asks Earth Engine for the expected cost. *Divide the work in batches* can stay in Automatic: `vignette("catalogues")` compares the options. To follow one fire, click it on the map of the Fires page.
 4. **Jobs.** Use **Run**. A bar at the top of every page shows what is happening, and a window says when the work finished. You can close the page, the app and R, and the work goes on. Keep the computer on, awake and connected.
     - Long lists are shown in pages: choose 10, 20, 50, 100 or all rows per page, click the name of a column to change the order, and use the search to find, for example, `failed` or `2018`. **Select all** takes the jobs of all pages, or only those that the search found.
@@ -140,6 +140,22 @@ The **?** next to each field says what it does and which value to use if in doub
 config <- sev_config_read("my-folder/severus.yml")
 sev_job_list(config = config)
 ```
+
+### What the app is doing
+
+R does one thing at a time, so the page does not answer while it waits for Google. A box in the corner then shows what is happening:
+
+![The Fires page while the shapes of 860 fires are downloaded. The box in the corner has the steps, how much is ready and the time.](figures/loading.jpg){width=100%}
+
+| What you see | What it means |
+|---|---|
+| Logo of Google Earth Engine | Done at Google, or read from there. A button with the logo asks something to Google |
+| Small computer | Done on the computer where R is running |
+| Ring that turns around one of them | It is going on. Wait: other buttons answer when it ends |
+| *Connect* or *Connected*, at the top | If the app is connected to Google. It connects by itself when it is needed, once each time it is opened |
+| Red box | Something failed. It says in which step and why, and stays until you close it |
+
+Reading the fires of an asset can take from some seconds to some minutes: they come in parts of 200, and shapes with many points are slower. To make it faster, choose fewer years, a larger *Smallest fire*, or a region in the Setup page. None of this makes products. That only happens with **Run** in the Jobs page and **Start** in the Plan page, which work in the background and show their progress in a bar at the top.
 
 ### See the jobs again after closing the app
 
