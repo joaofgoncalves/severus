@@ -7,6 +7,8 @@
 # Local only: old scripts, credentials and project settings
 /legacy/
 severus.yml
+# Working copies of other sessions
+/.claude/worktrees/
 # Outputs and job data
 /out/
 /temp/

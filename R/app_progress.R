@@ -29,8 +29,17 @@ sev_app_run_jobs <- function(jobs, started){
 }
 
 
-# What is happening now, and how much is ready. `quiet`: no message since it started.
-sev_app_progress <- function(jobs, batches = NULL, started = NULL, quiet = FALSE, stopping = FALSE){
+# The way of a job, with the parts that are done at Google
+SEV_APP_STAGES <- list(fires    = list("Read the fires",       FALSE),
+                       earth    = list("Google calculates",    TRUE),
+                       download = list("Download",             TRUE),
+                       merge    = list("Join the batches",     FALSE),
+                       metadata = list("Write the metadata",   FALSE))
+
+
+# What is happening now, and how much is ready. `quiet`: no message since it started. `files`
+# are the datasets that are not in Earth Engine.
+sev_app_progress <- function(jobs, batches = NULL, started = NULL, quiet = FALSE, stopping = FALSE, files = NULL){
 
   j     <- sev_app_run_jobs(jobs, started)
   n     <- if(is.null(j)) 0 else nrow(j)
@@ -40,38 +49,44 @@ sev_app_progress <- function(jobs, batches = NULL, started = NULL, quiet = FALSE
   sent  <- if(is.null(b)) character() else b$geeState[b$status %in% c("submitting", "submitted")]
   stage <- if(n == 0) character() else j$stage[j$status == "running"]
 
+  now  <- if(length(sent) > 0) "earth" else
+          if("download" %in% stage || any(b$status == "exported")) "download" else
+          if("merge" %in% stage) "merge" else
+          if("metadata" %in% stage) "metadata" else "fires"
   step <- if(stopping) "Stopping after this step" else
           if(quiet) "Connecting to Google" else
-          if("RUNNING" %in% sent) "Google Earth Engine is calculating" else
-          if(length(sent) > 0) "Sent to Google Earth Engine, waiting in its queue" else
-          if("download" %in% stage || any(b$status == "exported")) "Downloading the files" else
-          if("merge" %in% stage) "Joining the batches" else
-          if("metadata" %in% stage) "Writing the descriptions" else "Reading the fires"
+          switch(now,
+                 earth    = if("RUNNING" %in% sent) "Google Earth Engine is calculating" else "Sent to Google Earth Engine, waiting in its queue",
+                 download = "Downloading the files",
+                 merge    = "Joining the batches",
+                 metadata = "Writing the descriptions",
+                 fires    = "Reading the fires")
+  # Fires of an asset are read at Google
+  gee  <- SEV_APP_STAGES[[now]][[2]] || quiet || (now == "fires" && n > 0 && !all(j$burntAreaDataset[!ended] %in% files))
 
   detail <- c(if(n > 1) sprintf("%d of %d jobs done", sum(ended), n),
               if(!is.null(b) && nrow(b) > 0) sprintf("%d of %s ready", sum(b$status == "downloaded"), sev_app_count(nrow(b), "batch")))
   share  <- if(n == 0) 0 else mean(ifelse(ended, 1, pmin(j$progress, 0.98)))
-  return(list(step = step, detail = paste(detail, collapse = ", "), share = share, gee = grepl("Google Earth Engine", step, fixed = TRUE)))
+  return(list(step = step, detail = paste(detail, collapse = ", "), share = share, gee = gee, stage = if(!quiet && !stopping) now,
+              alone = sum(!ended) == 1))
 }
 
 
-# Logo of Earth Engine, for when the work is there. The file can be removed: see inst/icons.
-sev_app_gee_icon <- function(){
-  file <- system.file("icons", "earthengine.svg", package = "severus")
-  if(nzchar(file)) shiny::span(class = "gee-icon", shiny::HTML(readLines(file, warn = FALSE)))
-}
-
-
-# The bar at the top of every page while something is running
-sev_app_run_bar <- function(step, detail = "", share = NULL, elapsed = "", page = "Jobs", here = FALSE, gee = FALSE){
+# The bar at the top of every page while something is running. `alone`: only one job is left, so
+# the stages before this one ended.
+sev_app_run_bar <- function(step, detail = "", share = NULL, elapsed = "", page = "Jobs", here = FALSE, gee = FALSE, stage = NULL, alone = FALSE){
+  all  <- names(SEV_APP_STAGES)
+  past <- if(alone && !is.null(stage)) all[seq_along(all) < match(stage, all)]
   shiny::div(
     class = "run-bar",
     shiny::div(class = "run-line",
-               shiny::span(class = "spinner-border spinner-border-sm", `aria-hidden` = "true"),
-               if(isTRUE(gee)) sev_app_gee_icon(),
+               sev_app_where(gee, busy = TRUE),
                shiny::strong(role = "status", step),
                shiny::span(paste(c(detail, if(nzchar(elapsed)) paste("running for", elapsed))[nzchar(c(detail, if(nzchar(elapsed)) elapsed))], collapse = ", ")),
                if(!here) sev_app_go(page, paste("See", tolower(page)))),
+    if(!is.null(stage)) shiny::tags$ul(class = "stages", lapply(all, function(s){
+      shiny::tags$li(class = if(s == stage) "now" else if(s %in% past) "done", `aria-current` = if(s == stage) "step", SEV_APP_STAGES[[s]][[1]], if(SEV_APP_STAGES[[s]][[2]] || (gee && s == stage)) sev_app_gee_icon())
+    })),
     if(!is.null(share)) shiny::div(class = "bar thin", shiny::div(style = sprintf("width: %.0f%%; background: #A63C17;", 100 * share))),
     shiny::div(class = "help", "You can close this page, and the work goes on. To see it again, open the app with this project folder. Keep the computer on and connected."))
 }
@@ -98,15 +113,14 @@ sev_app_last_line <- function(path){
 sev_app_starting <- function(){
   shiny::modalDialog(
     title = "Starting", footer = NULL, easyClose = FALSE,
-    shiny::div(class = "run-line", shiny::span(class = "spinner-border", `aria-hidden` = "true"),
-               shiny::span(role = "status", "Starting the work in the background. This takes some seconds.")))
+    sev_app_waiting_line("Starting another R process on this computer, which works in the background. This takes some seconds."))
 }
 
 
 sev_app_has_started <- function(what, after = "The bar at the top of the page shows what is happening.", folder = "my-folder"){
   shiny::modalDialog(
     title = "The work has started", easyClose = TRUE, footer = shiny::modalButton("OK"),
-    shiny::p(what),
+    shiny::div(class = "wait-line mb-3", sev_app_where(TRUE), shiny::div(what)),
     shiny::tags$ul(
       shiny::tags$li(shiny::strong("You can close this page and the app."), " The work goes on in the background."),
       shiny::tags$li(shiny::strong("To see it again,"), " use this in R, or open the app and choose the project folder with Browse: ",
@@ -151,7 +165,7 @@ sev_app_ended <- function(result, page = "Jobs"){
   go <- function(page, text, class) shiny::tagAppendAttributes(sev_app_go(page, text, class), `data-bs-dismiss` = "modal")
   shiny::modalDialog(
     title = result$title, easyClose = TRUE,
-    lapply(result$text, shiny::p),
+    sev_app_said(result$text, if(result$ok && result$products) "done" else if(result$ok) "note" else "error"),
     footer = shiny::tagList(
       shiny::modalButton("Close"),
       if(!result$ok || !result$products) go(page, "See the messages", "btn-outline-primary"),

@@ -1,6 +1,44 @@
-# severus (development version)
+# severus 1.1.0
 
-No changes yet.
+The app now says what it is doing, step by step, and which part is done at Google. Calculations and
+products are the same as in 1.0.0.
+
+While the app works:
+
+* A box in the corner lists the steps, with the time of each one, how much is ready and, when it can be
+  calculated, the time left. It stays until the map and the checks are ready, and then gives the result.
+  **Use these fires** stopped the page for some seconds, or longer, and did not say why.
+* The logo of Google Earth Engine marks everything that is done at Google: buttons, steps and datasets.
+  A small computer marks what is done where R is running.
+* A button that was pressed shows that it is working. A second click does not repeat the work.
+* Errors say in which step the work stopped and what was done before it. They stay until they are closed.
+* The bar at the top, for jobs, lists the parts of the work: fires, calculation, download, batches
+  and metadata.
+
+Projects:
+
+* **Browse**, in the Setup page, starts with a list of your recent projects: when each one was open, its
+  burned areas and its jobs. One click opens it. The list is only on this computer, and taking a project
+  out of it does not change its folder.
+* The window to choose folders and files shows the way to the folder, to go back with a click, marks
+  the folders that have a project, finds a name in long lists, and goes to a path with the Enter key.
+* It says what will happen before you choose: if a project will be opened, or if a new one can start
+  there. It also warns when the Setup page has changes that are not saved.
+
+More information:
+
+* The bar at the top of the page shows if there is a connection to Google, and connects with a click.
+* The Fires page shows how many fires each year has, in a small chart, and says before loading if a year
+  has too many for the map.
+* The checks of the fires say where the fires came from, and when. The use of the quota also has its time.
+* The Setup page opens at once. It waited until Python was found.
+
+Corrections:
+
+* After opening another project in the app, Google was asked with the connection of the first one. The
+  work could go to the quota of the wrong Google Cloud project. The app now connects again. Jobs were
+  not affected: they run in another process.
+* Asking twice for the list of assets no longer clears the asset that was chosen.
 
 # severus 1.0.0
 

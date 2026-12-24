@@ -63,15 +63,17 @@ Results go to a folder in your **Google Drive**, and `severus` downloads them. A
 severus::sev_app()
 ```
 
-![The Fires page of the app, with example shapes](man/figures/app.jpg)
+![The Fires page of the app after loading a dataset from Google Earth Engine, with example shapes](man/figures/app.jpg)
 
 The app needs no code. A line at the top says what the next step is, and the **?** next to each field explains it:
 
-1. **Setup.** Choose a folder and your Google Cloud project, and connect. You can draw a region on the map.
+1. **Setup.** Choose a folder and your Google Cloud project, and connect. You can draw a region on the map. **Browse** also lists your recent projects, and opens one with a click.
 2. **Fires.** Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.
 3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: [Large catalogues and the quota](vignettes/catalogues.Rmd) compares their cost and time.
-4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use `sev_app("my-folder")` with the folder of the project.
+4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use `sev_app("my-folder")` with the folder of the project, or choose it from the recent projects in **Browse**.
 5. **Products.** See the rasters on the map, with the metadata of each file below it, and open their folder.
+
+The logo of Google Earth Engine marks everything that is done at Google. While the app waits for an answer, a box in the corner shows the steps, how much is ready and the time, so you know that it is not stuck.
 
 The app and R code use the same project folder, so you can change between them.
 

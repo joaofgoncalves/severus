@@ -163,17 +163,18 @@ sev_fires_get <- function(dataset, referenceYear, fireID = NULL, minFireSize = 0
       if(!anyNA(number)) ids <- c(ids, as.list(number))
       fires  <- fires$filter(ee$Filter$inList("fire_id", ids))
     }
-    n <- fires$size()$getInfo()
+    n <- sev_ee_size(fires)
     if(n > maxFires){
       stop(n, " fires found. Use a smaller region, minFireSize, or a larger maxFires.", call. = FALSE)
     }
     if(n == 0) return(sev_no_fires())
 
     # In parts, because Earth Engine limits the size of each reply
-    json  <- reticulate::import("json")
-    parts <- lapply(seq(0, n - 1, by = 200), function(from){
-      part <- ee$FeatureCollection(fires$toList(200L, as.integer(from)))
-      part <- sf::st_read(json$dumps(part$getInfo()), quiet = TRUE)
+    size <- 200
+    sev_progress(0, n)
+    parts <- lapply(seq(0, n - 1, by = size), function(from){
+      part <- sev_ee_shapes(fires, from, size)
+      sev_progress(min(from + size, n), n)
       if(!("date_quality" %in% names(part))) part$date_quality <- NA_character_   # not written if all are empty
       part[c("fire_id", "fire_date", "area_ha", "date_quality")]
     })

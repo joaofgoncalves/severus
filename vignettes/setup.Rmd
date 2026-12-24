@@ -53,7 +53,7 @@ More: [Earth Engine access](https://developers.google.com/earth-engine/guides/ac
 
 ## 3. Install R and the packages
 
-You need [R](https://cran.r-project.org) 4.1 or later. [RStudio](https://posit.co/download/rstudio-desktop/) makes it easier to use, but is optional. Rtools is not needed.
+You need [R](https://cran.r-project.org) 4.1 or later. [RStudio](https://docs.posit.co/ide/user/) makes it easier to use, but is optional. Rtools is not needed.
 
 ```{r}
 install.packages("pak")
