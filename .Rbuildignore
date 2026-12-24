@@ -11,6 +11,7 @@
 ^codecov\.yml$
 ^CLAUDE\.md$
 ^ROADMAP\.md$
+^vignettes/README\.md$
 ^severus\.yml$
 ^.*\.Rcheck$
 ^.*\.tar\.gz$

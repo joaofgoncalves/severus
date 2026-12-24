@@ -1,6 +1,9 @@
 ---
 title: "Follow a fire over time"
-output: rmarkdown::html_vignette
+description: "One severity raster every few months after a fire, with metrics and an unburned area to compare."
+output:
+  rmarkdown::html_vignette:
+    toc: true
 vignette: >
   %\VignetteIndexEntry{Follow a fire over time}
   %\VignetteEngine{knitr::rmarkdown}
@@ -11,7 +14,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-`sev_monitor_fire()` makes a severity raster for each period after a fire, for as long as you want. The images come directly, so there are no jobs to manage.
+`sev_monitor_fire()` makes a severity raster for each period after a fire, for as long as you want. The images come directly, so there are no jobs to manage. This guide shows how to use it, and how to read the change with metrics and an unburned area.
 
 ## Rasters
 
@@ -25,7 +28,7 @@ m$rasters
 
 ![Severity (RBR) of a fire in Evia, Greece, of 12 August 2019, in the periods that end 3, 12 and 24 months after it. The light areas near the limits show no change: GlobFire draws fires with pixels of 500 m, so its limits are not precise.](figures/maps.png){width=100%}
 
-Each period is compared with the same time of the year before the fire. The calculation is the same as in the catalogues.
+Each period is compared with the same time of the year before the fire. [The calculation](methods.html) is the same as in the catalogues.
 
 `months` can be any number, such as 120 for 10 years. In the app, use **Follow a fire** in the Plan page.
 

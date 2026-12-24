@@ -7,6 +7,29 @@ docs_file <- function(...){
   path
 }
 
+# Text without its blocks of code
+docs_text <- function(path){
+  x    <- readLines(path, encoding = "UTF-8", warn = FALSE)
+  code <- grepl("^\\s*```", x)
+  x[!code & cumsum(code) %% 2 == 0]
+}
+
+docs_links <- function(text){
+  gsub("^\\]\\(|\\)$", "", unlist(regmatches(text, gregexpr("\\]\\([^)]+\\)", text))))
+}
+
+docs_guides <- function() sub("[.]Rmd$", "", list.files(docs_file("vignettes"), "[.]Rmd$"))
+
+# Addresses of the sections of a guide, as pandoc writes them
+docs_sections <- function(guide){
+  title <- grep("^#+ ", docs_text(docs_file("vignettes", paste0(guide, ".Rmd"))), value = TRUE)
+  title <- gsub("[^a-z0-9 _.-]", "", tolower(sub("^#+ ", "", title)))
+  gsub(" +", "-", sub("^[^a-z]+", "", title))
+}
+
+# Address of the website, from its settings
+docs_site <- function() yaml::read_yaml(docs_file("_pkgdown.yml"))$url
+
 # R code of a document, block by block
 docs_code <- function(path){
   x     <- readLines(path, encoding = "UTF-8", warn = FALSE)
@@ -15,10 +38,12 @@ docs_code <- function(path){
   lapply(start, function(i) x[seq_len(min(end[end > i]) - i - 1) + i])
 }
 
-# Calls to functions of the package, also inside other calls
+# Calls to functions of the package, also inside other calls. Hidden code, which draws figures,
+# can use internal functions with three colons.
 docs_calls <- function(x){
   if(is.call(x)){
     name <- x[[1]]
+    if(is.call(name) && identical(name[[1]], as.name(":::"))) return(unlist(lapply(as.list(x)[-1], docs_calls), recursive = FALSE))
     if(is.call(name) && length(name) == 3 && identical(name[[2]], as.name("severus"))) name <- name[[3]]
     own  <- if(is.name(name) && startsWith(as.character(name), "sev_")) list(list(name = as.character(name), args = setdiff(names(x), "")))
     return(c(own, unlist(lapply(as.list(x), docs_calls), recursive = FALSE)))
@@ -80,21 +105,75 @@ test_that("the package has one author", {
 test_that("links and pictures of the README exist", {
   readme <- docs_file("README.md")
   text   <- paste(readLines(readme, encoding = "UTF-8", warn = FALSE), collapse = "\n")
-  link   <- gsub("^\\]\\(|\\)$", "", unlist(regmatches(text, gregexpr("\\]\\([^)]+\\)", text))))
+  link   <- docs_links(text)
   local  <- sub("#.*$", "", link[!grepl("^(https?:|#)", link)])
-  expect_gt(length(local), 5)
+  expect_gt(length(local), 1)
   expect_equal(local[!file.exists(file.path(dirname(readme), local))], character())
 
   # Links to a title of the same page, as GitHub writes them
   title <- grep("^#+ ", strsplit(text, "\n")[[1]], value = TRUE)
   title <- gsub(" ", "-", gsub("[^a-z0-9 -]", "", tolower(sub("^#+ ", "", title))))
   expect_equal(setdiff(sub("^#", "", grep("^#", link, value = TRUE)), title), character())
-  # The app opens this one
-  expect_true("guides" %in% title)
 })
 
-test_that("the README names all the steps of the app and all the guides", {
+test_that("the README names all the steps of the app", {
   text <- paste(readLines(docs_file("README.md"), encoding = "UTF-8", warn = FALSE), collapse = "\n")
   for(page in c("Setup", "Fires", "Plan", "Jobs", "Products")) expect_match(text, paste0("**", page, ".**"), fixed = TRUE)
-  for(guide in list.files(docs_file("vignettes"), "[.]Rmd$")) expect_match(text, paste0("vignettes/", guide), fixed = TRUE)
+})
+
+test_that("every guide is in the README, in ?severus and in the menu of the website", {
+  guides <- docs_guides()
+  expect_gt(length(guides), 6)
+  for(file in c("README.md", "R/severus-package.R")){
+    links <- docs_links(readLines(docs_file(file), encoding = "UTF-8", warn = FALSE))
+    expect_equal(setdiff(paste0(docs_site(), "articles/", guides, ".html"), links), character(), label = file)
+  }
+  menu <- unlist(lapply(yaml::read_yaml(docs_file("_pkgdown.yml"))$articles, `[[`, "contents"))
+  expect_setequal(menu, guides)
+})
+
+test_that("links to the guides go to pages and sections that exist", {
+  site  <- paste0(docs_site(), "articles/")
+  names <- docs_guides()
+  parts <- stats::setNames(lapply(names, docs_sections), names)
+  exists <- function(link){
+    page    <- sub("[.]html.*$", "", link)
+    section <- if(grepl("#", link)) sub("^.*#", "", link)
+    page %in% names && (is.null(section) || section %in% parts[[page]])
+  }
+
+  # The README and the help pages link to the website
+  files <- c(docs_file("README.md"), docs_file("vignettes", "README.md"), list.files(docs_file("R"), "[.]R$", full.names = TRUE))
+  n <- 0
+  for(file in files){
+    links <- docs_links(readLines(file, encoding = "UTF-8", warn = FALSE))
+    links <- sub(site, "", links[startsWith(links, site) & links != site], fixed = TRUE)
+    for(link in links) expect_true(exists(link), label = paste0(basename(file), ": ", link))
+    n <- n + length(links)
+  }
+  expect_gt(n, 20)
+
+  # The guides link to each other by file, which works on the website and in the installed package
+  for(guide in names){
+    links <- docs_links(docs_text(docs_file("vignettes", paste0(guide, ".Rmd"))))
+    links <- sub("^#", paste0(guide, ".html#"), links[!grepl("^https?:", links)])
+    links <- links[!file.exists(file.path(docs_file("vignettes"), sub("[)]?[{].*$", "", links)))]   # pictures
+    for(link in links) expect_true(exists(link), label = paste0(guide, ": ", link))
+  }
+  expect_false(exists("setup.html#not-there"))
+  expect_false(exists("not-there.html"))
+})
+
+test_that("the app opens the guides on the website", {
+  app <- readLines(docs_file("R", "app.R"), encoding = "UTF-8", warn = FALSE)
+  expect_match(grep("\"Guides\"", app, value = TRUE), paste0("href = \"", docs_site(), "articles/\""), fixed = TRUE)
+})
+
+test_that("readers are not sent to the source of a guide", {
+  files <- c(docs_file("README.md"), list.files(docs_file("vignettes"), "[.](Rmd|md)$", full.names = TRUE),
+             list.files(docs_file("R"), "[.]R$", full.names = TRUE))
+  for(file in files){
+    links <- docs_links(readLines(file, encoding = "UTF-8", warn = FALSE))
+    expect_equal(grep("[.]Rmd", links, value = TRUE), character(), label = basename(file))
+  }
 })

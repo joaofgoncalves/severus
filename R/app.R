@@ -18,7 +18,7 @@
 #'
 #' @details
 #' A line at the top says what the next step is, and the "?" next to each field explains it.
-#' See `vignette("severus")` for the five steps.
+#' The guide [Use the app](https://joaogoncalves.cc/severus/articles/app.html) has the five steps.
 #'
 #' The logo of Google Earth Engine marks everything that is done at Google. While the app waits
 #' for an answer, the page does nothing else, and a box in the corner shows the steps, how much is
@@ -130,7 +130,7 @@ sev_app_ui <- function(config){
     bslib::nav_panel("Products", sev_page_products()),
     bslib::nav_spacer(),
     bslib::nav_item(shiny::uiOutput("connection", inline = TRUE)),
-    bslib::nav_item(shiny::tags$a("Guides", href = "https://github.com/joaofgoncalves/severus#guides", target = "_blank", rel = "noopener", class = "nav-link"))
+    bslib::nav_item(shiny::tags$a("Guides", href = "https://joaogoncalves.cc/severus/articles/", target = "_blank", rel = "noopener", class = "nav-link"))
   )
 }
 

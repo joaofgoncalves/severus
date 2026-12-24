@@ -13,12 +13,40 @@ multi-temporal median composites.
 }
 \details{
 Start with \code{\link[=sev_config]{sev_config()}} to describe your project and \code{\link[=sev_setup]{sev_setup()}} to check
-your computer and Google Earth Engine login.
+your computer and Google Earth Engine login. Or open the app, with \code{\link[=sev_app]{sev_app()}}.
 }
+\section{Guides}{
+
+Start:
+\itemize{
+\item \href{https://joaogoncalves.cc/severus/articles/setup.html}{Set up Earth Engine, rgee and Google Drive}
+\item \href{https://joaogoncalves.cc/severus/articles/severus.html}{Get started}: from a file with fires to a raster
+\item \href{https://joaogoncalves.cc/severus/articles/app.html}{Use the app}
+}
+
+Understand the results:
+\itemize{
+\item \href{https://joaogoncalves.cc/severus/articles/methods.html}{How severity is calculated}, and its limits
+\item \href{https://joaogoncalves.cc/severus/articles/satellites.html}{Choose the satellite and the index}
+\item \href{https://joaogoncalves.cc/severus/articles/products.html}{Files, names and metadata}
+}
+
+Go further:
+\itemize{
+\item \href{https://joaogoncalves.cc/severus/articles/catalogues.html}{Large catalogues and the quota}
+\item \href{https://joaogoncalves.cc/severus/articles/follow.html}{Follow a fire over time}
+\item \href{https://joaogoncalves.cc/severus/articles/servers.html}{Servers, scripts and other ways to log in}
+}
+
+They are also in R, without internet, if you installed a released version of the package:
+\code{browseVignettes("severus")} opens the list.
+}
+
 \seealso{
 Useful links:
 \itemize{
   \item \url{https://github.com/joaofgoncalves/severus}
+  \item \url{https://joaogoncalves.cc/severus/}
   \item Report bugs at \url{https://github.com/joaofgoncalves/severus/issues}
 }
 

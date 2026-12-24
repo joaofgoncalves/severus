@@ -1,6 +1,9 @@
 ---
 title: "Choose the satellite and the index"
-output: rmarkdown::html_vignette
+description: "Pixel size and years of each satellite, spectral indices, and how to use your own."
+output:
+  rmarkdown::html_vignette:
+    toc: true
 vignette: >
   %\VignetteIndexEntry{Choose the satellite and the index}
   %\VignetteEngine{knitr::rmarkdown}
@@ -12,7 +15,43 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(severus)
 ```
 
+This guide helps to choose the satellite and the spectral index, and shows how to use an index of your own. If you only want a good start: Sentinel-2 (`S2MSI`) with `NBR`.
+
 ## Satellites
+
+| If you need | Use |
+|---|---|
+| Detail, for fires since 2018 in Europe, and since about 2020 elsewhere | `S2MSI` |
+| Fires since the 1980s | `LTH`: all Landsat satellites joined |
+| The best chance of clear images, for example in the tropics | `HLS`: Landsat and Sentinel-2 joined |
+| Very large areas and long series | `MOD` or `MYD`, and `VIIRS` for the years after |
+
+```{r sensors, echo = FALSE, fig.width = 8, fig.height = 4.2, dpi = 150, out.width = "100%", fig.alt = "Years with images of each satellite, from Landsat 5 in 1984 to the ones of today. The dates are in the table below.", fig.cap = "Years with images of each satellite, and pixel size. Arrows: still working."}
+s <- sev_sensors()
+s <- s[!(s$satCode %in% c("HLSL30", "HLSS30", "VNP13A1", "VJ213A1")), ]
+s <- do.call(rbind, lapply(split(s, factor(s$satCode, unique(s$satCode))), function(x){
+  x$pixel <- paste(sort(unique(x$resolution)), collapse = " or ")   # MODIS has two products
+  x[1, ]
+}))
+s   <- s[order(as.numeric(sub(" .*", "", s$pixel)), s$start), ]
+n   <- nrow(s)
+y   <- n:1
+now <- Sys.Date()
+end <- s$end
+end[is.na(end)] <- now
+ink   <- "grey25"
+years <- as.Date(paste0(seq(1985, as.numeric(format(now, "%Y")), 5), "-01-01"))
+par(mar = c(2, 9.5, 0.2, 1), fg = "grey60", cex = 0.95)
+plot(NA, xlim = c(as.Date("1984-01-01"), now + 500), ylim = c(0.6, n + 0.4), axes = FALSE, xlab = "", ylab = "")
+abline(v = years, col = "grey92")
+axis(1, years, format(years, "%Y"), tick = FALSE, line = -0.8, cex.axis = 0.85, col.axis = ink)
+rect(s$start, y - 0.22, end, y + 0.22, col = "#2A6FBB", border = NA)
+open <- is.na(s$end)
+for(i in which(open)) polygon(end[i] + c(60, 60, 330), y[i] + c(-0.22, 0.22, 0), col = "#2A6FBB", border = NA)
+text(par("usr")[1] - 150, y, paste0(s$satCode, " (", s$pixel, " m)"), adj = 1, xpd = NA, col = ink)
+```
+
+All the options, with their dates:
 
 ```{r, echo = FALSE}
 s <- sev_sensors()
@@ -22,13 +61,6 @@ s$modisProduct[is.na(s$modisProduct)] <- ""
 knitr::kable(s[c("satCode", "modisProduct", "name", "resolution", "start", "end")],
              col.names = c("Code", "MODIS product", "Name", "Pixel (m)", "From", "To"), row.names = FALSE)
 ```
-
-| If you need | Use |
-|---|---|
-| Detail, for fires since 2018 in Europe, and since about 2020 elsewhere | `S2MSI` |
-| Fires since the 1980s | `LTH`: all Landsat satellites joined |
-| The best chance of clear images, for example in the tropics | `HLS`: Landsat and Sentinel-2 joined |
-| Very large areas and long series | `MOD` or `MYD`, and `VIIRS` for the years after |
 
 Three things to know:
 
@@ -46,7 +78,7 @@ Where clouds are frequent, a window of 3 months can have few clear images, or no
 - use longer windows, such as `preFireRef = 6`;
 - save the number of clear images with `extraLayers = c("NPRE", "NPOST")`, and leave out pixels with too few.
 
-In cold regions, use `maskSnow = TRUE` and choose windows without snow. For a fire of June, those that end 3 and 15 months after it are in summer. Windows of winter will have no data. `vignette("follow")` has an example of what snow does.
+> **In cold regions, use `maskSnow = TRUE`** and choose windows without snow. For a fire of June, those that end 3 and 15 months after it are in summer. Windows of winter will have no data. The fire in Canada, in [Follow a fire over time](follow.html#four-fires-in-four-climates), shows what snow does.
 
 ## Spectral indices
 
@@ -61,7 +93,7 @@ Also available: `GEMI`, `MSAVI` and tasselled cap (`TCTB`, `TCTG` and `TCTW`: br
 
 NBR is the usual choice for burn severity. NDVI and EVI follow the green vegetation, which often recovers sooner. NDWI and `TCTW` follow the water in plants and soil.
 
-**Sign.** Severity is the index before the fire minus the one after. For most indices, burned areas have positive values. `BAI` and `DBSI` rise after a fire, so burned areas have negative values.
+> **Sign.** Severity is the index before the fire minus the one after. For most indices, burned areas have positive values. `BAI` and `DBSI` rise after a fire, so burned areas have negative values.
 
 ## Your own index
 

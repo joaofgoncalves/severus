@@ -8,7 +8,7 @@
 #'
 #' Checks what the package needs to work with Google Earth Engine and says how to
 #' fix what is missing. It does not connect to Google or change anything. All the steps are
-#' in `vignette("setup")`.
+#' in the guide [Set up Earth Engine, rgee and Google Drive](https://joaogoncalves.cc/severus/articles/setup.html).
 #'
 #' @param config Settings created with [sev_config()].
 #' @param quiet Return the results without printing them?
@@ -117,8 +117,9 @@ sev_setup_table <- function(config, py){
 #'   Linux without a screen. **It expires after 7 days.**
 #' * `"gcloud"`: uses the Google Cloud command line, if you have it.
 #'
-#' The guide `vignette("servers")` explains when to choose another one, and how to work on
-#' servers, in scheduled scripts and with service accounts.
+#' The guide [Servers, scripts and other ways to log in](https://joaogoncalves.cc/severus/articles/servers.html)
+#' explains when to choose another one, and how to work on servers, in scheduled scripts and
+#' with service accounts.
 #'
 #' @examples
 #' \dontrun{

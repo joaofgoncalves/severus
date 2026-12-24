@@ -18,7 +18,7 @@ invisibly.
 \description{
 Checks what the package needs to work with Google Earth Engine and says how to
 fix what is missing. It does not connect to Google or change anything. All the steps are
-in \code{vignette("setup")}.
+in the guide \href{https://joaogoncalves.cc/severus/articles/setup.html}{Set up Earth Engine, rgee and Google Drive}.
 }
 \examples{
 \dontrun{

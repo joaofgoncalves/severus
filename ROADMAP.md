@@ -1,6 +1,6 @@
 # Roadmap
 
-`severus` 1.1.0 is complete. This page says where the package is and what could come next. How it got here, with the decisions and their reasons, is in [`dev/roadmap-1.0.md`](dev/roadmap-1.0.md). Version 1.1.0 only changed the app: it says what it is doing, and which part is done at Google ([`dev/app-messages.md`](dev/app-messages.md)), and lists the recent projects.
+`severus` 1.1.0 is complete. This page says where the package is and what could come next. How it got here, with the decisions and their reasons, is in [`dev/roadmap-1.0.md`](dev/roadmap-1.0.md). Version 1.1.0 did not change the calculation. The guides are on a website and inside the package. The app says what it is doing, and which part is done at Google ([`dev/app-messages.md`](dev/app-messages.md)), and lists the recent projects.
 
 ## Aim
 

@@ -22,7 +22,7 @@ folder as R code, so both can be used together.
 }
 \details{
 A line at the top says what the next step is, and the "?" next to each field explains it.
-See \code{vignette("severus")} for the five steps.
+The guide \href{https://joaogoncalves.cc/severus/articles/app.html}{Use the app} has the five steps.
 
 The logo of Google Earth Engine marks everything that is done at Google. While the app waits
 for an answer, the page does nothing else, and a box in the corner shows the steps, how much is

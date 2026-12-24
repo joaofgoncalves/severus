@@ -22,7 +22,7 @@ Version 1.1.0 is complete. `ROADMAP.md` has its state, known limits and possible
 - Anything that starts a GEE export or connects to Google (`sev_connect()`, `rgee::ee_Initialize()`) uses the user's account and quota: 1,000 EECU-hours per month. Ask first, and use one small fire.
 - Do not create or push to GitHub, or publish anything, without asking.
 - `legacy/` is local only (git-ignored). It holds the original SeverusPT scripts, task table and manuals. **Never run its scripts**: they `setwd()` into the live production project, overwrite public GEE assets and send email.
-- **The README and all other documentation must always be up to date and helpful**, because they are how users find their way in the package. Update them in the same change as the code, not later: `README.md` (what it does, installation, app, and one or two examples that anyone can repeat), the guides in `vignettes/`, the help pages (roxygen), the help of the app (`SEV_APP_HELP`), `NEWS.md` and the pictures. Write for someone who has never used the package. `test-docs.R` checks the code, links and pictures, but not if the text is still true: read it.
+- **The README and all other documentation must always be up to date and helpful**, because they are how users find their way in the package. Update them in the same change as the code, not later: `README.md` (what it does, installation, app, and one or two examples that anyone can repeat), the guides in `vignettes/`, the help pages (roxygen), the help of the app (`SEV_APP_HELP`), `NEWS.md` and the pictures. Write for someone who has never used the package. `test-docs.R` checks the code, links and pictures, but not if the text is still true: read it. On GitHub it runs in the website workflow; the package check skips it.
 - Keep emails, service accounts, buckets and project IDs out of tracked files. The only email is the maintainer's, in `DESCRIPTION`.
 
 ## Commands
@@ -35,6 +35,13 @@ roxygen2::roxygenise()                                # update man/ and NAMESPAC
 testthat::test_local()                                # all tests
 testthat::test_local(filter = "crs")                  # one test file
 rcmdcheck::rcmdcheck(args = c("--as-cran", "--no-manual"))
+```
+
+To see the guides as readers do, with the pandoc of RStudio or Quarto (`RSTUDIO_PANDOC` has its folder when R is not in RStudio):
+
+```r
+pkgdown::build_article("setup")    # one guide, in docs/ (not in git)
+devtools::install(build_vignettes = TRUE)   # then browseVignettes("severus")
 ```
 
 Set `RETICULATE_PYTHON` to a Python with `earthengine-api`. Git Bash does not read the R environment file in Documents, and without it reticulate tries to download its own Python. Set `NOT_CRAN=true` too, or the Earth Engine tests are skipped.
@@ -108,7 +115,11 @@ Values are INT4S scaled by 10000, with -2147483648 as no-data; 0 is a valid valu
 - Product names do not have all parameters (MODIS product, smallest fire, level): a job whose names are taken adds `_J<jobID>`, and `sev_monitor_same()` refuses to mix them in one folder.
 - An export sent again without an answer to the first keeps its name and `requestID`; a failed one gets new ones. A cancelled batch is only sent again when Earth Engine says that its export ended. This is what avoids paying twice.
 - Snow before and after a fire hides it (RBR 0.01 instead of 0.35 in a boreal fire), so `sev_snow_note()` warns above 45 degrees of latitude when `maskSnow = FALSE`.
-- Guides (`vignettes/`) must not connect to Google: chunks that need it have `eval = FALSE`. Their figures are made with `dev/guide-fires.R` (uses quota) and `dev/guide-figures.R`.
+- Guides (`vignettes/`) must not connect to Google: chunks that need it have `eval = FALSE`. The figures of `follow.Rmd` are made with `dev/guide-fires.R` (uses quota) and `dev/guide-figures.R`; those of `methods.Rmd` and `satellites.Rmd` are drawn by hidden code when the guide is built.
+- The `.Rmd` files are the only source of the guides. The website (`website.yaml`, branch `gh-pages`, GitHub Pages) and the guides inside the package are built from them, so never commit a rendered copy. The address of the website is `url` in `_pkgdown.yml`.
+- Links to a guide: from another guide `[Title](setup.html#section)`, which works on the website and in the installed package; from the README and roxygen, the full address of the website. Do not link to `.Rmd` files, which GitHub shows badly, or use `vignette("setup")`, which fails if the package came from the GitHub repository.
+- A new guide goes in `_pkgdown.yml`, in the README and in `?severus` (`severus-package.R`).
+- `pak` does not build guides from a repository, so the README installs `severus.tar.gz` of the last release. `release.yaml` attaches it, and stops if a guide is missing.
 - `rgee` logs in with `auth_mode = "notebook"`, which expires after 7 days, and does it again by itself when a login expires, also when there is nobody to answer. So `sev_connect()` first checks the saved login (`sev_login_check()`) and chooses the login of the computer (`sev_login_mode()`): `"localhost"`, or `"notebook"` on servers. Connect only through it.
 - `rgee::ee_install()` deletes an environment called `rgee` and makes it again: never run it on a computer that is already set up. It saves Python as `EARTHENGINE_PYTHON`, which reticulate does not read (`sev_use_python()`).
 - `test-live.R` is the only test that connects to Google. It runs only with `SEV_LIVE_PROJECT` set, and alone (`filter = "live"`), because the offline Earth Engine stays active in the session.

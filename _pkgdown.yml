@@ -1,15 +1,33 @@
-url: https://joaofgoncalves.github.io/severus
+url: https://joaogoncalves.cc/severus/
 
 template:
   bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#A63C17"
+  includes:
+    in_header: |
+      <style>.caption, .figcaption { font-size: 0.875rem; color: var(--bs-secondary-color); margin: 0.25rem 0 1.5rem; }</style>
 
 articles:
-- title: Guides
-  navbar: ~
+- title: Start
+  navbar: Start
+  desc: Prepare your computer once, and make the first map in R or in the app.
   contents:
   - setup
+  - severus
+  - app
+- title: Understand the results
+  navbar: Understand the results
+  desc: How the numbers are made, which images to use, and what is in the files.
+  contents:
   - methods
   - satellites
+  - products
+- title: Go further
+  navbar: Go further
+  desc: Many fires, one fire over time, and work on servers.
+  contents:
   - catalogues
   - follow
   - servers
