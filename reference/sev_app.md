@@ -37,16 +37,25 @@ field explains it. See
 [`vignette("severus")`](https://joaofgoncalves.github.io/severus/articles/severus.md)
 for the five steps.
 
+The logo of Google Earth Engine marks everything that is done at Google.
+While the app waits for an answer, the page does nothing else, and a box
+in the corner shows the steps, how much is ready and the time.
+
 Jobs run in another R process: closing the browser, the app or R does
 not stop them. The computer must stay on, awake and connected. While
 they run, a bar at the top of every page shows the step and how much is
 ready, and a window says when they finished.
 
 To see the jobs again after closing the app, open it with the project
-folder, as in `sev_app("my-folder")`, or choose the folder with
-**Browse** in the Setup page. If the computer was turned off, use
-**Run** again: work that was sent to Earth Engine is found there, and is
-not paid twice.
+folder, as in `sev_app("my-folder")`, or use **Browse** in the Setup
+page, which lists the recent projects. If the computer was turned off,
+use **Run** again: work that was sent to Earth Engine is found there,
+and is not paid twice.
+
+The list of recent projects has only the folders and when they were
+open. It is a text file on this computer, in
+`tools::R_user_dir("severus", "config")`, and can be deleted at any
+time.
 
 The app never asks for passwords. Use
 [`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)

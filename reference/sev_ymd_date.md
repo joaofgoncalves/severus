@@ -16,5 +16,5 @@ A character string representing the current date in YYYYMMDD format.
 
 ``` r
 sev_ymd_date()
-#> [1] "20261223"
+#> [1] "20261224"
 ```

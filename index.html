@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,21 +115,22 @@
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">severus</span><span class="fu">::</span><span class="fu"><a href="reference/sev_app.html">sev_app</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="reference/figures/app.jpg" alt="The Fires page of the app, with example shapes"><div class="figcaption">The Fires page of the app, with example shapes</div>
+<img src="reference/figures/app.jpg" alt="The Fires page of the app after loading a dataset from Google Earth Engine, with example shapes"><div class="figcaption">The Fires page of the app after loading a dataset from Google Earth Engine, with example shapes</div>
 </div>
 <p>The app needs no code. A line at the top says what the next step is, and the <strong>?</strong> next to each field explains it:</p>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Setup.</strong> Choose a folder and your Google Cloud project, and connect. You can draw a region on the map.</li>
+<strong>Setup.</strong> Choose a folder and your Google Cloud project, and connect. You can draw a region on the map. <strong>Browse</strong> also lists your recent projects, and opens one with a click.</li>
 <li>
 <strong>Fires.</strong> Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.</li>
 <li>
 <strong>Plan.</strong> Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: <a href="vignettes/catalogues.Rmd">Large catalogues and the quota</a> compares their cost and time.</li>
 <li>
-<strong>Jobs.</strong> Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use <code>sev_app("my-folder")</code> with the folder of the project.</li>
+<strong>Jobs.</strong> Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use <code>sev_app("my-folder")</code> with the folder of the project, or choose it from the recent projects in <strong>Browse</strong>.</li>
 <li>
 <strong>Products.</strong> See the rasters on the map, with the metadata of each file below it, and open their folder.</li>
 </ol>
+<p>The logo of Google Earth Engine marks everything that is done at Google. While the app waits for an answer, a box in the corner shows the steps, how much is ready and the time, so you know that it is not stuck.</p>
 <p>The app and R code use the same project folder, so you can change between them.</p>
 </div>
 <div class="section level2">

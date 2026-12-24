@@ -161,11 +161,14 @@ is next:
       the page shows one of them, for example “10/01/2020 is read as 10
       January 2020”, and the first and last day. If the file has no
       dates, choose the day of each fire in the calendar (up to 20
-      fires). **Use these fires** adds them to the project. Each dataset
-      needs its own code, because the code is part of the file names.
+      fires). **Use these fires** adds them to the project. For an
+      asset, it also asks Google how many fires each year has, and shows
+      the last year on the map. Each dataset needs its own code, because
+      the code is part of the file names.
     - *Check them on the map (optional)*: only shows the fires, and
-      calculates nothing. **Plan these fires** takes the dataset, the
-      year and the smallest size to the next page.
+      calculates nothing. Columns show how many fires each year has.
+      **Plan these fires** takes the dataset, the year and the smallest
+      size to the next page.
 3.  **Plan.** Choose satellite, index, years and time windows, up to 10
     years after the fire. The box *Which dates do these windows cover?*
     shows an example. **Count fires and cost** asks Earth Engine for the
@@ -203,6 +206,34 @@ config <- sev_config_read("my-folder/severus.yml")
 sev_job_list(config = config)
 ```
 
+### What the app is doing
+
+R does one thing at a time, so the page does not answer while it waits
+for Google. A box in the corner then shows what is happening:
+
+![The Fires page while the shapes of 860 fires are downloaded. The box
+in the corner has the steps, how much is ready and the
+time.](figures/loading.jpg)
+
+The Fires page while the shapes of 860 fires are downloaded. The box in
+the corner has the steps, how much is ready and the time.
+
+| What you see | What it means |
+|----|----|
+| Logo of Google Earth Engine | Done at Google, or read from there. A button with the logo asks something to Google |
+| Small computer | Done on the computer where R is running |
+| Ring that turns around one of them | It is going on. Wait: other buttons answer when it ends |
+| *Connect* or *Connected*, at the top | If the app is connected to Google. It connects by itself when it is needed, once each time it is opened |
+| Red box | Something failed. It says in which step and why, and stays until you close it |
+
+Reading the fires of an asset can take from some seconds to some
+minutes: they come in parts of 200, and shapes with many points are
+slower. To make it faster, choose fewer years, a larger *Smallest fire*,
+or a region in the Setup page. None of this makes products. That only
+happens with **Run** in the Jobs page and **Start** in the Plan page,
+which work in the background and show their progress in a bar at the
+top.
+
 ### See the jobs again after closing the app
 
 Jobs are saved in the project folder, and not in the app. Open the app
@@ -215,7 +246,8 @@ sev_app("my-folder")
 
 Or open
 [`sev_app()`](https://joaofgoncalves.github.io/severus/reference/sev_app.md)
-and choose the folder with **Browse** in the Setup page. If the work is
+and use **Browse** in the Setup page. It starts with your recent
+projects: one click opens the project, with its jobs. If the work is
 still going on, the bar at the top appears again. If it ended, the jobs
 are *Done* in the Jobs page, and the files are in the Products page.
 

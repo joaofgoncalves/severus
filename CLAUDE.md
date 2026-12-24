@@ -32,7 +32,7 @@ the same period of the year as the post-fire one, in a year before the
 fire, to avoid phenological/seasonal deviations. The baseline always
 stays before the fire.
 
-Version 1.0.0 is complete. `ROADMAP.md` has its state, known limits and
+Version 1.1.0 is complete. `ROADMAP.md` has its state, known limits and
 possible next steps, and `dev/roadmap-1.0.md` the finished plan with its
 decisions. **No next step is approved yet: agree on it with the user
 first, and on a design note before any change of the core calculation or
@@ -161,18 +161,28 @@ gives periods and cost without connecting.
 a setting that changes the values must be written there.
 `sev_meta_layer()` adapts it to the extra layers.
 
-**App** (`app.R`; window for folders and files in `app_browse.R`, help
-and next step in `app_help.R`, lists of assets, fields and years in
-`app_assets.R`, region map and time windows in `app_visual.R`, state of
-the work after **Run** in `app_progress.R`, file metadata in
+**App** (`app.R`; window for folders and files, and the list of recent
+projects, in `app_browse.R`, help and next step in `app_help.R`, lists
+of assets, fields and years in `app_assets.R`, region map and time
+windows in `app_visual.R`, what the app is doing in `app_work.R`, state
+of the work after **Run** in `app_progress.R`, file metadata in
 `app_metadata.R`, where a new metadata field needs a group and a text):
 [`sev_app()`](https://joaofgoncalves.github.io/severus/reference/sev_app.md)
 is a thin layer that calls the same functions and keeps nothing of its
 own. Every field needs a text in `SEV_APP_HELP`. An error in an
 `observe()` or in the reactive of an `observeEvent()` closes the page,
-so use `attempt()`. Connect with `online()`, which refuses logins that
-are not saved: `rgee` would wait for a new one in the console. Jobs run
-through
+so use `attempt()`. What takes time also gets a title and steps,
+`attempt(expr, title, steps)`, from `SEV_APP_STEPS`: it is the only way
+to say that the app is working, and the logo of Earth Engine is only for
+what is done at Google (rules in `dev/app-messages.md`). Functions of
+the package say how much is ready with `sev_progress()`.
+`dev/app-demo.R` opens the app with slow stand-ins for Google, to look
+at it and to make its pictures. The recent projects are in a text file
+in [`tools::R_user_dir()`](https://rdrr.io/r/tools/userdir.html), the
+only thing the app writes outside the project: `tests/testthat/setup.R`
+and the demo use another folder, so they never change the list of the
+user. Connect with `online()`, which refuses logins that are not saved:
+`rgee` would wait for a new one in the console. Jobs run through
 [`sev_job_run_background()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
 (`background.R`), a separate R process that holds the lock file of the
 project;

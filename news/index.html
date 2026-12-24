@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,9 +43,28 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="severus-development-version">severus (development version)<a class="anchor" aria-label="anchor" href="#severus-development-version"></a></h2>
-<p>No changes yet.</p>
-</div>
+<h2 class="pkg-version" data-toc-text="1.1.0" id="severus-110">severus 1.1.0<a class="anchor" aria-label="anchor" href="#severus-110"></a></h2>
+<p>The app now says what it is doing, step by step, and which part is done at Google. Calculations and products are the same as in 1.0.0.</p>
+<p>While the app works:</p>
+<ul><li>A box in the corner lists the steps, with the time of each one, how much is ready and, when it can be calculated, the time left. It stays until the map and the checks are ready, and then gives the result. <strong>Use these fires</strong> stopped the page for some seconds, or longer, and did not say why.</li>
+<li>The logo of Google Earth Engine marks everything that is done at Google: buttons, steps and datasets. A small computer marks what is done where R is running.</li>
+<li>A button that was pressed shows that it is working. A second click does not repeat the work.</li>
+<li>Errors say in which step the work stopped and what was done before it. They stay until they are closed.</li>
+<li>The bar at the top, for jobs, lists the parts of the work: fires, calculation, download, batches and metadata.</li>
+</ul><p>Projects:</p>
+<ul><li>
+<strong>Browse</strong>, in the Setup page, starts with a list of your recent projects: when each one was open, its burned areas and its jobs. One click opens it. The list is only on this computer, and taking a project out of it does not change its folder.</li>
+<li>The window to choose folders and files shows the way to the folder, to go back with a click, marks the folders that have a project, finds a name in long lists, and goes to a path with the Enter key.</li>
+<li>It says what will happen before you choose: if a project will be opened, or if a new one can start there. It also warns when the Setup page has changes that are not saved.</li>
+</ul><p>More information:</p>
+<ul><li>The bar at the top of the page shows if there is a connection to Google, and connects with a click.</li>
+<li>The Fires page shows how many fires each year has, in a small chart, and says before loading if a year has too many for the map.</li>
+<li>The checks of the fires say where the fires came from, and when. The use of the quota also has its time.</li>
+<li>The Setup page opens at once. It waited until Python was found.</li>
+</ul><p>Corrections:</p>
+<ul><li>After opening another project in the app, Google was asked with the connection of the first one. The work could go to the quota of the wrong Google Cloud project. The app now connects again. Jobs were not affected: they run in another process.</li>
+<li>Asking twice for the list of assets no longer clears the asset that was chosen.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.0" id="severus-100">severus 1.0.0<a class="anchor" aria-label="anchor" href="#severus-100"></a></h2>
 <p>First stable version. It also includes what <code>NEWS.md</code> lists under 0.5.0 and 0.4.0, which were not released: harmonized Landsat and Sentinel-2 images (HLS), VIIRS, your own spectral indices, and the corrections of a review of the calculation and of the jobs.</p>

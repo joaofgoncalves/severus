@@ -65,8 +65,8 @@ plans](https://developers.google.com/earth-engine/guides/noncommercial_tiers).
 ## 3. Install R and the packages
 
 You need [R](https://cran.r-project.org) 4.1 or later.
-[RStudio](https://posit.co/download/rstudio-desktop/) makes it easier to
-use, but is optional. Rtools is not needed.
+[RStudio](https://docs.posit.co/ide/user/) makes it easier to use, but
+is optional. Rtools is not needed.
 
 ``` r
 

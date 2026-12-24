@@ -11,7 +11,7 @@ folder as R code, so both can be used together."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,13 +79,18 @@ folder as R code, so both can be used together.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>A line at the top says what the next step is, and the "?" next to each field explains it.
 See <code><a href="../articles/severus.html">vignette("severus")</a></code> for the five steps.</p>
+<p>The logo of Google Earth Engine marks everything that is done at Google. While the app waits
+for an answer, the page does nothing else, and a box in the corner shows the steps, how much is
+ready and the time.</p>
 <p>Jobs run in another R process: closing the browser, the app or R does not stop them. The
 computer must stay on, awake and connected. While they run, a bar at the top of every page
 shows the step and how much is ready, and a window says when they finished.</p>
 <p>To see the jobs again after closing the app, open it with the project folder, as in
-<code>sev_app("my-folder")</code>, or choose the folder with <strong>Browse</strong> in the Setup page. If the
-computer was turned off, use <strong>Run</strong> again: work that was sent to Earth Engine is found
-there, and is not paid twice.</p>
+<code>sev_app("my-folder")</code>, or use <strong>Browse</strong> in the Setup page, which lists the recent projects.
+If the computer was turned off, use <strong>Run</strong> again: work that was sent to Earth Engine is
+found there, and is not paid twice.</p>
+<p>The list of recent projects has only the folders and when they were open. It is a text file on
+this computer, in <code>tools::R_user_dir("severus", "config")</code>, and can be deleted at any time.</p>
 <p>The app never asks for passwords. Use <code><a href="sev_connect.html">sev_connect()</a></code> in R once before, to save the login.</p>
 <p>The app is meant for your own computer. Anyone who can open it can use your account.</p>
     </div>

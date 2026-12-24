@@ -101,16 +101,18 @@ Cloud command line or a service account key.
 severus::sev_app()
 ```
 
-![The Fires page of the app, with example
-shapes](reference/figures/app.jpg)
+![The Fires page of the app after loading a dataset from Google Earth
+Engine, with example shapes](reference/figures/app.jpg)
 
-The Fires page of the app, with example shapes
+The Fires page of the app after loading a dataset from Google Earth
+Engine, with example shapes
 
 The app needs no code. A line at the top says what the next step is, and
 the **?** next to each field explains it:
 
 1.  **Setup.** Choose a folder and your Google Cloud project, and
-    connect. You can draw a region on the map.
+    connect. You can draw a region on the map. **Browse** also lists
+    your recent projects, and opens one with a click.
 2.  **Fires.** Choose a file, a table from the list of your Earth Engine
     assets, or a public dataset. The app finds the fields with dates,
     names and areas, and shows how the dates are read. If a file has no
@@ -125,9 +127,14 @@ the **?** next to each field explains it:
 4.  **Jobs.** Run them. A bar shows what is happening, and a window says
     when the work finished. You can close the app and R, but keep the
     computer on and connected. To see the jobs again, use
-    `sev_app("my-folder")` with the folder of the project.
+    `sev_app("my-folder")` with the folder of the project, or choose it
+    from the recent projects in **Browse**.
 5.  **Products.** See the rasters on the map, with the metadata of each
     file below it, and open their folder.
+
+The logo of Google Earth Engine marks everything that is done at Google.
+While the app waits for an answer, a box in the corner shows the steps,
+how much is ready and the time, so you know that it is not stuck.
 
 The app and R code use the same project folder, so you can change
 between them.

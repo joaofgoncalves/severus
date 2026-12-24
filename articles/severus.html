@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -263,12 +263,15 @@ assets, or a public dataset. Check that the dates are read well: the
 page shows one of them, for example “10/01/2020 is read as 10 January
 2020”, and the first and last day. If the file has no dates, choose the
 day of each fire in the calendar (up to 20 fires). <strong>Use these
-fires</strong> adds them to the project. Each dataset needs its own
-code, because the code is part of the file names.</li>
+fires</strong> adds them to the project. For an asset, it also asks
+Google how many fires each year has, and shows the last year on the map.
+Each dataset needs its own code, because the code is part of the file
+names.</li>
 <li>
 <em>Check them on the map (optional)</em>: only shows the fires, and
-calculates nothing. <strong>Plan these fires</strong> takes the dataset,
-the year and the smallest size to the next page.</li>
+calculates nothing. Columns show how many fires each year has.
+<strong>Plan these fires</strong> takes the dataset, the year and the
+smallest size to the next page.</li>
 </ul>
 </li>
 <li>
@@ -311,17 +314,71 @@ code, so you can go on in R:</p>
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config_read.html">sev_config_read</a></span><span class="op">(</span><span class="st">"my-folder/severus.yml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/sev_job_list.html">sev_job_list</a></span><span class="op">(</span>config <span class="op">=</span> <span class="va">config</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
+<h3 id="what-the-app-is-doing">What the app is doing<a class="anchor" aria-label="anchor" href="#what-the-app-is-doing"></a>
+</h3>
+<p>R does one thing at a time, so the page does not answer while it
+waits for Google. A box in the corner then shows what is happening:</p>
+<div class="float">
+<img src="figures/loading.jpg" style="width:100.0%" alt="The Fires page while the shapes of 860 fires are downloaded. The box in the corner has the steps, how much is ready and the time."><div class="figcaption">The Fires page while the shapes of 860 fires are
+downloaded. The box in the corner has the steps, how much is ready and
+the time.</div>
+</div>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>What you see</th>
+<th>What it means</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Logo of Google Earth Engine</td>
+<td>Done at Google, or read from there. A button with the logo asks
+something to Google</td>
+</tr>
+<tr class="even">
+<td>Small computer</td>
+<td>Done on the computer where R is running</td>
+</tr>
+<tr class="odd">
+<td>Ring that turns around one of them</td>
+<td>It is going on. Wait: other buttons answer when it ends</td>
+</tr>
+<tr class="even">
+<td>
+<em>Connect</em> or <em>Connected</em>, at the top</td>
+<td>If the app is connected to Google. It connects by itself when it is
+needed, once each time it is opened</td>
+</tr>
+<tr class="odd">
+<td>Red box</td>
+<td>Something failed. It says in which step and why, and stays until you
+close it</td>
+</tr>
+</tbody>
+</table>
+<p>Reading the fires of an asset can take from some seconds to some
+minutes: they come in parts of 200, and shapes with many points are
+slower. To make it faster, choose fewer years, a larger <em>Smallest
+fire</em>, or a region in the Setup page. None of this makes products.
+That only happens with <strong>Run</strong> in the Jobs page and
+<strong>Start</strong> in the Plan page, which work in the background
+and show their progress in a bar at the top.</p>
+</div>
+<div class="section level3">
 <h3 id="see-the-jobs-again-after-closing-the-app">See the jobs again after closing the app<a class="anchor" aria-label="anchor" href="#see-the-jobs-again-after-closing-the-app"></a>
 </h3>
 <p>Jobs are saved in the project folder, and not in the app. Open the
 app with that folder:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sev_app.html">sev_app</a></span><span class="op">(</span><span class="st">"my-folder"</span><span class="op">)</span></span></code></pre></div>
-<p>Or open <code><a href="../reference/sev_app.html">sev_app()</a></code> and choose the folder with
-<strong>Browse</strong> in the Setup page. If the work is still going
-on, the bar at the top appears again. If it ended, the jobs are
-<em>Done</em> in the Jobs page, and the files are in the Products
-page.</p>
+<p>Or open <code><a href="../reference/sev_app.html">sev_app()</a></code> and use <strong>Browse</strong> in the
+Setup page. It starts with your recent projects: one click opens the
+project, with its jobs. If the work is still going on, the bar at the
+top appears again. If it ended, the jobs are <em>Done</em> in the Jobs
+page, and the files are in the Products page.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
