@@ -20,7 +20,7 @@ sev_connect(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 - drive:
 
@@ -64,10 +64,10 @@ There are three ways to log in:
 
 - `"gcloud"`: uses the Google Cloud command line, if you have it.
 
-The guide
-[`vignette("servers")`](https://joaofgoncalves.github.io/severus/articles/servers.md)
-explains when to choose another one, and how to work on servers, in
-scheduled scripts and with service accounts.
+The guide [Servers, scripts and other ways to log
+in](https://joaogoncalves.cc/severus/articles/servers.html) explains
+when to choose another one, and how to work on servers, in scheduled
+scripts and with service accounts.
 
 ## Examples
 

@@ -1,7 +1,7 @@
 # Add jobs
 
 Saves jobs in the project database, ready for
-[`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md).
+[`sev_job_run()`](https://joaogoncalves.cc/severus/reference/sev_job_run.md).
 Tasks that differ only in the severity indicator become one job, because
 the indicators are calculated from the same images.
 
@@ -16,7 +16,7 @@ sev_job_add(tasks, provisional = FALSE, note = NA, config = sev_config_get())
 - tasks:
 
   Tasks from
-  [`sev_task_generate()`](https://joaofgoncalves.github.io/severus/reference/sev_task_generate.md).
+  [`sev_task_generate()`](https://joaogoncalves.cc/severus/reference/sev_task_generate.md).
 
 - provisional:
 
@@ -31,7 +31,7 @@ sev_job_add(tasks, provisional = FALSE, note = NA, config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 
@@ -66,6 +66,6 @@ sev_job_list(config = config)
 #> 1       L2A   32755     NA     NA       NA           NA       NA 2021-04-30
 #> 2       L2A   32755     NA     NA       NA           NA       NA 2021-07-29
 #>   provisional error note             created             updated finished
-#> 1       FALSE  <NA> <NA> 2026-12-24 01:28:26 2026-12-24 01:28:26     <NA>
-#> 2       FALSE  <NA> <NA> 2026-12-24 01:28:26 2026-12-24 01:28:26     <NA>
+#> 1       FALSE  <NA> <NA> 2026-12-24 02:23:41 2026-12-24 02:23:41     <NA>
+#> 2       FALSE  <NA> <NA> 2026-12-24 02:23:41 2026-12-24 02:23:41     <NA>
 ```

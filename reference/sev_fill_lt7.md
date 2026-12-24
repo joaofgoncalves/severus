@@ -15,7 +15,7 @@ sev_fill_lt7(img)
 - img:
 
   An Earth Engine image after
-  [`sev_mask_clouds_lt7()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_lt7.md).
+  [`sev_mask_clouds_lt7()`](https://joaogoncalves.cc/severus/reference/sev_mask_clouds_lt7.md).
 
 ## Value
 

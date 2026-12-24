@@ -2,7 +2,7 @@
 
 New products take the name and website of the project, and who to
 contact, from
-[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+[`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 This function writes the details of the current settings in the metadata
 of products that were made before. Nothing is calculated again.
 
@@ -18,7 +18,7 @@ sev_meta_update(paths = NULL, empty = FALSE, config = sev_config_get())
 
   Paths of product files (`.tif`). By default, all products of the
   project, also those of
-  [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  [`sev_monitor_fire()`](https://joaogoncalves.cc/severus/reference/sev_monitor_fire.md)
   in the folder `monitor`.
 
 - empty:
@@ -28,7 +28,7 @@ sev_meta_update(paths = NULL, empty = FALSE, config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

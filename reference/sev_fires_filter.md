@@ -63,7 +63,7 @@ sev_fires_filter(
 - excludeDates:
 
   Dates that mean "unknown" in the dataset: see
-  [`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md).
+  [`sev_dataset()`](https://joaogoncalves.cc/severus/reference/sev_dataset.md).
   `{year}` is replaced by the year, for example `"{year}-01-01"`.
 
 - fireYearStart:

@@ -23,7 +23,7 @@ sev_gee_export(
 - image:
 
   An `ee.Image`, from
-  [`sev_gee_severity()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_severity.md).
+  [`sev_gee_severity()`](https://joaogoncalves.cc/severus/reference/sev_gee_severity.md).
 
 - name:
 
@@ -44,7 +44,7 @@ sev_gee_export(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 - cog:
 

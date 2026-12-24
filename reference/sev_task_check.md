@@ -21,12 +21,12 @@ sev_task_check(
 - task:
 
   An object of class `task`, from
-  [`sev_task_get()`](https://joaofgoncalves.github.io/severus/reference/sev_task_get.md).
+  [`sev_task_get()`](https://joaogoncalves.cc/severus/reference/sev_task_get.md).
 
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 - fireDates:
 

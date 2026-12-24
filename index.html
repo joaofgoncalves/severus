@@ -5,19 +5,20 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Burn Severity Mapping with Google Earth Engine • severus</title>
-<script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Burn Severity Mapping with Google Earth Engine">
 <meta name="description" content="Calculates burn severity rasters from satellite time series in Google Earth Engine, for any set of dated burned area polygons. Each fire is compared with the same period of a year before it, using median composites of Sentinel-2, Landsat, MODIS or VIIRS images. Several spectral indices and severity indicators are available, including the Relativized Burn Ratio of Parks et al. (2014) &lt;doi:10.3390/rs6031827&gt;.">
 <meta property="og:description" content="Calculates burn severity rasters from satellite time series in Google Earth Engine, for any set of dated burned area polygons. Each fire is compared with the same period of a year before it, using median composites of Sentinel-2, Landsat, MODIS or VIIRS images. Several spectral indices and severity indicators are available, including the Relativized Burn Ratio of Parks et al. (2014) &lt;doi:10.3390/rs6031827&gt;.">
+<style>.caption, .figcaption { font-size: 0.875rem; color: var(--bs-secondary-color); margin: 0.25rem 0 1.5rem; }</style>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="index.html">severus</a>
 
@@ -35,9 +36,17 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="articles/app.html">Use the app</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Understand the results</h6></li>
     <li><a class="dropdown-item" href="articles/methods.html">How severity is calculated</a></li>
     <li><a class="dropdown-item" href="articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="articles/products.html">Files, names and metadata</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Go further</h6></li>
     <li><a class="dropdown-item" href="articles/catalogues.html">Large catalogues and the quota</a></li>
     <li><a class="dropdown-item" href="articles/follow.html">Follow a fire over time</a></li>
     <li><a class="dropdown-item" href="articles/servers.html">Servers, scripts and other ways to log in</a></li>
@@ -50,6 +59,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -62,10 +79,7 @@
 </h1></div>
 <p>Burn severity maps from satellite images, with Google Earth Engine, in R.</p>
 <p>Give <code>severus</code> a set of burned areas with their ignition dates, from anywhere in the world. It returns severity rasters: how much each pixel changed after its fire. It works for one fire or for a catalogue with thousands, from R code or from an app.</p>
-<div class="float">
-<img src="reference/figures/severity.png" alt="Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it started"><div class="figcaption">Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it started</div>
-</div>
-<p><em>Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it started. <a href="#example-1-follow-one-fire">Example 1</a> makes these maps.</em></p>
+<p><img src="reference/figures/severity.png" alt="Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it started"><em>Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it started. <a href="#example-1-follow-one-fire">Example 1</a> makes these maps.</em></p>
 <ul>
 <li>
 <strong>Every fire has its own dates.</strong> The time windows are counted from the day when each fire started, so all fires are measured after the same time.</li>
@@ -76,10 +90,11 @@
 <li>
 <strong>Work is not lost.</strong> Jobs continue after a crash, and nothing that was sent is paid for twice.</li>
 </ul>
+<p><strong><a href="https://joaogoncalves.cc/severus/articles/">Read the guides</a></strong> · <a href="#set-up">Set up</a> · <a href="#use-the-app">Use the app</a> · <a href="#example-1-follow-one-fire">Examples</a> · <a href="https://joaogoncalves.cc/severus/reference/">Help of the functions</a></p>
 <div class="section level2">
 <h2 id="set-up">Set up<a class="anchor" aria-label="anchor" href="#set-up"></a>
 </h2>
-<p>You do this once. The guide <strong><a href="vignettes/setup.Rmd">Set up Earth Engine, rgee and Google Drive</a></strong> explains every step, the costs, how to keep your account safe, and what to do when something fails.</p>
+<p>You do this once. The guide <strong><a href="https://joaogoncalves.cc/severus/articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></strong> explains every step, the costs, how to keep your account safe, and what to do when something fails.</p>
 <p><strong>1. Prepare Google.</strong> With a Google account:</p>
 <ul>
 <li>
@@ -92,7 +107,9 @@
 <p><strong>2. Install the package.</strong> This also installs <a href="https://github.com/r-spatial/rgee" class="external-link">rgee</a>, which connects R to Earth Engine, and what the app and Google Drive need:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"joaofgoncalves/severus"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"url::https://github.com/joaofgoncalves/severus/releases/latest/download/severus.tar.gz"</span>,</span>
+<span>         dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>This is the last released version, with its guides. The newest changes, less tested and without the guides, are in the development version: <code>pak::pak("joaofgoncalves/severus", dependencies = TRUE)</code>.</p>
 <p><strong>3. Install Python for rgee.</strong> You do not need to know Python:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">reticulate</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/reticulate/reference/install_miniconda.html" class="external-link">install_miniconda</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># only on Windows. Then restart R</span></span>
@@ -103,7 +120,7 @@
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/joaofgoncalves/severus" class="external-link">severus</a></span><span class="op">)</span></span>
 <span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sev_config.html">sev_config</a></span><span class="op">(</span>geeProject <span class="op">=</span> <span class="st">"my-project"</span><span class="op">)</span>   <span class="co"># your project ID</span></span>
 <span><span class="fu"><a href="reference/sev_connect.html">sev_connect</a></span><span class="op">(</span><span class="va">config</span><span class="op">)</span></span></code></pre></div>
-<p>The login is saved. If R is on a server, or your scripts run without you, see <a href="vignettes/servers.Rmd">Servers, scripts and other ways to log in</a>.</p>
+<p>The login is saved. If R is on a server, or your scripts run without you, see <a href="https://joaogoncalves.cc/severus/articles/servers.html">Servers, scripts and other ways to log in</a>.</p>
 <p><strong>5. Check.</strong> This says what is ready and how to fix the rest:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/sev_setup.html">sev_setup</a></span><span class="op">(</span><span class="va">config</span><span class="op">)</span></span></code></pre></div>
@@ -124,14 +141,14 @@
 <li>
 <strong>Fires.</strong> Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.</li>
 <li>
-<strong>Plan.</strong> Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: <a href="vignettes/catalogues.Rmd">Large catalogues and the quota</a> compares their cost and time.</li>
+<strong>Plan.</strong> Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: <a href="https://joaogoncalves.cc/severus/articles/catalogues.html">Large catalogues and the quota</a> compares their cost and time.</li>
 <li>
 <strong>Jobs.</strong> Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use <code>sev_app("my-folder")</code> with the folder of the project, or choose it from the recent projects in <strong>Browse</strong>.</li>
 <li>
 <strong>Products.</strong> See the rasters on the map, with the metadata of each file below it, and open their folder.</li>
 </ol>
 <p>The logo of Google Earth Engine marks everything that is done at Google. While the app waits for an answer, a box in the corner shows the steps, how much is ready and the time, so you know that it is not stuck.</p>
-<p>The app and R code use the same project folder, so you can change between them.</p>
+<p>The app and R code use the same project folder, so you can change between them. The guide <a href="https://joaogoncalves.cc/severus/articles/app.html">Use the app</a> has every step.</p>
 </div>
 <div class="section level2">
 <h2 id="example-1-follow-one-fire">Example 1: follow one fire<a class="anchor" aria-label="anchor" href="#example-1-follow-one-fire"></a>
@@ -155,7 +172,7 @@
 <p>For your own fire, read it from a file, and use the same <code><a href="reference/sev_monitor_fire.html">sev_monitor_fire()</a></code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fire</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sev_fires_read.html">sev_fires_read</a></span><span class="op">(</span><span class="st">"my_fire.gpkg"</span>, dateField <span class="op">=</span> <span class="st">"day"</span>, dateFormat <span class="op">=</span> <span class="st">"dd/MM/yyyy"</span><span class="op">)</span></span></code></pre></div>
-<p>To see the periods and the expected cost first, use <code><a href="reference/sev_monitor_plan.html">sev_monitor_plan()</a></code>. Run it again after some months to add the new periods. A table of metrics and an unburned area for comparison are optional: see the guide <a href="vignettes/follow.Rmd">Follow a fire over time</a>.</p>
+<p>To see the periods and the expected cost first, use <code><a href="reference/sev_monitor_plan.html">sev_monitor_plan()</a></code>. Run it again after some months to add the new periods. A table of metrics and an unburned area for comparison are optional: see the guide <a href="https://joaogoncalves.cc/severus/articles/follow.html">Follow a fire over time</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="example-2-a-catalogue-of-many-years">Example 2: a catalogue of many years<a class="anchor" aria-label="anchor" href="#example-2-a-catalogue-of-many-years"></a>
@@ -243,7 +260,8 @@
 </tr>
 </tbody>
 </table>
-<p>Next to each product there is a metadata file that says how it was made: images, masks, time windows, region, rules for dates and version. To add your project, website and contact, use the Setup page of the app or <code><a href="reference/sev_config.html">sev_config()</a></code>: see <a href="vignettes/severus.Rmd#project-and-contact-details">how</a>. The version is chosen in the <a href="vignettes/severus.Rmd#version-of-the-products">same way</a>.</p>
+<p>More in <a href="https://joaogoncalves.cc/severus/articles/products.html">Files, names and metadata</a>.</p>
+<p>Next to each product there is a metadata file that says how it was made: images, masks, time windows, region, rules for dates and version. To add your project, website and contact, use the Setup page of the app or <code><a href="reference/sev_config.html">sev_config()</a></code>: see <a href="https://joaogoncalves.cc/severus/articles/products.html#project-and-contact-details">how</a>. The version is chosen in the <a href="https://joaogoncalves.cc/severus/articles/products.html#version-of-the-products">same way</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="what-you-can-choose">What you can choose<a class="anchor" aria-label="anchor" href="#what-you-can-choose"></a>
@@ -278,7 +296,7 @@
 </tr>
 <tr>
 <td>Ignition dates</td>
-<td>Date fields, or text such as <code>2024-08-31</code>, <code>31/08/2024</code>, <code>08/31/2024</code> and <code>20240831</code>. See <a href="vignettes/severus.Rmd#ignition-dates">all formats</a>
+<td>Date fields, or text such as <code>2024-08-31</code>, <code>31/08/2024</code>, <code>08/31/2024</code> and <code>20240831</code>. See <a href="https://joaogoncalves.cc/severus/articles/severus.html#ignition-dates">all formats</a>
 </td>
 </tr>
 <tr>
@@ -291,19 +309,57 @@
 <div class="section level2">
 <h2 id="guides">Guides<a class="anchor" aria-label="anchor" href="#guides"></a>
 </h2>
-<ul>
-<li><a href="vignettes/setup.Rmd">Set up Earth Engine, rgee and Google Drive</a></li>
-<li>
-<a href="vignettes/severus.Rmd">Get started</a>: from a file with fires to a raster</li>
-<li>
-<a href="vignettes/methods.Rmd">How severity is calculated</a>, and its limits</li>
-<li><a href="vignettes/satellites.Rmd">Choose the satellite and the index</a></li>
-<li><a href="vignettes/catalogues.Rmd">Large catalogues and the quota</a></li>
-<li><a href="vignettes/follow.Rmd">Follow a fire over time</a></li>
-<li>
-<a href="vignettes/servers.Rmd">Servers, scripts and other ways to log in</a>, for advanced use</li>
-</ul>
-<p>What changed in each version is in <a href="NEWS.html">NEWS</a>. Problems and ideas are welcome in the <a href="https://github.com/joaofgoncalves/severus/issues" class="external-link">issues</a>.</p>
+<p>All the guides are on the <a href="https://joaogoncalves.cc/severus/articles/">website</a>, with the <a href="https://joaogoncalves.cc/severus/reference/">help of every function</a>.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>If you want to</th>
+<th>Read</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Prepare Google, R and Python, or solve a problem with them</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></td>
+</tr>
+<tr>
+<td>Go from a file with fires to a raster, in R</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/severus.html">Get started</a></td>
+</tr>
+<tr>
+<td>Do the same without code</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/app.html">Use the app</a></td>
+</tr>
+<tr>
+<td>Understand the numbers, and their limits</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/methods.html">How severity is calculated</a></td>
+</tr>
+<tr>
+<td>Decide which images and index to use, or write your own index</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/satellites.html">Choose the satellite and the index</a></td>
+</tr>
+<tr>
+<td>Read the file names, or add your project and contact to the files</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/products.html">Files, names and metadata</a></td>
+</tr>
+<tr>
+<td>Calculate many fires and years, and know the cost</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/catalogues.html">Large catalogues and the quota</a></td>
+</tr>
+<tr>
+<td>See how one fire changes over months or years</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/follow.html">Follow a fire over time</a></td>
+</tr>
+<tr>
+<td>Work on a server, or with scripts that run without you</td>
+<td><a href="https://joaogoncalves.cc/severus/articles/servers.html">Servers, scripts and other ways to log in</a></td>
+</tr>
+</tbody>
+</table>
+<p>They are also in R, without internet, if you installed a released version: <code>browseVignettes("severus")</code>.</p>
+<p>What changed in each version is in the <a href="https://joaogoncalves.cc/severus/news/">news</a>. Problems and ideas are welcome in the <a href="https://github.com/joaofgoncalves/severus/issues" class="external-link">issues</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="good-to-know">Good to know<a class="anchor" aria-label="anchor" href="#good-to-know"></a>
@@ -312,7 +368,7 @@
 <li>Calculations use the processing quota (EECU) of your Earth Engine account. <code><a href="reference/sev_eecu_usage.html">sev_eecu_usage()</a></code> shows how much of the month is used.</li>
 <li>Every fire needs an ignition date. An approximate one works, but the result is then approximate too.</li>
 <li>
-<code>severus.yml</code> has the ID of your Google Cloud project, and your logins are in the folder <code>.config/earthengine</code> of your user. <a href="vignettes/setup.Rmd#keep-your-account-safe">Keep them private</a>.</li>
+<code>severus.yml</code> has the ID of your Google Cloud project, and your logins are in the folder <code>.config/earthengine</code> of your user. <a href="https://joaogoncalves.cc/severus/articles/setup.html#keep-your-account-safe">Keep them private</a>.</li>
 </ul>
 </div>
 <div class="section level2">

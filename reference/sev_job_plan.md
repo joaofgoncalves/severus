@@ -15,18 +15,18 @@ sev_job_plan(tasks, count = FALSE, config = sev_config_get())
 - tasks:
 
   Tasks from
-  [`sev_task_generate()`](https://joaofgoncalves.github.io/severus/reference/sev_task_generate.md).
+  [`sev_task_generate()`](https://joaogoncalves.cc/severus/reference/sev_task_generate.md).
 
 - count:
 
   Count the fires in Google Earth Engine? This is needed for the
   expected cost. Needs a connection: see
-  [`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md).
+  [`sev_connect()`](https://joaogoncalves.cc/severus/reference/sev_connect.md).
 
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

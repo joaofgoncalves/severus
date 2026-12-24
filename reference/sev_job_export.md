@@ -22,12 +22,12 @@ sev_job_import(path, ..., config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 - ...:
 
   Other arguments of
-  [`sev_job_add()`](https://joaofgoncalves.github.io/severus/reference/sev_job_add.md).
+  [`sev_job_add()`](https://joaogoncalves.cc/severus/reference/sev_job_add.md).
 
 ## Value
 

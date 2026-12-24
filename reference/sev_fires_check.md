@@ -14,7 +14,7 @@ sev_fires_check(fires, minArea = 0.5, today = Sys.Date())
 - fires:
 
   Fires from
-  [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md).
+  [`sev_fires_read()`](https://joaogoncalves.cc/severus/reference/sev_fires_read.md).
 
 - minArea:
 

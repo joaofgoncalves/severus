@@ -2,7 +2,7 @@
 
 Stops the exports of a job in Google Earth Engine and marks it as
 cancelled. What was already processed is kept:
-[`sev_job_retry()`](https://joaofgoncalves.github.io/severus/reference/sev_job_retry.md)
+[`sev_job_retry()`](https://joaogoncalves.cc/severus/reference/sev_job_retry.md)
 continues from there.
 
 ## Usage
@@ -20,7 +20,7 @@ sev_job_cancel(jobID, config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

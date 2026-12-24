@@ -22,7 +22,7 @@ sev_get_mask_fun(satCode, modisProduct = NULL, config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md),
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md),
   with the options of the masks.
 
 ## Value

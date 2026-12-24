@@ -18,7 +18,7 @@ sev_index_name(spiAcronym, config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md),
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md),
   with your own indices.
 
 ## Value

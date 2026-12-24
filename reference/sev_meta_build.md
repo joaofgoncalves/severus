@@ -13,12 +13,12 @@ sev_meta_build(task, config = sev_config_get())
 - task:
 
   An object of class `task`, from
-  [`sev_task_get()`](https://joaofgoncalves.github.io/severus/reference/sev_task_get.md).
+  [`sev_task_get()`](https://joaogoncalves.cc/severus/reference/sev_task_get.md).
 
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 
@@ -26,7 +26,7 @@ A data frame with the columns `Parameter` and `Value`.
 
 ## See also
 
-[`sev_meta_write()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_write.md)
+[`sev_meta_write()`](https://joaogoncalves.cc/severus/reference/sev_meta_write.md)
 to save it.
 
 ## Examples

@@ -20,7 +20,7 @@ sev_config_write(config, path, overwrite = FALSE)
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 - overwrite:
 

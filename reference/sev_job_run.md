@@ -59,12 +59,12 @@ sev_job_sync(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 
 The list of jobs, invisibly. See
-[`sev_job_list()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md).
+[`sev_job_list()`](https://joaogoncalves.cc/severus/reference/sev_job_list.md).
 
 ## Details
 
@@ -78,9 +78,9 @@ for exports. It is useful in scheduled scripts.
 One problem does not stop the other jobs. Downloads are tried again up
 to three times. A batch that is too large for Google Earth Engine is
 split in two. A job that cannot continue is marked as failed: see
-[`sev_job_log()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md)
+[`sev_job_log()`](https://joaogoncalves.cc/severus/reference/sev_job_list.md)
 and
-[`sev_job_retry()`](https://joaofgoncalves.github.io/severus/reference/sev_job_retry.md).
+[`sev_job_retry()`](https://joaogoncalves.cc/severus/reference/sev_job_retry.md).
 
 Only one session at a time can run the jobs of a project folder.
 

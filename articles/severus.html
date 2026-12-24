@@ -5,17 +5,20 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Get started • severus</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Get started">
+<meta name="description" content="From a file with fires to a burn severity raster, with a few lines of R.">
+<meta property="og:description" content="From a file with fires to a burn severity raster, with a few lines of R.">
+<style>.caption, .figcaption { font-size: 0.875rem; color: var(--bs-secondary-color); margin: 0.25rem 0 1.5rem; }</style>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
@@ -33,9 +36,17 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/app.html">Use the app</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Understand the results</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
     <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/products.html">Files, names and metadata</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Go further</h6></li>
     <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
     <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
     <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
@@ -48,6 +59,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -70,35 +89,41 @@
 
     
     
-<p>This guide goes from a file with fires to a burn severity raster. The
-first part uses R code, and the last one the <a href="#the-same-without-code">app</a>, which needs no code.</p>
+<p>This guide goes from a file with fires to a burn severity raster, in
+five steps with R code. If you prefer not to write code, <a href="app.html">the app</a> does the same.</p>
 <div class="section level2">
 <h2 id="what-you-need">What you need<a class="anchor" aria-label="anchor" href="#what-you-need"></a>
 </h2>
-<ol style="list-style-type: decimal">
-<li>Earth Engine, <code>rgee</code> and Google Drive ready to use.
-<code><a href="../articles/setup.html">vignette("setup")</a></code> explains how to do it, once for each
-computer.</li>
-<li>Polygons of burned areas with an <strong>ignition date</strong>. An
+<ul>
+<li>
+<strong>Earth Engine, <code>rgee</code> and Google Drive ready to
+use.</strong> You prepare them once for each computer: see <a href="setup.html">Set up Earth Engine, rgee and Google Drive</a>.</li>
+<li>
+<strong>Polygons of burned areas with an ignition date.</strong> An
 approximate date also works, but the result is then approximate
 too.</li>
-</ol>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="read-and-check-the-fires">1. Read and check the fires<a class="anchor" aria-label="anchor" href="#read-and-check-the-fires"></a>
 </h2>
-<p>Any format that GDAL reads can be used, in any coordinate system. Say
-which field has the date when each fire started (not when it ended), and
-how it is written:</p>
+<p>Use any format that GDAL reads (GeoPackage, Shapefile, GeoJSON and
+many others), in any coordinate system. Say which field has the date
+when each fire <strong>started</strong>, not when it ended, and how it
+is written:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/joaofgoncalves/severus" class="external-link">severus</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fires</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_fires_read.html">sev_fires_read</a></span><span class="op">(</span><span class="st">"fires.gpkg"</span>, dateField <span class="op">=</span> <span class="st">"day"</span>, idField <span class="op">=</span> <span class="st">"code"</span>,</span>
 <span>                        dateFormat <span class="op">=</span> <span class="st">"dd/MM/yyyy"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/sev_fires_check.html">sev_fires_check</a></span><span class="op">(</span><span class="va">fires</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/sev_fires_check.html">sev_fires_check()</a></code> lists missing, future or suspicious
-dates, shapes that were not valid and had to be repaired, shapes that
-cross the 180 degree meridian, repeated fires and overlaps.</p>
+<p><code><a href="../reference/sev_fires_check.html">sev_fires_check()</a></code> lists what may be wrong:</p>
+<ul>
+<li>dates that are missing, in the future or suspicious;</li>
+<li>shapes that were not valid and had to be repaired, or that cross the
+180 degree meridian;</li>
+<li>fires that are repeated or overlap.</li>
+</ul>
 <div class="section level3">
 <h3 id="ignition-dates">Ignition dates<a class="anchor" aria-label="anchor" href="#ignition-dates"></a>
 </h3>
@@ -160,26 +185,29 @@ cross the 180 degree meridian, repeated fires and overlaps.</p>
 </tr>
 </tbody>
 </table>
-<ul>
-<li>A time after the date is ignored: only the day is used.</li>
-<li>
-<strong>Not accepted:</strong> years with two digits
+<p>A time after the date is ignored: only the day is used.</p>
+<p><strong>Not accepted:</strong> years with two digits
 (<code>31/08/24</code>), names of months (<code>31 Aug 2024</code>), or
-only the year or the month. Correct these in your file first.</li>
-<li>Day and month are easy to confuse. <code>10/01/2020</code> is 10
-January with <code>"dd/MM/yyyy"</code>, and 1 October with
-<code>"MM/dd/yyyy"</code>.</li>
-<li>Many fires on 1 January often mean that the day is not known. Those
-fires would be measured in the wrong months. Leave them out with
-<code>excludeDates = "{year}-01-01"</code> in
+only the year or the month. Correct these in your file first.</p>
+<blockquote>
+<p><strong>Day and month are easy to confuse.</strong>
+<code>10/01/2020</code> is 10 January with <code>"dd/MM/yyyy"</code>,
+and 1 October with <code>"MM/dd/yyyy"</code>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Many fires on 1 January</strong> often mean that the day is
+not known. Those fires would be measured in the wrong months. Leave them
+out with <code>excludeDates = "{year}-01-01"</code> in
 <code><a href="../reference/sev_dataset.html">sev_dataset()</a></code>, whatever the format of the dates is, or with
-the checkbox in the app.</li>
-</ul>
+the checkbox in the app.</p>
+</blockquote>
 </div>
 </div>
 <div class="section level2">
 <h2 id="describe-the-project">2. Describe the project<a class="anchor" aria-label="anchor" href="#describe-the-project"></a>
 </h2>
+<p>The settings say where the fires are, which Google Cloud project to
+use, and where to save the results:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config.html">sev_config</a></span><span class="op">(</span></span>
 <span>  datasets   <span class="op">=</span> <span class="fu"><a href="../reference/sev_dataset.html">sev_dataset</a></span><span class="op">(</span><span class="st">"MyFires"</span>, code <span class="op">=</span> <span class="st">"MF"</span>, file <span class="op">=</span> <span class="st">"fires.gpkg"</span>,</span>
@@ -195,15 +223,17 @@ the checkbox in the app.</li>
 <span><span class="fu"><a href="../reference/sev_connect.html">sev_connect</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># uses the login that you saved</span></span></code></pre></div>
 <p>The region and the coordinate system come from the fires. You can set
 both in <code><a href="../reference/sev_config.html">sev_config()</a></code>.</p>
-<p>Save the settings to use them again. The file has the name of your
-Google project, so keep it private.</p>
+<p>Save the settings to use them again, with
+<code>sev_config_read("severus.yml")</code>. The file has the ID of your
+Google Cloud project, so keep it private.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sev_config_read.html">sev_config_write</a></span><span class="op">(</span><span class="va">config</span>, <span class="st">"severus.yml"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="choose-the-products">3. Choose the products<a class="anchor" aria-label="anchor" href="#choose-the-products"></a>
 </h2>
-<p>Each combination of values is one product:</p>
+<p>Each combination of values is one product. This makes four: two
+indicators, for windows that end 3 and 6 months after each fire.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tasks</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_task_generate.html">sev_task_generate</a></span><span class="op">(</span></span>
 <span>  satCode           <span class="op">=</span> <span class="st">"S2MSI"</span>,            <span class="co"># Sentinel-2</span></span>
@@ -214,6 +244,11 @@ Google project, so keep it private.</p>
 <span>  postFireRef       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">6</span><span class="op">)</span>             <span class="co"># windows that end 3 and 6 months after the fire</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/sev_job_plan.html">sev_job_plan</a></span><span class="op">(</span><span class="va">tasks</span>, count <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>         <span class="co"># fires and expected cost; nothing runs</span></span></code></pre></div>
+<p>Not sure what to choose? Sentinel-2, <code>NBR</code> and
+<code>RBR</code> are a good start for recent fires: since 2018 in
+Europe, and since about 2020 elsewhere. <a href="satellites.html">Choose
+the satellite and the index</a> has the other options, and <a href="methods.html">How severity is calculated</a> explains the
+indicators and the time windows.</p>
 </div>
 <div class="section level2">
 <h2 id="run">4. Run<a class="anchor" aria-label="anchor" href="#run"></a>
@@ -224,8 +259,8 @@ Google project, so keep it private.</p>
 <p>You can stop R at any time. Run <code><a href="../reference/sev_job_run.html">sev_job_run()</a></code> again and
 it continues: nothing that was sent is paid for twice.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/sev_job_list.html">sev_job_list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/sev_job_list.html">sev_job_products</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/sev_job_list.html">sev_job_list</a></span><span class="op">(</span><span class="op">)</span>       <span class="co"># the state of the jobs</span></span>
+<span><span class="fu"><a href="../reference/sev_job_list.html">sev_job_products</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># the files that are ready</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="use-the-raster">5. Use the raster<a class="anchor" aria-label="anchor" href="#use-the-raster"></a>
@@ -234,349 +269,48 @@ it continues: nothing that was sent is paid for twice.</p>
 <code class="sourceCode R"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu"><a href="../reference/sev_job_list.html">sev_job_products</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">layer</span> <span class="op">==</span> <span class="st">"RBR"</span><span class="op">)</span><span class="op">$</span><span class="va">path</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
 <span><span class="va">rbr</span>  <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10000</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">rbr</span><span class="op">)</span></span></code></pre></div>
-<p>Values are stored multiplied by 10000. Areas outside the fires, and
-pixels without clear images, have no data. A metadata file is next to
-each raster. It has the satellite images, masks, time windows, region,
-rules for dates and version that were used.</p>
-</div>
-<div class="section level2">
-<h2 id="the-same-without-code">The same without code<a class="anchor" aria-label="anchor" href="#the-same-without-code"></a>
-</h2>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/sev_app.html">sev_app</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>Log in to Google once before, as in <code><a href="../articles/setup.html">vignette("setup")</a></code>.
-The app goes through five steps, and the line at the top says which one
-is next:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Setup.</strong> Choose the project folder and write your
-Google Cloud project. To use only part of a dataset, draw a region on
-the map. <em>Names and version of the products</em> has the first and
-last parts of the file names: see <a href="#version-of-the-products">below</a>. <em>Project and contact
-details for the metadata</em> says who made the products: see <a href="#project-and-contact-details">below</a>.</li>
-<li>
-<strong>Fires.</strong> This page has two parts:
-<ul>
-<li>
-<em>Choose the burned areas</em>: a file, one of your Earth Engine
-assets, or a public dataset. Check that the dates are read well: the
-page shows one of them, for example “10/01/2020 is read as 10 January
-2020”, and the first and last day. If the file has no dates, choose the
-day of each fire in the calendar (up to 20 fires). <strong>Use these
-fires</strong> adds them to the project. For an asset, it also asks
-Google how many fires each year has, and shows the last year on the map.
-Each dataset needs its own code, because the code is part of the file
-names.</li>
-<li>
-<em>Check them on the map (optional)</em>: only shows the fires, and
-calculates nothing. Columns show how many fires each year has.
-<strong>Plan these fires</strong> takes the dataset, the year and the
-smallest size to the next page.</li>
-</ul>
-</li>
-<li>
-<strong>Plan.</strong> Choose satellite, index, years and time
-windows, up to 10 years after the fire. The box <em>Which dates do these
-windows cover?</em> shows an example. <strong>Count fires and
-cost</strong> asks Earth Engine for the expected cost. <em>Divide the
-work in batches</em> can stay in Automatic:
-<code><a href="../articles/catalogues.html">vignette("catalogues")</a></code> compares the options. To follow one
-fire, click it on the map of the Fires page.</li>
-<li>
-<strong>Jobs.</strong> Use <strong>Run</strong>. A bar at the top of
-every page shows what is happening, and a window says when the work
-finished. You can close the page, the app and R, and the work goes on.
-Keep the computer on, awake and connected.
-<ul>
-<li>Long lists are shown in pages: choose 10, 20, 50, 100 or all rows
-per page, click the name of a column to change the order, and use the
-search to find, for example, <code>failed</code> or <code>2018</code>.
-<strong>Select all</strong> takes the jobs of all pages, or only those
-that the search found.</li>
-<li>The red buttons remove jobs from the list, after a question:
-<strong>Remove from the list</strong> those that are selected, and
-<strong>Remove all finished</strong> those with the status
-<em>Done</em>. The product files are kept, and stay in the Products
-page. The messages, the list of fires and the cost are deleted, and a
-job that is added again is calculated again.</li>
-</ul>
-</li>
-<li>
-<strong>Products.</strong> See the rasters on the map, and open
-their folder. <em>File metadata</em>, below the map, says how the chosen
-file was made, in groups such as satellite images and time windows. To
-see the field names used in the files, tick the box at its top.</li>
-</ol>
-<p>The <strong>?</strong> next to each field says what it does and which
-value to use if in doubt. The app uses the same project folder as R
-code, so you can go on in R:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config_read.html">sev_config_read</a></span><span class="op">(</span><span class="st">"my-folder/severus.yml"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/sev_job_list.html">sev_job_list</a></span><span class="op">(</span>config <span class="op">=</span> <span class="va">config</span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="what-the-app-is-doing">What the app is doing<a class="anchor" aria-label="anchor" href="#what-the-app-is-doing"></a>
-</h3>
-<p>R does one thing at a time, so the page does not answer while it
-waits for Google. A box in the corner then shows what is happening:</p>
-<div class="float">
-<img src="figures/loading.jpg" style="width:100.0%" alt="The Fires page while the shapes of 860 fires are downloaded. The box in the corner has the steps, how much is ready and the time."><div class="figcaption">The Fires page while the shapes of 860 fires are
-downloaded. The box in the corner has the steps, how much is ready and
-the time.</div>
-</div>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>What you see</th>
-<th>What it means</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>Logo of Google Earth Engine</td>
-<td>Done at Google, or read from there. A button with the logo asks
-something to Google</td>
-</tr>
-<tr class="even">
-<td>Small computer</td>
-<td>Done on the computer where R is running</td>
-</tr>
-<tr class="odd">
-<td>Ring that turns around one of them</td>
-<td>It is going on. Wait: other buttons answer when it ends</td>
-</tr>
-<tr class="even">
-<td>
-<em>Connect</em> or <em>Connected</em>, at the top</td>
-<td>If the app is connected to Google. It connects by itself when it is
-needed, once each time it is opened</td>
-</tr>
-<tr class="odd">
-<td>Red box</td>
-<td>Something failed. It says in which step and why, and stays until you
-close it</td>
-</tr>
-</tbody>
-</table>
-<p>Reading the fires of an asset can take from some seconds to some
-minutes: they come in parts of 200, and shapes with many points are
-slower. To make it faster, choose fewer years, a larger <em>Smallest
-fire</em>, or a region in the Setup page. None of this makes products.
-That only happens with <strong>Run</strong> in the Jobs page and
-<strong>Start</strong> in the Plan page, which work in the background
-and show their progress in a bar at the top.</p>
-</div>
-<div class="section level3">
-<h3 id="see-the-jobs-again-after-closing-the-app">See the jobs again after closing the app<a class="anchor" aria-label="anchor" href="#see-the-jobs-again-after-closing-the-app"></a>
-</h3>
-<p>Jobs are saved in the project folder, and not in the app. Open the
-app with that folder:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/sev_app.html">sev_app</a></span><span class="op">(</span><span class="st">"my-folder"</span><span class="op">)</span></span></code></pre></div>
-<p>Or open <code><a href="../reference/sev_app.html">sev_app()</a></code> and use <strong>Browse</strong> in the
-Setup page. It starts with your recent projects: one click opens the
-project, with its jobs. If the work is still going on, the bar at the
-top appears again. If it ended, the jobs are <em>Done</em> in the Jobs
-page, and the files are in the Products page.</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>What happened</th>
-<th>What to do</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>You closed the page, the app or R</td>
-<td>Nothing. The work goes on. Open the app to see it</td>
-</tr>
-<tr class="even">
-<td>The computer was turned off or lost the connection</td>
-<td>Open the app and use <strong>Run</strong> again. Exports that were
-sent are found in Earth Engine and downloaded, and are not paid
-twice</td>
-</tr>
-<tr class="odd">
-<td>You want to see it without the app</td>
-<td>
-<code>sev_job_running(config)</code>,
-<code>sev_job_list(config = config)</code> and
-<code>sev_job_log(config = config)</code>
-</td>
-</tr>
-<tr class="even">
-<td>You want to see what Google is doing</td>
-<td>The <a href="https://code.earthengine.google.com/tasks" class="external-link">list of
-tasks of Earth Engine</a> has the exports of your Google Cloud project.
-This package is still needed to download and join them</td>
-</tr>
-<tr class="odd">
-<td>The app says that two datasets have the same code</td>
-<td>Choose the one to keep, and the project opens. Jobs and products do
-not change</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<div class="section level2">
-<h2 id="version-of-the-products">Version of the products<a class="anchor" aria-label="anchor" href="#version-of-the-products"></a>
-</h2>
-<p>The last part of a file name is the version, such as <code>v03</code>
-in
-<code>SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif</code>.
-Choose it in the Setup page of the app, or in the settings:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config.html">sev_config</a></span><span class="op">(</span>productVersion <span class="op">=</span> <span class="st">"v04"</span>, productVersionFull <span class="op">=</span> <span class="st">"v4.1.0"</span><span class="op">)</span>   <span class="co"># and the other settings</span></span>
-<span><span class="fu"><a href="../reference/sev_version_check.html">sev_version_check</a></span><span class="op">(</span><span class="va">config</span><span class="op">)</span><span class="op">$</span><span class="va">message</span></span></code></pre></div>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th></th>
-<th>Rule</th>
-<th>Where</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>productVersion</code></td>
-<td>
-<code>v</code> and two digits, from <code>v01</code> to
-<code>v99</code>: the major version</td>
-<td>File name and metadata</td>
-</tr>
-<tr class="even">
-<td><code>productVersionFull</code></td>
-<td>
-<code>v</code> and three numbers, major.minor.patch. The first is
-the same as above</td>
-<td>Only in the metadata</td>
-</tr>
-</tbody>
-</table>
-<p>Other forms are refused. The version is also compared with the
-products of the project: you get a warning if it is lower than the last
-one or skips a number.</p>
-<p>Use a new version when the method or the burned areas change so much
-that the new products should not be mixed with the old ones. It is only
-for new jobs, which are calculated again and use quota. Jobs and files
-that exist keep their version.</p>
-</div>
-<div class="section level2">
-<h2 id="project-and-contact-details">Project and contact details<a class="anchor" aria-label="anchor" href="#project-and-contact-details"></a>
-</h2>
-<p>Each product has metadata files that say how it was made
-(<code>.meta.txt</code>, <code>.meta.csv</code> and
-<code>.meta.json</code>). They can also say which project it belongs to,
-and who to contact. These five fields are empty until you write
-them:</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>Field in the metadata</th>
-<th>Setting</th>
-<th>Example</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>ProjectName</code></td>
-<td><code>projectName</code></td>
-<td>Fires of the Alps</td>
-</tr>
-<tr class="even">
-<td><code>ProjectWebsite</code></td>
-<td><code>projectWebsite</code></td>
-<td><a href="https://example.org" class="external-link uri">https://example.org</a></td>
-</tr>
-<tr class="odd">
-<td><code>ContactEntity</code></td>
-<td><code>contactEntity</code></td>
-<td>Fire Ecology Group, Example University</td>
-</tr>
-<tr class="even">
-<td><code>ContactAddress</code></td>
-<td><code>contactAddress</code></td>
-<td>1 Example Street, Example City</td>
-</tr>
-<tr class="odd">
-<td><code>ContactEmail</code></td>
-<td><code>contactEmail</code></td>
-<td><a href="mailto:contact@example.org" class="email">contact@example.org</a></td>
-</tr>
-</tbody>
-</table>
-<p>All are optional. Metadata files go with the products when you share
-them, so only write what can be public.</p>
-<p>There are three ways to set them. All change the same file,
-<code>severus.yml</code> in the project folder:</p>
-<ol style="list-style-type: decimal">
-<li><p><strong>In the app.</strong> Open the Setup page, then
-<em>Project and contact details for the metadata</em>, write them and
-save.</p></li>
-<li>
-<p><strong>In R</strong>, for a project that exists:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config_read.html">sev_config_read</a></span><span class="op">(</span><span class="st">"my-folder/severus.yml"</span><span class="op">)</span></span>
-<span><span class="va">config</span><span class="op">$</span><span class="va">projectName</span>  <span class="op">&lt;-</span> <span class="st">"Fires of the Alps"</span></span>
-<span><span class="va">config</span><span class="op">$</span><span class="va">contactEmail</span> <span class="op">&lt;-</span> <span class="st">"contact@example.org"</span></span>
-<span><span class="fu"><a href="../reference/sev_config_read.html">sev_config_write</a></span><span class="op">(</span><span class="va">config</span>, <span class="st">"my-folder/severus.yml"</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>For a new project, they are arguments of
-<code><a href="../reference/sev_config.html">sev_config()</a></code>.</p>
-</li>
-<li>
-<p><strong>In a text editor.</strong> Close the app, open
-<code>severus.yml</code>, and add these lines, or change them if they
-are already there. Save it as UTF-8:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">projectName</span><span class="kw">:</span><span class="at"> Fires of the Alps</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">projectWebsite</span><span class="kw">:</span><span class="at"> https://example.org</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="fu">contactEntity</span><span class="kw">:</span><span class="at"> Fire Ecology Group, Example University</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="fu">contactAddress</span><span class="kw">:</span><span class="at"> 1 Example Street, Example City</span></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="fu">contactEmail</span><span class="kw">:</span><span class="at"> contact@example.org</span></span></code></pre></div>
-</li>
-</ol>
-<p>They are used in the products that are made from then on. To write
-them in products that you already have, use <strong>Write them there
-too</strong> in the same part of the Setup page, or:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config_read.html">sev_config_read</a></span><span class="op">(</span><span class="st">"my-folder/severus.yml"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/sev_meta_update.html">sev_meta_update</a></span><span class="op">(</span>config <span class="op">=</span> <span class="va">config</span><span class="op">)</span>   <span class="co"># only these fields change; nothing is calculated</span></span></code></pre></div>
-<p>To remove a detail from those files too, such as an old email, use
-<code>empty = TRUE</code>. The app always does it, after showing what
-will be written.</p>
+<p>The files have the values multiplied by 10000, so the code divides
+them. Higher values are more severe. Areas outside the fires, and pixels
+without clear images, have no data. <a href="products.html">Files, names
+and metadata</a> explains the file names and the metadata next to each
+raster.</p>
 </div>
 <div class="section level2">
 <h2 id="next">Next<a class="anchor" aria-label="anchor" href="#next"></a>
 </h2>
-<ul>
-<li>
-<code><a href="../articles/setup.html">vignette("setup")</a></code>: Earth Engine, <code>rgee</code>,
-Google Drive, and what to do when something fails.</li>
-<li>
-<code><a href="../articles/methods.html">vignette("methods")</a></code>: how severity is calculated, and
-its limits.</li>
-<li>
-<code><a href="../articles/satellites.html">vignette("satellites")</a></code>: which satellite and index to
-use.</li>
-<li>
-<code><a href="../articles/catalogues.html">vignette("catalogues")</a></code>: many fires, many years, and the
-quota.</li>
-<li>
-<code><a href="../articles/follow.html">vignette("follow")</a></code>: follow one fire for months or
-years.</li>
-<li>
-<code><a href="../articles/servers.html">vignette("servers")</a></code>: work on a server, or with scripts
-that run without you.</li>
-</ul>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>If you want to</th>
+<th>Read</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Do the same without code</td>
+<td><a href="app.html">Use the app</a></td>
+</tr>
+<tr class="even">
+<td>Understand the numbers, and their limits</td>
+<td><a href="methods.html">How severity is calculated</a></td>
+</tr>
+<tr class="odd">
+<td>Choose another satellite or index, or write your own</td>
+<td><a href="satellites.html">Choose the satellite and the
+index</a></td>
+</tr>
+<tr class="even">
+<td>Calculate many fires and years</td>
+<td><a href="catalogues.html">Large catalogues and the quota</a></td>
+</tr>
+<tr class="odd">
+<td>See how one fire changes over months or years</td>
+<td><a href="follow.html">Follow a fire over time</a></td>
+</tr>
+</tbody>
+</table>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

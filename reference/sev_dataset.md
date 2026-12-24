@@ -46,7 +46,7 @@ sev_dataset(
   Field with the year of each fire, if there is one. Otherwise the year
   is taken from the ignition date. If your fire year does not start in
   January, this field must hold the fire year: see
-  [`sev_fire_year()`](https://joaofgoncalves.github.io/severus/reference/sev_fire_year.md).
+  [`sev_fire_year()`](https://joaogoncalves.cc/severus/reference/sev_fire_year.md).
   Only for assets: with a file, the year always comes from the ignition
   date.
 
@@ -92,7 +92,7 @@ sev_dataset(
 
   Field with the quality of the dates, or one value for all fires, such
   as `"approximate"`.
-  [`sev_fires_check()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_check.md)
+  [`sev_fires_check()`](https://joaogoncalves.cc/severus/reference/sev_fires_check.md)
   reports the dates that are not `"exact"`.
 
 ## Value

@@ -3,7 +3,7 @@
 Brings the polygons of one fire year to R, from any dataset in the
 settings: an Earth Engine asset or a file. Use it to look at the fires,
 to check them or to follow some of them with
-[`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md).
+[`sev_monitor_fire()`](https://joaogoncalves.cc/severus/reference/sev_monitor_fire.md).
 
 ## Usage
 
@@ -43,12 +43,12 @@ sev_fires_get(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 
 Same as
-[`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md),
+[`sev_fires_read()`](https://joaogoncalves.cc/severus/reference/sev_fires_read.md),
 sorted by date. `region` in the settings is used. Broken polygons of an
 asset, which cover the whole world, are left out with a warning.
 

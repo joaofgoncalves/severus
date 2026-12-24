@@ -9,13 +9,9 @@ changed after its fire. It works for one fire or for a catalogue with
 thousands, from R code or from an app.
 
 ![Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
-started](reference/figures/severity.png)
-
-Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
-started
-
-*Severity (RBR) of a fire in Evia, Greece, 3, 12 and 24 months after it
-started. [Example 1](#example-1-follow-one-fire) makes these maps.*
+started](reference/figures/severity.png)*Severity (RBR) of a fire in
+Evia, Greece, 3, 12 and 24 months after it started. [Example
+1](#example-1-follow-one-fire) makes these maps.*
 
 - **Every fire has its own dates.** The time windows are counted from
   the day when each fire started, so all fires are measured after the
@@ -27,12 +23,17 @@ started. [Example 1](#example-1-follow-one-fire) makes these maps.*
 - **Work is not lost.** Jobs continue after a crash, and nothing that
   was sent is paid for twice.
 
+**[Read the guides](https://joaogoncalves.cc/severus/articles/)** · [Set
+up](#set-up) · [Use the app](#use-the-app) ·
+[Examples](#example-1-follow-one-fire) · [Help of the
+functions](https://joaogoncalves.cc/severus/reference/)
+
 ## Set up
 
 You do this once. The guide **[Set up Earth Engine, rgee and Google
-Drive](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd)**
-explains every step, the costs, how to keep your account safe, and what
-to do when something fails.
+Drive](https://joaogoncalves.cc/severus/articles/setup.html)** explains
+every step, the costs, how to keep your account safe, and what to do
+when something fails.
 
 **1. Prepare Google.** With a Google account:
 
@@ -54,8 +55,13 @@ Engine, and what the app and Google Drive need:
 ``` r
 
 install.packages("pak")
-pak::pak("joaofgoncalves/severus", dependencies = TRUE)
+pak::pak("url::https://github.com/joaofgoncalves/severus/releases/latest/download/severus.tar.gz",
+         dependencies = TRUE)
 ```
+
+This is the last released version, with its guides. The newest changes,
+less tested and without the guides, are in the development version:
+`pak::pak("joaofgoncalves/severus", dependencies = TRUE)`.
 
 **3. Install Python for rgee.** You do not need to know Python:
 
@@ -80,7 +86,7 @@ sev_connect(config)
 
 The login is saved. If R is on a server, or your scripts run without
 you, see [Servers, scripts and other ways to log
-in](https://joaofgoncalves.github.io/severus/vignettes/servers.Rmd).
+in](https://joaogoncalves.cc/severus/articles/servers.html).
 
 **5. Check.** This says what is ready and how to fix the rest:
 
@@ -122,7 +128,7 @@ the **?** next to each field explains it:
     years after the fire. You see at once how many files they make and,
     if you ask, the expected cost. You can also choose in how many
     batches the work is divided: [Large catalogues and the
-    quota](https://joaofgoncalves.github.io/severus/vignettes/catalogues.Rmd)
+    quota](https://joaogoncalves.cc/severus/articles/catalogues.html)
     compares their cost and time.
 4.  **Jobs.** Run them. A bar shows what is happening, and a window says
     when the work finished. You can close the app and R, but keep the
@@ -137,7 +143,8 @@ While the app waits for an answer, a box in the corner shows the steps,
 how much is ready and the time, so you know that it is not stuck.
 
 The app and R code use the same project folder, so you can change
-between them.
+between them. The guide [Use the
+app](https://joaogoncalves.cc/severus/articles/app.html) has every step.
 
 ## Example 1: follow one fire
 
@@ -163,7 +170,7 @@ terra::plot(terra::rast(m$rasters$path[1]) / 10000)
 ```
 
 For your own fire, read it from a file, and use the same
-[`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md):
+[`sev_monitor_fire()`](https://joaogoncalves.cc/severus/reference/sev_monitor_fire.md):
 
 ``` r
 
@@ -171,11 +178,11 @@ fire <- sev_fires_read("my_fire.gpkg", dateField = "day", dateFormat = "dd/MM/yy
 ```
 
 To see the periods and the expected cost first, use
-[`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md).
+[`sev_monitor_plan()`](https://joaogoncalves.cc/severus/reference/sev_monitor_plan.md).
 Run it again after some months to add the new periods. A table of
 metrics and an unburned area for comparison are optional: see the guide
 [Follow a fire over
-time](https://joaofgoncalves.github.io/severus/vignettes/follow.Rmd).
+time](https://joaogoncalves.cc/severus/articles/follow.html).
 
 ## Example 2: a catalogue of many years
 
@@ -244,62 +251,66 @@ says how each one was made:
 | `32755`           | Coordinate system (EPSG)                                |
 | `20261223`, `v03` | Day of the calculation and version of the method        |
 
+More in [Files, names and
+metadata](https://joaogoncalves.cc/severus/articles/products.html).
+
 Next to each product there is a metadata file that says how it was made:
 images, masks, time windows, region, rules for dates and version. To add
 your project, website and contact, use the Setup page of the app or
-[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md):
+[`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md):
 see
-[how](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#project-and-contact-details).
+[how](https://joaogoncalves.cc/severus/articles/products.html#project-and-contact-details).
 The version is chosen in the [same
-way](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#version-of-the-products).
+way](https://joaogoncalves.cc/severus/articles/products.html#version-of-the-products).
 
 ## What you can choose
 
 |  | Options |
 |----|----|
-| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or together), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md) |
-| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with [`sev_index()`](https://joaofgoncalves.github.io/severus/reference/sev_index.md) |
+| Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or together), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See [`sev_sensors()`](https://joaogoncalves.cc/severus/reference/sev_sensors.md) |
+| Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with [`sev_index()`](https://joaogoncalves.cc/severus/reference/sev_index.md) |
 | Severity indicators | Delta (as dNBR), relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) |
 | Time windows | That end 3, 6, 9 or 12 months after the fire, or any other number of months, up to 10 years in the app |
-| Ignition dates | Date fields, or text such as `2024-08-31`, `31/08/2024`, `08/31/2024` and `20240831`. See [all formats](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd#ignition-dates) |
+| Ignition dates | Date fields, or text such as `2024-08-31`, `31/08/2024`, `08/31/2024` and `20240831`. See [all formats](https://joaogoncalves.cc/severus/articles/severus.html#ignition-dates) |
 | Fires | Any file that GDAL reads, an Earth Engine asset, or the public datasets GlobFire, MTBS and EFFIS |
 
 ## Guides
 
-- [Set up Earth Engine, rgee and Google
-  Drive](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd)
-- [Get
-  started](https://joaofgoncalves.github.io/severus/vignettes/severus.Rmd):
-  from a file with fires to a raster
-- [How severity is
-  calculated](https://joaofgoncalves.github.io/severus/vignettes/methods.Rmd),
-  and its limits
-- [Choose the satellite and the
-  index](https://joaofgoncalves.github.io/severus/vignettes/satellites.Rmd)
-- [Large catalogues and the
-  quota](https://joaofgoncalves.github.io/severus/vignettes/catalogues.Rmd)
-- [Follow a fire over
-  time](https://joaofgoncalves.github.io/severus/vignettes/follow.Rmd)
-- [Servers, scripts and other ways to log
-  in](https://joaofgoncalves.github.io/severus/vignettes/servers.Rmd),
-  for advanced use
+All the guides are on the
+[website](https://joaogoncalves.cc/severus/articles/), with the [help of
+every function](https://joaogoncalves.cc/severus/reference/).
 
-What changed in each version is in
-[NEWS](https://joaofgoncalves.github.io/severus/NEWS.md). Problems and
-ideas are welcome in the
+| If you want to | Read |
+|----|----|
+| Prepare Google, R and Python, or solve a problem with them | [Set up Earth Engine, rgee and Google Drive](https://joaogoncalves.cc/severus/articles/setup.html) |
+| Go from a file with fires to a raster, in R | [Get started](https://joaogoncalves.cc/severus/articles/severus.html) |
+| Do the same without code | [Use the app](https://joaogoncalves.cc/severus/articles/app.html) |
+| Understand the numbers, and their limits | [How severity is calculated](https://joaogoncalves.cc/severus/articles/methods.html) |
+| Decide which images and index to use, or write your own index | [Choose the satellite and the index](https://joaogoncalves.cc/severus/articles/satellites.html) |
+| Read the file names, or add your project and contact to the files | [Files, names and metadata](https://joaogoncalves.cc/severus/articles/products.html) |
+| Calculate many fires and years, and know the cost | [Large catalogues and the quota](https://joaogoncalves.cc/severus/articles/catalogues.html) |
+| See how one fire changes over months or years | [Follow a fire over time](https://joaogoncalves.cc/severus/articles/follow.html) |
+| Work on a server, or with scripts that run without you | [Servers, scripts and other ways to log in](https://joaogoncalves.cc/severus/articles/servers.html) |
+
+They are also in R, without internet, if you installed a released
+version: `browseVignettes("severus")`.
+
+What changed in each version is in the
+[news](https://joaogoncalves.cc/severus/news/). Problems and ideas are
+welcome in the
 [issues](https://github.com/joaofgoncalves/severus/issues).
 
 ## Good to know
 
 - Calculations use the processing quota (EECU) of your Earth Engine
   account.
-  [`sev_eecu_usage()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_usage.md)
+  [`sev_eecu_usage()`](https://joaogoncalves.cc/severus/reference/sev_eecu_usage.md)
   shows how much of the month is used.
 - Every fire needs an ignition date. An approximate one works, but the
   result is then approximate too.
 - `severus.yml` has the ID of your Google Cloud project, and your logins
   are in the folder `.config/earthengine` of your user. [Keep them
-  private](https://joaofgoncalves.github.io/severus/vignettes/setup.Rmd#keep-your-account-safe).
+  private](https://joaogoncalves.cc/severus/articles/setup.html#keep-your-account-safe).
 
 ## Origin
 

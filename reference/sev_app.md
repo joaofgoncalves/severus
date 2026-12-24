@@ -16,7 +16,7 @@ sev_app(config = NULL, ...)
 - config:
 
   The folder of a project, or settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
   By default, `severus.yml` in the working folder if it exists, or the
   settings of the session.
 
@@ -33,9 +33,9 @@ Nothing. The app runs until it is closed.
 ## Details
 
 A line at the top says what the next step is, and the "?" next to each
-field explains it. See
-[`vignette("severus")`](https://joaofgoncalves.github.io/severus/articles/severus.md)
-for the five steps.
+field explains it. The guide [Use the
+app](https://joaogoncalves.cc/severus/articles/app.html) has the five
+steps.
 
 The logo of Google Earth Engine marks everything that is done at Google.
 While the app waits for an answer, the page does nothing else, and a box
@@ -58,7 +58,7 @@ open. It is a text file on this computer, in
 time.
 
 The app never asks for passwords. Use
-[`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
+[`sev_connect()`](https://joaogoncalves.cc/severus/reference/sev_connect.md)
 in R once before, to save the login.
 
 The app is meant for your own computer. Anyone who can open it can use

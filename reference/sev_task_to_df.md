@@ -32,7 +32,7 @@ task   <- sev_task_get(tasks, taskID = 1)
 sev_task_to_df(task)
 #>            taskParam                            taskValue
 #> 1             taskID                                    1
-#> 2            taskUID 674e0444-396d-4016-a1ea-879b2e4a9a47
+#> 2            taskUID 6a4dd859-3bd3-4d2d-8675-e9764ee0648c
 #> 3            satCode                                S2MSI
 #> 4          procLevel                                  L2A
 #> 5       modisProduct                                   NA

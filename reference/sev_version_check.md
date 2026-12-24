@@ -1,13 +1,13 @@
 # Check the version number of the products
 
 Every product has a version, `productVersion` in
-[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+[`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 It is the last part of the file name.
-[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md)
+[`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md)
 refuses numbers that do not follow the rules below, and
 `sev_version_check()` compares the version with those that the project
 already has.
-[`sev_job_add()`](https://joaofgoncalves.github.io/severus/reference/sev_job_add.md)
+[`sev_job_add()`](https://joaogoncalves.cc/severus/reference/sev_job_add.md)
 does it too, and warns.
 
 ## Usage
@@ -21,7 +21,7 @@ sev_version_check(config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

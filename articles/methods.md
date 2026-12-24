@@ -1,9 +1,11 @@
 # How severity is calculated
 
 Severity is the change of a spectral index from before to after the
-fire. Two choices define the method: **each fire is measured from its
-own ignition date**, and **the period before the fire is the same time
-of the year**.
+fire. This guide explains how it is measured, how reliable it is, and
+what it cannot say. Two choices define the method:
+
+- **each fire is measured from its own ignition date**;
+- **the period before the fire is the same time of the year**.
 
 ## Each fire has its own dates
 
@@ -16,23 +18,40 @@ Here the time window is counted from the day each fire started. With
 `postFireRef = 6` and `preFireRef = 3`, every fire is measured in months
 4 to 6 after its own ignition:
 
+![Time line of two fires, A of May 2023 and B of October 2023. Each one
+has a window of 3 months that ends 6 months after its own ignition date,
+and another on the same days one year
+before.](methods_files/figure-html/windows-1.png)
+
+Time windows of two fires. Each one is measured after the same time, and
+compared with the same days of the year before.
+
 | Fire | Started    | After the fire           | Before the fire          |
-|------|------------|--------------------------|--------------------------|
+|:-----|:-----------|:-------------------------|:-------------------------|
 | A    | 2023-05-10 | 2023-08-09 to 2023-11-05 | 2022-08-09 to 2022-11-05 |
 | B    | 2023-10-02 | 2024-01-01 to 2024-03-29 | 2023-01-01 to 2023-03-29 |
 
 This is true for one fire or for thousands. Fires are grouped by
 location to share exports, but never by date.
 
+### How months are counted
+
 Months count as 30 days, so all fires have windows of the same length.
 The day that closes a window (day 180 here) is not part of it.
 
 Windows can end up to 10 years after the fire in the app, and later in
 R. Because months have 30 days, long windows end a little before the
-anniversary of the fire: 5 or 6 days for 12 months, 26 or 27 for 60
-months, and 52 or 53 for 120 months. Before and after always cover the
-same days of the year, so this does not change the comparison. The Plan
-page of the app shows the dates for an example fire.
+anniversary of the fire:
+
+| Window that ends after | Days before the anniversary |
+|------------------------|-----------------------------|
+| 12 months              | 5 or 6                      |
+| 60 months              | 26 or 27                    |
+| 120 months             | 52 or 53                    |
+
+Before and after always cover the same days of the year, so this does
+not change the comparison. The Plan page of the app shows the dates for
+an example fire.
 
 ## The same time of the year
 
@@ -45,17 +64,19 @@ It is always before the fire, and in the year that ends on the day the
 fire started. For a window that ends 10 years after the fire, the two
 periods are 10 years apart.
 
-The longer the window, the more a change can have other causes, such as
-another fire, cutting or drought. Long windows are useful to see
-recovery, not to measure the damage of the fire.
+> The longer the window, the more a change can have other causes, such
+> as another fire, cutting or drought. **Long windows are useful to see
+> recovery, not to measure the damage of the fire.**
 
-MODIS and VIIRS images join 8 or 16 days. The ones used for the period
-before the fire always end before the ignition date. When the period is
-close to the fire, it moves back by up to 15 days and keeps its length.
+Two special cases:
 
-With `preFireType = "fixed"`, the window before the fire ends on the
-ignition date instead. Use it when the previous year is not a good
-reference, for example because of another fire.
+- **MODIS and VIIRS** images join 8 or 16 days. The ones used for the
+  period before the fire always end before the ignition date. When the
+  period is close to the fire, it moves back by up to 15 days and keeps
+  its length.
+- **`preFireType = "fixed"`** makes the window before the fire end on
+  the ignition date instead. Use it when the previous year is not a good
+  reference, for example because of another fire.
 
 ## From images to severity
 
@@ -86,10 +107,13 @@ Landsat 5 and 7 (TM and ETM+) see slightly different colours than
 Landsat 8 and 9 (OLI). When you join them with `satCode = "LTH"`, the
 reflectance of the first two is adjusted to OLI with the equations of
 [Roy et al. (2016)](https://doi.org/10.1016/j.rse.2015.12.024), one for
-each band. They were made with images of the United States, and were not
-tested in every region and vegetation type. If you compare years with
-different satellites and look for small changes, check them in your area
-first. With only one satellite, such as `"L8OLI"`, nothing is adjusted.
+each band. With only one satellite, such as `"L8OLI"`, nothing is
+adjusted.
+
+> The equations were made with images of the United States, and were not
+> tested in every region and vegetation type. If you compare years with
+> different satellites and look for small changes, check them in your
+> area first.
 
 ## Clouds
 
@@ -101,13 +125,13 @@ first. With only one satellite, such as `"L8OLI"`, nothing is adjusted.
 | MODIS | `StateQA` or `SummaryQA` |
 | VIIRS | `pixel_reliability` |
 
-Sentinel-2 has an older mask, `QA60`. From January 2022 to February 2024
-it marks most clouds as clear, so products of those years made with it
-should be calculated again.
+**An older mask of Sentinel-2.** From January 2022 to February 2024,
+`QA60` marks most clouds as clear, so products of those years made with
+it should be calculated again.
 
-In cold regions, use `maskSnow = TRUE`. With snow on the ground before
-and after, a fire cannot be seen. VIIRS and the MODIS vegetation
-products always leave snow out.
+> **In cold regions, use `maskSnow = TRUE`.** With snow on the ground
+> before and after, a fire cannot be seen. VIIRS and the MODIS
+> vegetation products always leave snow out.
 
 ## Where fires overlap
 
@@ -118,9 +142,10 @@ each pixel belongs to.
 ## How reliable is each pixel?
 
 `extraLayers = c("NPRE", "NPOST")` saves the number of clear images
-before and after the fire. This number matters. In 135 fires of 2020 in
-western Iberia, the median RBR of each fire in Landsat 8 was compared
-with the one in Sentinel-2:
+before and after the fire. This number matters: with few images, two
+satellites agree less. In 135 fires of 2020 in western Iberia, the
+median RBR of each fire in Landsat 8 was compared with the one in
+Sentinel-2:
 
 | Clear Landsat images in the window with fewer | Fires | Correlation | Typical difference in RBR |
 |----|----|----|----|
@@ -142,15 +167,15 @@ value: no change.
   such as “high severity” need thresholds for your area, so the package
   does not give any.
 - Harvests, drought and grazing also change the index. An unburned area
-  nearby helps to see them: see
-  [`vignette("follow")`](https://joaofgoncalves.github.io/severus/articles/follow.md).
+  nearby helps to see them: see [Follow a fire over
+  time](https://joaogoncalves.cc/severus/articles/follow.html#when-to-trust-the-control).
 - A wrong ignition date moves both windows. A date that is late by a few
   days matters little; one that is early puts unburned images after the
   “fire”.
 - Windows that did not end yet give values that can still change.
-  [`sev_task_check()`](https://joaofgoncalves.github.io/severus/reference/sev_task_check.md)
+  [`sev_task_check()`](https://joaogoncalves.cc/severus/reference/sev_task_check.md)
   says when a product is complete, and jobs wait for that date unless
-  you use `provisional = TRUE`.
+  you use `provisional = TRUE`:
 
 ``` r
 

@@ -15,7 +15,7 @@ sev_fires_batch(fireTable, maxFires = 50, maxWidth = 150000, n = NULL)
 - fireTable:
 
   A data frame from
-  [`sev_fires_table()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_table.md).
+  [`sev_fires_table()`](https://joaogoncalves.cc/severus/reference/sev_fires_table.md).
 
 - maxFires:
 

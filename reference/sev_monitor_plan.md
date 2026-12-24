@@ -1,7 +1,7 @@
 # Periods and cost of following a fire
 
 Shows what
-[`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+[`sev_monitor_fire()`](https://joaogoncalves.cc/severus/reference/sev_monitor_fire.md)
 would calculate, before any quota is used. It does not connect to
 Google.
 
@@ -27,12 +27,12 @@ sev_monitor_plan(
 - fires:
 
   Fires from
-  [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md).
+  [`sev_fires_read()`](https://joaogoncalves.cc/severus/reference/sev_fires_read.md).
 
 - satCode, modisProduct, procLevel:
 
   Satellite. See
-  [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md).
+  [`sev_sensors()`](https://joaogoncalves.cc/severus/reference/sev_sensors.md).
 
 - baseIndex:
 
@@ -49,7 +49,7 @@ sev_monitor_plan(
 - control:
 
   Unburned area for comparison:
-  [`sev_control_ring()`](https://joaofgoncalves.github.io/severus/reference/sev_control_ring.md),
+  [`sev_control_ring()`](https://joaogoncalves.cc/severus/reference/sev_control_ring.md),
   or an `sf` object with your own polygon. If `NULL`, there is none.
 
 - provisional:
@@ -59,7 +59,7 @@ sev_monitor_plan(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
   If `crs` is `"auto"`, each fire gets the best projection for its
   location.
 

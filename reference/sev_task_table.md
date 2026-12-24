@@ -2,7 +2,7 @@
 
 This function creates an empty tasks table with predefined columns to
 store task-related information.
-[`sev_task_generate()`](https://joaofgoncalves.github.io/severus/reference/sev_task_generate.md)
+[`sev_task_generate()`](https://joaogoncalves.cc/severus/reference/sev_task_generate.md)
 makes one that is filled.
 
 ## Usage

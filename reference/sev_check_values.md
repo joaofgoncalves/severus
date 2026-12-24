@@ -1,7 +1,7 @@
 # Check Validity of Parameter Values
 
 Checks the values of a task parameter against
-[`sev_task_values()`](https://joaofgoncalves.github.io/severus/reference/sev_task_values.md).
+[`sev_task_values()`](https://joaogoncalves.cc/severus/reference/sev_task_values.md).
 
 ## Usage
 
@@ -26,7 +26,7 @@ sev_check_values(value, what, verbose = TRUE, config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

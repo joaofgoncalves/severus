@@ -5,17 +5,20 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Servers, scripts and other ways to log in • severus</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Servers, scripts and other ways to log in">
+<meta name="description" content="For advanced use: SSH, scheduled scripts, service accounts and containers.">
+<meta property="og:description" content="For advanced use: SSH, scheduled scripts, service accounts and containers.">
+<style>.caption, .figcaption { font-size: 0.875rem; color: var(--bs-secondary-color); margin: 0.25rem 0 1.5rem; }</style>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
@@ -33,9 +36,17 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/app.html">Use the app</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Understand the results</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
     <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/products.html">Files, names and metadata</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Go further</h6></li>
     <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
     <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
     <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
@@ -48,6 +59,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -70,12 +89,16 @@
 
     
     
-<p>If R is on your own computer, you do not need this guide:
-<code><a href="../reference/sev_connect.html">sev_connect()</a></code> opens the browser, and that is all. Read it
-if R is on a server, if your scripts run without you, or if your
-organisation has its own rules to log in.</p>
-<p>First do the steps of <code><a href="../articles/setup.html">vignette("setup")</a></code>. Python and the
-packages must be installed on the computer where R runs.</p>
+<blockquote>
+<p><strong>If R is on your own computer, you do not need this
+guide:</strong> <code><a href="../reference/sev_connect.html">sev_connect()</a></code> opens the browser, and that
+is all.</p>
+</blockquote>
+<p>Read it if R is on a server, if your scripts run without you, or if
+your organisation has its own rules to log in.</p>
+<p>First do the steps of <a href="setup.html">Set up Earth Engine, rgee
+and Google Drive</a>. Python and the packages must be installed on the
+computer where R runs.</p>
 <div class="section level2">
 <h2 id="which-login-do-i-need">Which login do I need?<a class="anchor" aria-label="anchor" href="#which-login-do-i-need"></a>
 </h2>
@@ -235,8 +258,8 @@ so one core is enough.</li>
 the work must go on without anybody’s login. It is more work to prepare,
 and this way has been tested much less than the others: start with one
 small job.</p>
-<p>It cannot use your Google Drive, so it needs a bucket in Google Cloud
-Storage: see <code><a href="../articles/setup.html">vignette("setup")</a></code>.</p>
+<p>It cannot use your Google Drive, so it needs a <a href="setup.html#optional-google-cloud-storage">bucket in Google Cloud
+Storage</a>.</p>
 <ol style="list-style-type: decimal">
 <li>
 <a href="https://docs.cloud.google.com/iam/docs/service-accounts-create" class="external-link">Create
@@ -260,11 +283,14 @@ Earth Engine finds the account by itself:</p>
 <div class="section level3">
 <h3 id="on-another-computer">On another computer<a class="anchor" aria-label="anchor" href="#on-another-computer"></a>
 </h3>
-<p>You need a key file. <strong>Who has this file has the
-account</strong>, so Google recommends <a href="https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys" class="external-link">other
-ways</a> when they are possible. Keep it outside the project folder,
-readable only by the user that runs the script, and give its location in
-an environment variable:</p>
+<p>You need a key file.</p>
+<blockquote>
+<p><strong>Who has this file has the account</strong>, so Google
+recommends <a href="https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys" class="external-link">other
+ways</a> when they are possible.</p>
+</blockquote>
+<p>Keep it outside the project folder, readable only by the user that
+runs the script, and give its location in an environment variable:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">account</span> <span class="op">&lt;-</span> <span class="fu">rgee</span><span class="fu">::</span><span class="va"><a href="https://r-spatial.github.io/rgee/reference/ee.html" class="external-link">ee</a></span><span class="op">$</span><span class="fu">ServiceAccountCredentials</span><span class="op">(</span>key_file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"SEV_KEY_FILE"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -288,17 +314,19 @@ only you can read them:</li>
 </ul>
 <pre class="text"><code>chmod 700 ~/.config/earthengine</code></pre>
 <ul>
-<li>People can work in the same Google Cloud project, with the roles
-listed in <code><a href="../articles/setup.html">vignette("setup")</a></code>. They share its monthly
-quota.</li>
+<li>People can work in the same Google Cloud project, with <a href="setup.html#working-in-a-project-of-another-person">these
+roles</a>. They share its monthly quota.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="containers">Containers<a class="anchor" aria-label="anchor" href="#containers"></a>
 </h2>
-<p>Never put a login or a key in an image: everyone who gets the image
-gets the account. Give the folder when the container starts, for example
-with <code>docker run -v</code>, and keep it only on the server.</p>
+<blockquote>
+<p><strong>Never put a login or a key in an image:</strong> everyone who
+gets the image gets the account.</p>
+</blockquote>
+<p>Give the folder when the container starts, for example with
+<code>docker run -v</code>, and keep it only on the server.</p>
 <p>A container without a screen uses <code>"notebook"</code> by default.
 If the login is already in the folder, nothing is asked.</p>
 </div>

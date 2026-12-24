@@ -1,6 +1,26 @@
 # Choose the satellite and the index
 
+This guide helps to choose the satellite and the spectral index, and
+shows how to use an index of your own. If you only want a good start:
+Sentinel-2 (`S2MSI`) with `NBR`.
+
 ## Satellites
+
+| If you need | Use |
+|----|----|
+| Detail, for fires since 2018 in Europe, and since about 2020 elsewhere | `S2MSI` |
+| Fires since the 1980s | `LTH`: all Landsat satellites joined |
+| The best chance of clear images, for example in the tropics | `HLS`: Landsat and Sentinel-2 joined |
+| Very large areas and long series | `MOD` or `MYD`, and `VIIRS` for the years after |
+
+![Years with images of each satellite, from Landsat 5 in 1984 to the
+ones of today. The dates are in the table
+below.](satellites_files/figure-html/sensors-1.png)
+
+Years with images of each satellite, and pixel size. Arrows: still
+working.
+
+All the options, with their dates:
 
 | Code | MODIS product | Name | Pixel (m) | From | To |
 |:---|:---|:---|---:|:---|:---|
@@ -20,13 +40,6 @@
 | VIIRS |  | VIIRS of S-NPP and NOAA-21 | 500 | 2012-01-17 | now |
 | VNP13A1 |  | S-NPP/VIIRS | 500 | 2012-01-17 | now |
 | VJ213A1 |  | NOAA-21/VIIRS | 500 | 2023-02-10 | now |
-
-| If you need | Use |
-|----|----|
-| Detail, for fires since 2018 in Europe, and since about 2020 elsewhere | `S2MSI` |
-| Fires since the 1980s | `LTH`: all Landsat satellites joined |
-| The best chance of clear images, for example in the tropics | `HLS`: Landsat and Sentinel-2 joined |
-| Very large areas and long series | `MOD` or `MYD`, and `VIIRS` for the years after |
 
 Three things to know:
 
@@ -56,11 +69,12 @@ images, or none. You can:
 - save the number of clear images with
   `extraLayers = c("NPRE", "NPOST")`, and leave out pixels with too few.
 
-In cold regions, use `maskSnow = TRUE` and choose windows without snow.
-For a fire of June, those that end 3 and 15 months after it are in
-summer. Windows of winter will have no data.
-[`vignette("follow")`](https://joaofgoncalves.github.io/severus/articles/follow.md)
-has an example of what snow does.
+> **In cold regions, use `maskSnow = TRUE`** and choose windows without
+> snow. For a fire of June, those that end 3 and 15 months after it are
+> in summer. Windows of winter will have no data. The fire in Canada, in
+> [Follow a fire over
+> time](https://joaogoncalves.cc/severus/articles/follow.html#four-fires-in-four-climates),
+> shows what snow does.
 
 ## Spectral indices
 
@@ -86,9 +100,9 @@ NBR is the usual choice for burn severity. NDVI and EVI follow the green
 vegetation, which often recovers sooner. NDWI and `TCTW` follow the
 water in plants and soil.
 
-**Sign.** Severity is the index before the fire minus the one after. For
-most indices, burned areas have positive values. `BAI` and `DBSI` rise
-after a fire, so burned areas have negative values.
+> **Sign.** Severity is the index before the fire minus the one after.
+> For most indices, burned areas have positive values. `BAI` and `DBSI`
+> rise after a fire, so burned areas have negative values.
 
 ## Your own index
 

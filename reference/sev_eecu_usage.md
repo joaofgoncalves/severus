@@ -16,7 +16,7 @@ sev_eecu_usage(config = sev_config_get(), now = Sys.time())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md):
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md):
   `geeProject` and `eecuQuota`.
 
 - now:

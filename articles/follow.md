@@ -1,8 +1,10 @@
 # Follow a fire over time
 
-[`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+[`sev_monitor_fire()`](https://joaogoncalves.cc/severus/reference/sev_monitor_fire.md)
 makes a severity raster for each period after a fire, for as long as you
-want. The images come directly, so there are no jobs to manage.
+want. The images come directly, so there are no jobs to manage. This
+guide shows how to use it, and how to read the change with metrics and
+an unburned area.
 
 ## Rasters
 
@@ -26,7 +28,8 @@ limits show no change: GlobFire draws fires with pixels of 500 m, so its
 limits are not precise.
 
 Each period is compared with the same time of the year before the fire.
-The calculation is the same as in the catalogues.
+[The calculation](https://joaogoncalves.cc/severus/articles/methods.md)
+is the same as in the catalogues.
 
 `months` can be any number, such as 120 for 10 years. In the app, use
 **Follow a fire** in the Plan page.
@@ -37,7 +40,7 @@ you use `provisional = TRUE`.
 
 ## What it will cost
 
-[`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md)
+[`sev_monitor_plan()`](https://joaogoncalves.cc/severus/reference/sev_monitor_plan.md)
 shows the periods and the expected processing, before anything is
 calculated. It does not connect to Google. The app shows the same while
 you choose.
@@ -69,7 +72,7 @@ percentiles and the share of pixels with data. With `classes`, it also
 gives the area of each severity class.
 
 `control` is an area outside the fire, measured in the same way.
-[`sev_control_ring()`](https://joaofgoncalves.github.io/severus/reference/sev_control_ring.md)
+[`sev_control_ring()`](https://joaogoncalves.cc/severus/reference/sev_control_ring.md)
 makes a ring: `gap` keeps it away from the limit of the fire, where
 pixels are mixed. Use `exclude` to take out other fires, and
 `water = TRUE` to take out water. The app has a checkbox for each one.
@@ -95,7 +98,7 @@ from the fire and is 500 m wide.
 - **Canada.** Without a snow mask (dashed line), the fire seems to
   disappear in months 7 to 12: snow covers the ground in both years.
   With `maskSnow = TRUE` in
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md),
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md),
   winter has no data and the other periods are right. The package warns
   you if the fire is at more than 45 degrees of latitude.
 - **South Africa.** The burned area is back to its value of before in

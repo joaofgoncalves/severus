@@ -37,7 +37,7 @@ sev_crs_name(x)
 - x:
 
   An object of class `task`, from
-  [`sev_task_get()`](https://joaofgoncalves.github.io/severus/reference/sev_task_get.md).
+  [`sev_task_get()`](https://joaogoncalves.cc/severus/reference/sev_task_get.md).
 
 ## Value
 

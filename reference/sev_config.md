@@ -50,7 +50,7 @@ sev_config(
 
   Version of the products, at the end of every file name: `"v01"` to
   `"v99"`. A number, such as `4`, is also accepted. See
-  [`sev_version_check()`](https://joaofgoncalves.github.io/severus/reference/sev_version_check.md)
+  [`sev_version_check()`](https://joaogoncalves.cc/severus/reference/sev_version_check.md)
   for the rules.
 
 - productVersionFull:
@@ -61,20 +61,20 @@ sev_config(
 - datasets:
 
   One
-  [`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md)
+  [`sev_dataset()`](https://joaogoncalves.cc/severus/reference/sev_dataset.md)
   or a list of them.
 
 - indices:
 
   Your own spectral indices: one
-  [`sev_index()`](https://joaofgoncalves.github.io/severus/reference/sev_index.md)
+  [`sev_index()`](https://joaogoncalves.cc/severus/reference/sev_index.md)
   or a list of them.
 
 - crs:
 
   Coordinate system of the products: an EPSG code, or `"auto"` to choose
   one from `region` with
-  [`sev_crs_choose()`](https://joaofgoncalves.github.io/severus/reference/sev_crs_choose.md).
+  [`sev_crs_choose()`](https://joaogoncalves.cc/severus/reference/sev_crs_choose.md).
 
 - region:
 
@@ -86,7 +86,7 @@ sev_config(
   Month in which the fire year starts (1 to 12). Use 1 for calendar
   years, or for example 7 where the fire season crosses the new year. It
   is the default of
-  [`sev_fire_year()`](https://joaofgoncalves.github.io/severus/reference/sev_fire_year.md),
+  [`sev_fire_year()`](https://joaogoncalves.cc/severus/reference/sev_fire_year.md),
   and does not change the years already stored in a dataset.
 
 - s2CloudMask:
@@ -97,7 +97,7 @@ sev_config(
 - s2ClearScore:
 
   Minimum Cloud Score+ of a clear pixel, from 0 to 1. See
-  [`sev_mask_clouds_s2cs()`](https://joaofgoncalves.github.io/severus/reference/sev_mask_clouds_s2cs.md).
+  [`sev_mask_clouds_s2cs()`](https://joaogoncalves.cc/severus/reference/sev_mask_clouds_s2cs.md).
 
 - maskDilated:
 
@@ -123,8 +123,8 @@ sev_config(
   files are joined at the end. `"auto"` (recommended) uses `batchFires`
   and `batchWidth`; a number makes that many batches; `1` makes one
   export with all the fires, which can use several times more quota. The
-  products are the same.
-  [`vignette("catalogues")`](https://joaofgoncalves.github.io/severus/articles/catalogues.md)
+  products are the same. The guide [Large catalogues and the
+  quota](https://joaogoncalves.cc/severus/articles/catalogues.html#batches)
   compares cost and time.
 
 - batchFires:
@@ -172,7 +172,7 @@ sev_config(
 
   Monthly Earth Engine quota, in EECU-hours. Used for warnings, and to
   stop sending work: see
-  [`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md).
+  [`sev_job_run()`](https://joaogoncalves.cc/severus/reference/sev_job_run.md).
 
 - projectName, projectWebsite, contactEntity, contactAddress,
   contactEmail:
@@ -181,7 +181,7 @@ sev_config(
   products: a person or institution, its postal address and email. They
   are optional, and are written in the metadata next to each product,
   which others can read. See
-  [`sev_meta_update()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_update.md)
+  [`sev_meta_update()`](https://joaogoncalves.cc/severus/reference/sev_meta_update.md)
   for products that exist.
 
 ## Value
@@ -190,9 +190,9 @@ A list of class `sev_config`.
 
 ## See also
 
-[`sev_config_set()`](https://joaofgoncalves.github.io/severus/reference/sev_config_get.md)
+[`sev_config_set()`](https://joaogoncalves.cc/severus/reference/sev_config_get.md)
 to make the settings active, and
-[`sev_config_write()`](https://joaofgoncalves.github.io/severus/reference/sev_config_read.md)
+[`sev_config_write()`](https://joaogoncalves.cc/severus/reference/sev_config_read.md)
 to save them.
 
 ## Examples

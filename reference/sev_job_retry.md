@@ -28,12 +28,12 @@ sev_job_retry(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 
 The job numbers, invisibly. Use
-[`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md)
+[`sev_job_run()`](https://joaogoncalves.cc/severus/reference/sev_job_run.md)
 to run them.
 
 ## Examples

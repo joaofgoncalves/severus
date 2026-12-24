@@ -16,7 +16,7 @@ sev_mask_clouds_s2cs(img, threshold = 0.6, snow = FALSE)
 - img:
 
   An Earth Engine image from
-  [`sev_gee_collection()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_collection.md),
+  [`sev_gee_collection()`](https://joaogoncalves.cc/severus/reference/sev_gee_collection.md),
   with the `CS` band.
 
 - threshold:

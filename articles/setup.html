@@ -5,17 +5,20 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Set up Earth Engine, rgee and Google Drive • severus</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Set up Earth Engine, rgee and Google Drive">
+<meta name="description" content="What you do once before you start: Google Cloud, R, Python and the login.">
+<meta property="og:description" content="What you do once before you start: Google Cloud, R, Python and the login.">
+<style>.caption, .figcaption { font-size: 0.875rem; color: var(--bs-secondary-color); margin: 0.25rem 0 1.5rem; }</style>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
@@ -33,9 +36,17 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+<li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/setup.html">Set up Earth Engine, rgee and Google Drive</a></li>
+    <li><a class="dropdown-item" href="../articles/app.html">Use the app</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Understand the results</h6></li>
     <li><a class="dropdown-item" href="../articles/methods.html">How severity is calculated</a></li>
     <li><a class="dropdown-item" href="../articles/satellites.html">Choose the satellite and the index</a></li>
+    <li><a class="dropdown-item" href="../articles/products.html">Files, names and metadata</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Go further</h6></li>
     <li><a class="dropdown-item" href="../articles/catalogues.html">Large catalogues and the quota</a></li>
     <li><a class="dropdown-item" href="../articles/follow.html">Follow a fire over time</a></li>
     <li><a class="dropdown-item" href="../articles/servers.html">Servers, scripts and other ways to log in</a></li>
@@ -48,6 +59,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/joaofgoncalves/severus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -71,9 +90,14 @@
     
     
 <p>This guide prepares your computer and your Google account. You do it
-once. Each step has the essentials and a link to the official page,
-because Google changes its pages often. In the examples, replace
+once, in <strong>six steps</strong>. The parts after them are optional,
+or for when you need them. If a step does not work, see <a href="#if-something-fails">If something fails</a>.</p>
+<p>Each step has the essentials and a link to the official page, because
+Google changes its pages often. In the examples, replace
 <code>my-project</code> with your own project.</p>
+<div class="section level2">
+<h2 id="what-you-need">What you need<a class="anchor" aria-label="anchor" href="#what-you-need"></a>
+</h2>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -136,6 +160,7 @@ because Google changes its pages often. In the examples, replace
 </tr>
 </tbody>
 </table>
+</div>
 <div class="section level2">
 <h2 id="create-a-google-cloud-project">1. Create a Google Cloud project<a class="anchor" aria-label="anchor" href="#create-a-google-cloud-project"></a>
 </h2>
@@ -212,10 +237,20 @@ plans</a>.</p>
 use, but is optional. Rtools is not needed.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"joaofgoncalves/severus"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><code>dependencies = TRUE</code> also installs the packages of the
-app and <code>googledrive</code>, which downloads the results.
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"url::https://github.com/joaofgoncalves/severus/releases/latest/download/severus.tar.gz"</span>,</span>
+<span>         dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>This installs the last version that was released, with these guides.
+<code>dependencies = TRUE</code> also installs the packages of the app
+and <code>googledrive</code>, which downloads the results.
 <code>rgee</code> is installed too.</p>
+<p>To see the list of guides without internet:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/browseVignettes.html" class="external-link">browseVignettes</a></span><span class="op">(</span><span class="st">"severus"</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Development version.</strong> It has the newest changes,
+which are less tested. It is installed without the guides, but you can
+read them on the <a href="https://joaogoncalves.cc/severus/articles/">website</a>:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"joaofgoncalves/severus"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="install-python-for-rgee">4. Install Python for rgee<a class="anchor" aria-label="anchor" href="#install-python-for-rgee"></a>
@@ -224,39 +259,42 @@ app and <code>googledrive</code>, which downloads the results.
 environment for it, so other programs are not affected.</p>
 <p>On <strong>Windows</strong>, install Miniconda first, and restart
 R:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">reticulate</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/reticulate/reference/install_miniconda.html" class="external-link">install_miniconda</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Then, on <strong>any system</strong>:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">rgee</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/rgee/reference/ee_install.html" class="external-link">ee_install</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Answer yes to the questions, and <strong>restart R</strong>. The
 location of Python is saved in your <code>.Renviron</code> file, so this
 is done only once.</p>
+<blockquote>
+<p><strong>If you already have an environment called <code>rgee</code>,
+<code>ee_install()</code> deletes it and makes it again.</strong> To
+keep yours, use the option below.</p>
+</blockquote>
 <ul>
-<li>
-<code>ee_install()</code> makes an environment called
-<code>rgee</code>. If you already have one with that name, <strong>it is
-deleted and made again</strong>. To keep yours, use the option
-below.</li>
 <li>On macOS and Linux, if no Python is found, use
 <code><a href="https://rstudio.github.io/reticulate/reference/install_python.html" class="external-link">reticulate::install_python()</a></code> first.</li>
 <li>Large companies may need a licence for Miniconda: see the <a href="https://www.anaconda.com/legal/terms/terms-of-service" class="external-link">Anaconda
 terms</a>.</li>
 </ul>
-<p><strong>If you already use Python</strong>, add the library to it in
-a terminal:</p>
+<div class="section level3">
+<h3 id="if-you-already-use-python">If you already use Python<a class="anchor" aria-label="anchor" href="#if-you-already-use-python"></a>
+</h3>
+<p>Add the library to it in a terminal:</p>
 <pre class="text"><code>python -m pip install earthengine-api numpy</code></pre>
-<p>and tell <code>rgee</code> where that Python is:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>Then tell <code>rgee</code> where that Python is:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">rgee</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/rgee/reference/ee_install_set_pyenv.html" class="external-link">ee_install_set_pyenv</a></span><span class="op">(</span>py_path <span class="op">=</span> <span class="st">"path/to/python"</span>, py_env <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 <p>More: the <a href="https://github.com/r-spatial/rgee" class="external-link">rgee page</a>
 and <a href="https://rstudio.github.io/reticulate/articles/versions.html" class="external-link">Python
 versions in reticulate</a>.</p>
 </div>
+</div>
 <div class="section level2">
 <h2 id="log-in-to-google">5. Log in to Google<a class="anchor" aria-label="anchor" href="#log-in-to-google"></a>
 </h2>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/joaofgoncalves/severus" class="external-link">severus</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config.html">sev_config</a></span><span class="op">(</span>geeProject <span class="op">=</span> <span class="st">"my-project"</span><span class="op">)</span></span>
@@ -276,9 +314,12 @@ downloaded.</li>
 time <code>sev_connect(config)</code> is enough.</p>
 <p>The login lasts until you remove it, or do not use it for six months.
 Organisations can set shorter times.</p>
+<blockquote>
 <p><strong>R on a server, or scripts that run without you?</strong> The
 browser and R are then on different computers, and you need another
-login: see <code><a href="../articles/servers.html">vignette("servers")</a></code>.</p>
+login: see <a href="servers.html">Servers, scripts and other ways to log
+in</a>.</p>
+</blockquote>
 <div class="section level3">
 <h3 id="log-in-again">Log in again<a class="anchor" aria-label="anchor" href="#log-in-again"></a>
 </h3>
@@ -291,7 +332,7 @@ tells you to close it, log in in R, and open it again.</p>
 </h3>
 <p>Give each login a name. The name is only a label on your
 computer:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config.html">sev_config</a></span><span class="op">(</span>geeProject <span class="op">=</span> <span class="st">"my-project"</span>, geeUser <span class="op">=</span> <span class="st">"work"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/sev_connect.html">sev_connect</a></span><span class="op">(</span><span class="va">config</span><span class="op">)</span></span></code></pre></div>
 <p>More: <a href="https://developers.google.com/earth-engine/guides/auth" class="external-link">Earth
@@ -301,16 +342,16 @@ Engine authentication</a> and <a href="https://googledrive.tidyverse.org" class=
 <div class="section level2">
 <h2 id="check">6. Check<a class="anchor" aria-label="anchor" href="#check"></a>
 </h2>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sev_setup.html">sev_setup</a></span><span class="op">(</span><span class="va">config</span><span class="op">)</span></span></code></pre></div>
 <p>It says what is ready and how to fix the rest. At this point, only
-the burned area dataset should be missing: you add it in
-<code><a href="../articles/severus.html">vignette("severus")</a></code>.</p>
+the burned area dataset should be missing: you add it in the next
+guide.</p>
 <p>To test the connection:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">rgee</span><span class="fu">::</span><span class="va"><a href="https://r-spatial.github.io/rgee/reference/ee.html" class="external-link">ee</a></span><span class="op">$</span><span class="fu">String</span><span class="op">(</span><span class="st">"Earth Engine works"</span><span class="op">)</span><span class="op">$</span><span class="fu">getInfo</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>That is all. Go on with <code><a href="../articles/severus.html">vignette("severus")</a></code>, or with the
-app: <code><a href="../reference/sev_app.html">sev_app()</a></code>.</p>
+<p>That is all. Go on with <a href="severus.html">Get started</a>, in R,
+or with <a href="app.html">the app</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="google-drive">Google Drive<a class="anchor" aria-label="anchor" href="#google-drive"></a>
@@ -342,7 +383,7 @@ Monitoring. In most projects it works without preparation, because the
 <a href="https://console.cloud.google.com/apis/library/monitoring.googleapis.com" class="external-link">Monitoring
 API</a> is enabled in new ones. Write the quota of your plan in the
 settings to get warnings:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config.html">sev_config</a></span><span class="op">(</span>geeProject <span class="op">=</span> <span class="st">"my-project"</span>, eecuQuota <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/sev_eecu_usage.html">sev_eecu_usage</a></span><span class="op">(</span><span class="va">config</span><span class="op">)</span></span></code></pre></div>
 <p>You can also see it in the <a href="https://console.cloud.google.com/monitoring/metrics-explorer" class="external-link">Metrics
@@ -369,11 +410,13 @@ it.</li>
 files</a>, for example after 30 days.</li>
 <li>Write it in the settings:</li>
 </ol>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config.html">sev_config</a></span><span class="op">(</span>geeProject <span class="op">=</span> <span class="st">"my-project"</span>, storage <span class="op">=</span> <span class="st">"gcs"</span>, bucket <span class="op">=</span> <span class="st">"my-bucket"</span><span class="op">)</span></span></code></pre></div>
+<blockquote>
 <p><strong>You do not need a service account key.</strong> Older guides
 for <code>rgee</code> ask for a key file (JSON) to use Google Cloud
 Storage. <code>severus</code> uses your Earth Engine login instead.</p>
+</blockquote>
 <p>More: <a href="https://docs.cloud.google.com/storage/docs/creating-buckets" class="external-link">Create
 buckets</a>.</p>
 </div>
@@ -436,14 +479,14 @@ work/</code></pre>
 <li>
 <strong>Avoid service account keys.</strong> They are files that
 work without a password and do not expire by themselves. Google <a href="https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys" class="external-link">recommends
-other ways</a>. If you need one, see <code><a href="../articles/servers.html">vignette("servers")</a></code>,
-and delete it in Google Cloud if it was ever shared.</li>
+other ways</a>. If you need one, see <a href="servers.html#service-accounts">Service accounts</a>, and delete it
+in Google Cloud if it was ever shared.</li>
 <li>
 <strong>Do not open the app to other computers.</strong> Who opens
 it can use your account.</li>
 </ul>
 <p>To remove the logins from a computer:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">rgee</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/rgee/reference/ee_clean_user_credentials.html" class="external-link">ee_clean_user_credentials</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Add <code>user = "work"</code> if you gave the login a name. To
 cancel the access itself, for example if you lost the computer, remove

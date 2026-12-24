@@ -15,7 +15,7 @@ sev_fires_table(fires, crs)
 - fires:
 
   An `ee.FeatureCollection`, from
-  [`sev_fires_filter()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_filter.md).
+  [`sev_fires_filter()`](https://joaogoncalves.cc/severus/reference/sev_fires_filter.md).
 
 - crs:
 

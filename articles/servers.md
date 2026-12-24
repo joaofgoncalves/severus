@@ -1,14 +1,15 @@
 # Servers, scripts and other ways to log in
 
-If R is on your own computer, you do not need this guide:
-[`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
-opens the browser, and that is all. Read it if R is on a server, if your
-scripts run without you, or if your organisation has its own rules to
-log in.
+> **If R is on your own computer, you do not need this guide:**
+> [`sev_connect()`](https://joaogoncalves.cc/severus/reference/sev_connect.md)
+> opens the browser, and that is all.
 
-First do the steps of
-[`vignette("setup")`](https://joaofgoncalves.github.io/severus/articles/setup.md).
-Python and the packages must be installed on the computer where R runs.
+Read it if R is on a server, if your scripts run without you, or if your
+organisation has its own rules to log in.
+
+First do the steps of [Set up Earth Engine, rgee and Google
+Drive](https://joaogoncalves.cc/severus/articles/setup.md). Python and
+the packages must be installed on the computer where R runs.
 
 ## Which login do I need?
 
@@ -27,7 +28,7 @@ Organisations can set shorter times for their accounts.
 With `"localhost"`, Google sends the answer to an address of your own
 computer, where R is waiting. If R is on another computer, the answer
 does not arrive.
-[`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md)
+[`sev_connect()`](https://joaogoncalves.cc/severus/reference/sev_connect.md)
 uses `"notebook"` when it sees a server: RStudio Server, Posit
 Workbench, Positron Server, Colab, an SSH session, or Linux without a
 screen. In that mode, you copy a code from the browser to R.
@@ -103,7 +104,7 @@ This is for cron, the Windows Task Scheduler, or the queue of a cluster.
     with the **same user** that will run the script. Avoid `"notebook"`:
     it stops working after 7 days.
 2.  Prepare the jobs, in R or in the app, and save the settings with
-    [`sev_config_write()`](https://joaofgoncalves.github.io/severus/reference/sev_config_read.md).
+    [`sev_config_write()`](https://joaogoncalves.cc/severus/reference/sev_config_read.md).
 3.  Run a script like this one:
 
 ``` r
@@ -134,9 +135,8 @@ work must go on without anybody’s login. It is more work to prepare, and
 this way has been tested much less than the others: start with one small
 job.
 
-It cannot use your Google Drive, so it needs a bucket in Google Cloud
-Storage: see
-[`vignette("setup")`](https://joaofgoncalves.github.io/severus/articles/setup.md).
+It cannot use your Google Drive, so it needs a [bucket in Google Cloud
+Storage](https://joaogoncalves.cc/severus/articles/setup.html#optional-google-cloud-storage).
 
 1.  [Create the service
     account](https://docs.cloud.google.com/iam/docs/service-accounts-create)
@@ -162,12 +162,14 @@ sev_connect(config)
 
 ### On another computer
 
-You need a key file. **Who has this file has the account**, so Google
-recommends [other
-ways](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
-when they are possible. Keep it outside the project folder, readable
-only by the user that runs the script, and give its location in an
-environment variable:
+You need a key file.
+
+> **Who has this file has the account**, so Google recommends [other
+> ways](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+> when they are possible.
+
+Keep it outside the project folder, readable only by the user that runs
+the script, and give its location in an environment variable:
 
 ``` r
 
@@ -178,7 +180,7 @@ sev_job_run(config = config)
 ```
 
 The account is used only in this R session.
-[`sev_job_run_background()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run_background.md)
+[`sev_job_run_background()`](https://joaogoncalves.cc/severus/reference/sev_job_run_background.md)
 and the app start their own connection, with a saved login, so they
 cannot use it.
 
@@ -196,15 +198,16 @@ Engine](https://developers.google.com/earth-engine/guides/service_account).
 chmod 700 ~/.config/earthengine
 ```
 
-- People can work in the same Google Cloud project, with the roles
-  listed in
-  [`vignette("setup")`](https://joaofgoncalves.github.io/severus/articles/setup.md).
+- People can work in the same Google Cloud project, with [these
+  roles](https://joaogoncalves.cc/severus/articles/setup.html#working-in-a-project-of-another-person).
   They share its monthly quota.
 
 ## Containers
 
-Never put a login or a key in an image: everyone who gets the image gets
-the account. Give the folder when the container starts, for example with
+> **Never put a login or a key in an image:** everyone who gets the
+> image gets the account.
+
+Give the folder when the container starts, for example with
 `docker run -v`, and keep it only on the server.
 
 A container without a screen uses `"notebook"` by default. If the login

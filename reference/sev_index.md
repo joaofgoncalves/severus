@@ -2,7 +2,7 @@
 
 Describes a spectral index with a formula, so it can be used like the
 ones of the package. Give it to
-[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md)
+[`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md)
 in `indices`, and use its code as `baseIndex`.
 
 ## Usage
@@ -22,7 +22,7 @@ sev_index(code, formula, name = code)
   Formula with the names of the bands: `Blue`, `Green`, `Red`, `NIR`,
   `SWIR1` and `SWIR2`. Some satellites also have `Coastal`, `RE1` to
   `RE4` and `NIR2`: see
-  [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md).
+  [`sev_sensors()`](https://joaogoncalves.cc/severus/reference/sev_sensors.md).
   Use `+ - * / **`, parentheses, comparisons (1 if true, 0 if false),
   and the functions `pow`, `sqrt`, `abs`, `exp`, `log`, `log10`, `min`
   and `max`.

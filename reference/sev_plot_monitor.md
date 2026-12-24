@@ -14,7 +14,7 @@ sev_plot_monitor(x, layer = NULL, fire = NULL, ...)
 - x:
 
   Result of
-  [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  [`sev_monitor_fire()`](https://joaogoncalves.cc/severus/reference/sev_monitor_fire.md)
   with `stats = TRUE`.
 
 - layer:

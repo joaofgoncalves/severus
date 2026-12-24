@@ -3,9 +3,9 @@
 Creates the empty metadata table of a product, with the project and
 contact details from the settings: `projectName`, `projectWebsite`,
 `contactEntity`, `contactAddress` and `contactEmail` in
-[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+[`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 See
-[`sev_meta_update()`](https://joaofgoncalves.github.io/severus/reference/sev_meta_update.md)
+[`sev_meta_update()`](https://joaogoncalves.cc/severus/reference/sev_meta_update.md)
 for products that exist.
 
 ## Usage
@@ -19,7 +19,7 @@ sev_meta_template(config = sev_config_get())
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

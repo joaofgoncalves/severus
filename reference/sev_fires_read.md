@@ -45,7 +45,7 @@ sev_fires_read(
   How dates are written. `NULL`: dates, or text that starts with
   `YYYY-MM-DD`. Otherwise a pattern such as `"dd/MM/yyyy"`. All the
   formats are in
-  [`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md).
+  [`sev_dataset()`](https://joaogoncalves.cc/severus/reference/sev_dataset.md).
 
 - dateQuality:
 
@@ -63,7 +63,7 @@ sev_fires_read(
 - fireYearStart:
 
   First month of the fire year. See
-  [`sev_fire_year()`](https://joaofgoncalves.github.io/severus/reference/sev_fire_year.md).
+  [`sev_fire_year()`](https://joaogoncalves.cc/severus/reference/sev_fire_year.md).
 
 ## Value
 
@@ -75,15 +75,15 @@ or what was changed).
 
 To use a file in jobs there is no need to call this function: give the
 path to
-[`sev_dataset()`](https://joaofgoncalves.github.io/severus/reference/sev_dataset.md).
+[`sev_dataset()`](https://joaogoncalves.cc/severus/reference/sev_dataset.md).
 It is useful to look at the fires first, with
-[`sev_fires_check()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_check.md).
+[`sev_fires_check()`](https://joaogoncalves.cc/severus/reference/sev_fires_check.md).
 
 Shapes that are not valid are repaired. Lines and points are removed.
 Shapes that cross the 180 degree meridian are split there.
-[`sev_fires_check()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_check.md)
+[`sev_fires_check()`](https://joaogoncalves.cc/severus/reference/sev_fires_check.md)
 says which ones. Fires without date are kept with an empty date, so
-[`sev_fires_check()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_check.md)
+[`sev_fires_check()`](https://joaogoncalves.cc/severus/reference/sev_fires_check.md)
 can report them, but they are never processed.
 
 ## Examples

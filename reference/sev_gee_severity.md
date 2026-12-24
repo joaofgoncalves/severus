@@ -2,7 +2,7 @@
 
 Describes the severity calculation in Google Earth Engine, without
 running it. The result can be exported with
-[`sev_gee_export()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_export.md).
+[`sev_gee_export()`](https://joaogoncalves.cc/severus/reference/sev_gee_export.md).
 
 ## Usage
 
@@ -21,18 +21,18 @@ sev_gee_severity(
 - task:
 
   An object of class `task`, from
-  [`sev_task_get()`](https://joaofgoncalves.github.io/severus/reference/sev_task_get.md).
+  [`sev_task_get()`](https://joaogoncalves.cc/severus/reference/sev_task_get.md).
 
 - fires:
 
   An `ee.FeatureCollection` with the ignition date of each fire in the
   field `fire_date` (year-month-day), for example from
-  [`sev_fires_filter()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_filter.md).
+  [`sev_fires_filter()`](https://joaogoncalves.cc/severus/reference/sev_fires_filter.md).
 
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 - indicators:
 

@@ -24,7 +24,7 @@ sev_asset_upload(
 - fires:
 
   Fires from
-  [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md).
+  [`sev_fires_read()`](https://joaogoncalves.cc/severus/reference/sev_fires_read.md).
 
 - asset:
 
@@ -51,7 +51,7 @@ sev_asset_upload(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

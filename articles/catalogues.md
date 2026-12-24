@@ -2,7 +2,8 @@
 
 A catalogue has one raster for each year, time window and indicator,
 with all the fires. The same code works for ten fires or for many
-thousands.
+thousands. This guide shows how to plan one, what it costs, and what to
+do when something fails.
 
 ## Datasets
 
@@ -45,7 +46,7 @@ of about 14 EECU-hours. Counting takes half a minute.
 
 For your own polygons in an asset, describe its fields with
 `sev_dataset(asset = ...)`.
-[`sev_asset_upload()`](https://joaofgoncalves.github.io/severus/reference/sev_asset_upload.md)
+[`sev_asset_upload()`](https://joaogoncalves.cc/severus/reference/sev_asset_upload.md)
 sends a large file to your assets, in parts, and checks the result.
 
 ### Fire years
@@ -82,10 +83,10 @@ It is never calculated twice.
 
 ### Are batches worth it?
 
-Yes, because they use less quota. They do not clearly save time. This
-was measured in December 2026 in one project with the Contributor plan,
-with Landsat 8, three indicators and one window of 3 months. Most cases
-ran twice:
+**Yes, because they use less quota. They do not clearly save time.**
+This was measured in December 2026 in one project with the Contributor
+plan, with Landsat 8, three indicators and one window of 3 months. Most
+cases ran twice:
 
 | Fires | Batches                    | EECU-hours    | Minutes at Google |
 |-------|----------------------------|---------------|-------------------|
@@ -107,9 +108,10 @@ ran twice:
   too complex for Google is divided in two.
 
 These are the numbers of one catalogue. The limit of exports at a time
-belongs to each project, and Google can change it. If the quota is
-short, try more and smaller batches, such as `batchFires = 10`, first
-with one year.
+belongs to each project, and Google can change it.
+
+**If the quota is short,** try more and smaller batches, such as
+`batchFires = 10`, first with one year.
 
 ## Cost
 
@@ -130,7 +132,7 @@ indicators and one window of 3 months:
   three costs about the same as one.
 - `sev_job_plan(count = TRUE)` gives the expected cost. After some jobs,
   it learns from your own, while they are in the list of jobs.
-- [`sev_eecu_usage()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_usage.md)
+- [`sev_eecu_usage()`](https://joaogoncalves.cc/severus/reference/sev_eecu_usage.md)
   reads what the whole Google project used this month.
 
 ``` r
@@ -140,20 +142,20 @@ sev_job_run(maxShare = 0.8)   # stop sending work at 80% of eecuQuota
 
 ## When something fails
 
-Every step is saved in `severus.sqlite`, in the project folder. After a
-crash or a lost connection, run
-[`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md)
-again. Exports that were already sent are found by name, and are not
+Every step is saved in `severus.sqlite`, in the project folder. **After
+a crash or a lost connection, run
+[`sev_job_run()`](https://joaogoncalves.cc/severus/reference/sev_job_run.md)
+again.** Exports that were already sent are found by name, and are not
 sent twice.
 
 | What happened | What to do |
 |----|----|
-| The computer or R stopped | [`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md) |
-| A job has the status “failed” | Read [`sev_job_log()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md), then [`sev_job_retry()`](https://joaofgoncalves.github.io/severus/reference/sev_job_retry.md) and [`sev_job_run()`](https://joaofgoncalves.github.io/severus/reference/sev_job_run.md) |
+| The computer or R stopped | [`sev_job_run()`](https://joaogoncalves.cc/severus/reference/sev_job_run.md) |
+| A job has the status “failed” | Read [`sev_job_log()`](https://joaogoncalves.cc/severus/reference/sev_job_list.md), then [`sev_job_retry()`](https://joaogoncalves.cc/severus/reference/sev_job_retry.md) and [`sev_job_run()`](https://joaogoncalves.cc/severus/reference/sev_job_run.md) |
 | A file was deleted or is broken | `sev_job_retry(jobID, from = "download")` |
 | A job is waiting | Its time window did not end yet. It runs after that date |
 | The fires in your file were corrected | `sev_job_retry(jobID, from = "prepare")`: reads the fires and calculates everything again |
-| You changed your mind | [`sev_job_cancel()`](https://joaofgoncalves.github.io/severus/reference/sev_job_cancel.md) |
+| You changed your mind | [`sev_job_cancel()`](https://joaogoncalves.cc/severus/reference/sev_job_cancel.md) |
 
 File names do not have every setting, such as the smallest fire or the
 MODIS product. If a name is already in use by another job, the new files
@@ -171,5 +173,7 @@ sev_job_stop()             # at the next step; nothing is lost
 ## Moving to another computer
 
 Copy the project folder. The jobs, the messages and the products go with
-it. The Google account does not: log in there with
-[`sev_connect()`](https://joaofgoncalves.github.io/severus/reference/sev_connect.md).
+it. The Google account does not: [prepare that
+computer](https://joaogoncalves.cc/severus/articles/setup.md), and log
+in there with
+[`sev_connect()`](https://joaogoncalves.cc/severus/reference/sev_connect.md).

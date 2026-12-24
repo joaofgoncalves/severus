@@ -32,12 +32,12 @@ sev_monitor_fire(
 - fires:
 
   Fires from
-  [`sev_fires_read()`](https://joaofgoncalves.github.io/severus/reference/sev_fires_read.md).
+  [`sev_fires_read()`](https://joaogoncalves.cc/severus/reference/sev_fires_read.md).
 
 - satCode, modisProduct, procLevel:
 
   Satellite. See
-  [`sev_sensors()`](https://joaofgoncalves.github.io/severus/reference/sev_sensors.md).
+  [`sev_sensors()`](https://joaogoncalves.cc/severus/reference/sev_sensors.md).
 
 - baseIndex:
 
@@ -70,7 +70,7 @@ sev_monitor_fire(
 - control:
 
   Unburned area for comparison:
-  [`sev_control_ring()`](https://joaofgoncalves.github.io/severus/reference/sev_control_ring.md),
+  [`sev_control_ring()`](https://joaogoncalves.cc/severus/reference/sev_control_ring.md),
   or an `sf` object with your own polygon. If `NULL`, there is none.
 
 - adjust:
@@ -93,7 +93,7 @@ sev_monitor_fire(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
   If `crs` is `"auto"`, each fire gets the best projection for its
   location.
 
@@ -131,7 +131,7 @@ median of the control) are added. All are calculated on this computer,
 at no cost.
 
 **Cost.**
-[`sev_monitor_plan()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_plan.md)
+[`sev_monitor_plan()`](https://joaogoncalves.cc/severus/reference/sev_monitor_plan.md)
 shows the periods and the expected processing first.
 
 **Control.** It can show changes that are not caused by the fire, such

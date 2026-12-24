@@ -17,20 +17,20 @@ sev_job_remove(jobID, config = sev_config_get())
 - jobID:
 
   Job number, from
-  [`sev_job_list()`](https://joaofgoncalves.github.io/severus/reference/sev_job_list.md).
+  [`sev_job_list()`](https://joaogoncalves.cc/severus/reference/sev_job_list.md).
   `sev_job_remove()` accepts several, for example
   `sev_job_list("done")$jobID` for all finished jobs.
 
 - ...:
 
   New values, for example `postFireRef = 6`. Any parameter of
-  [`sev_task_generate()`](https://joaofgoncalves.github.io/severus/reference/sev_task_generate.md)
+  [`sev_task_generate()`](https://joaogoncalves.cc/severus/reference/sev_task_generate.md)
   can be changed, and also `provisional` and `note`.
 
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 

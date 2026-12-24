@@ -1,9 +1,15 @@
 # Set up Earth Engine, rgee and Google Drive
 
 This guide prepares your computer and your Google account. You do it
-once. Each step has the essentials and a link to the official page,
-because Google changes its pages often. In the examples, replace
-`my-project` with your own project.
+once, in **six steps**. The parts after them are optional, or for when
+you need them. If a step does not work, see [If something
+fails](#if-something-fails).
+
+Each step has the essentials and a link to the official page, because
+Google changes its pages often. In the examples, replace `my-project`
+with your own project.
+
+## What you need
 
 | What | Why | Needed? | Cost |
 |----|----|----|----|
@@ -71,11 +77,29 @@ is optional. Rtools is not needed.
 ``` r
 
 install.packages("pak")
-pak::pak("joaofgoncalves/severus", dependencies = TRUE)
+pak::pak("url::https://github.com/joaofgoncalves/severus/releases/latest/download/severus.tar.gz",
+         dependencies = TRUE)
 ```
 
+This installs the last version that was released, with these guides.
 `dependencies = TRUE` also installs the packages of the app and
 `googledrive`, which downloads the results. `rgee` is installed too.
+
+To see the list of guides without internet:
+
+``` r
+
+browseVignettes("severus")
+```
+
+**Development version.** It has the newest changes, which are less
+tested. It is installed without the guides, but you can read them on the
+[website](https://joaogoncalves.cc/severus/articles/):
+
+``` r
+
+pak::pak("joaofgoncalves/severus", dependencies = TRUE)
+```
 
 ## 4. Install Python for rgee
 
@@ -99,22 +123,24 @@ rgee::ee_install()
 Answer yes to the questions, and **restart R**. The location of Python
 is saved in your `.Renviron` file, so this is done only once.
 
-- `ee_install()` makes an environment called `rgee`. If you already have
-  one with that name, **it is deleted and made again**. To keep yours,
-  use the option below.
+> **If you already have an environment called `rgee`, `ee_install()`
+> deletes it and makes it again.** To keep yours, use the option below.
+
 - On macOS and Linux, if no Python is found, use
   [`reticulate::install_python()`](https://rstudio.github.io/reticulate/reference/install_python.html)
   first.
 - Large companies may need a licence for Miniconda: see the [Anaconda
   terms](https://www.anaconda.com/legal/terms/terms-of-service).
 
-**If you already use Python**, add the library to it in a terminal:
+### If you already use Python
+
+Add the library to it in a terminal:
 
 ``` text
 python -m pip install earthengine-api numpy
 ```
 
-and tell `rgee` where that Python is:
+Then tell `rgee` where that Python is:
 
 ``` r
 
@@ -150,9 +176,10 @@ You write your password only on Google’s pages, never in R or in
 The login lasts until you remove it, or do not use it for six months.
 Organisations can set shorter times.
 
-**R on a server, or scripts that run without you?** The browser and R
-are then on different computers, and you need another login: see
-[`vignette("servers")`](https://joaofgoncalves.github.io/severus/articles/servers.md).
+> **R on a server, or scripts that run without you?** The browser and R
+> are then on different computers, and you need another login: see
+> [Servers, scripts and other ways to log
+> in](https://joaogoncalves.cc/severus/articles/servers.md).
 
 ### Log in again
 
@@ -182,8 +209,7 @@ sev_setup(config)
 ```
 
 It says what is ready and how to fix the rest. At this point, only the
-burned area dataset should be missing: you add it in
-[`vignette("severus")`](https://joaofgoncalves.github.io/severus/articles/severus.md).
+burned area dataset should be missing: you add it in the next guide.
 
 To test the connection:
 
@@ -192,10 +218,9 @@ To test the connection:
 rgee::ee$String("Earth Engine works")$getInfo()
 ```
 
-That is all. Go on with
-[`vignette("severus")`](https://joaofgoncalves.github.io/severus/articles/severus.md),
-or with the app:
-[`sev_app()`](https://joaofgoncalves.github.io/severus/reference/sev_app.md).
+That is all. Go on with [Get
+started](https://joaogoncalves.cc/severus/articles/severus.md), in R, or
+with [the app](https://joaogoncalves.cc/severus/articles/app.md).
 
 ## Google Drive
 
@@ -203,7 +228,7 @@ Earth Engine leaves the results in a folder of your Google Drive, and
 `severus` downloads them to your computer. The folder is called
 `severus`, and is made when it is needed. Choose another name with
 `driveFolder` in
-[`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+[`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 - **Space.** The 15 GB of a free account are shared with Gmail and
   Google Photos. If Drive is full, exports fail.
@@ -211,12 +236,12 @@ Earth Engine leaves the results in a folder of your Google Drive, and
   bin of Google Drive after they are downloaded. Files in the bin still
   use space until you empty it.
 - **One fire.**
-  [`sev_monitor_fire()`](https://joaofgoncalves.github.io/severus/reference/sev_monitor_fire.md)
+  [`sev_monitor_fire()`](https://joaogoncalves.cc/severus/reference/sev_monitor_fire.md)
   gets the images directly and does not use Google Drive.
 
 ## Optional: quota used this month
 
-[`sev_eecu_usage()`](https://joaofgoncalves.github.io/severus/reference/sev_eecu_usage.md)
+[`sev_eecu_usage()`](https://joaogoncalves.cc/severus/reference/sev_eecu_usage.md)
 and the app read this from Google Cloud Monitoring. In most projects it
 works without preparation, because the [Monitoring
 API](https://console.cloud.google.com/apis/library/monitoring.googleapis.com)
@@ -259,9 +284,9 @@ Google Drive is the default, and has been tested much more.
 config <- sev_config(geeProject = "my-project", storage = "gcs", bucket = "my-bucket")
 ```
 
-**You do not need a service account key.** Older guides for `rgee` ask
-for a key file (JSON) to use Google Cloud Storage. `severus` uses your
-Earth Engine login instead.
+> **You do not need a service account key.** Older guides for `rgee` ask
+> for a key file (JSON) to use Google Cloud Storage. `severus` uses your
+> Earth Engine login instead.
 
 More: [Create
 buckets](https://docs.cloud.google.com/storage/docs/creating-buckets).
@@ -305,8 +330,8 @@ work/
 - **Avoid service account keys.** They are files that work without a
   password and do not expire by themselves. Google [recommends other
   ways](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys).
-  If you need one, see
-  [`vignette("servers")`](https://joaofgoncalves.github.io/severus/articles/servers.md),
+  If you need one, see [Service
+  accounts](https://joaogoncalves.cc/severus/articles/servers.html#service-accounts),
   and delete it in Google Cloud if it was ever shared.
 - **Do not open the app to other computers.** Who opens it can use your
   account.

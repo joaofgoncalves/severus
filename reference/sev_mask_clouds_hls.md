@@ -14,7 +14,7 @@ sev_mask_clouds_hls(img, dilated = TRUE, snow = FALSE)
 - img:
 
   An Earth Engine image from
-  [`sev_gee_collection()`](https://joaofgoncalves.github.io/severus/reference/sev_gee_collection.md),
+  [`sev_gee_collection()`](https://joaogoncalves.cc/severus/reference/sev_gee_collection.md),
   with the `QA` band.
 
 - dilated:

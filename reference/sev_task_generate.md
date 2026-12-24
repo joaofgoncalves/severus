@@ -78,7 +78,7 @@ sev_task_generate(
 - config:
 
   Settings created with
-  [`sev_config()`](https://joaofgoncalves.github.io/severus/reference/sev_config.md).
+  [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md).
 
 ## Value
 
@@ -86,7 +86,7 @@ A data frame with one row per task, after the rows of `taskTable`.
 
 ## See also
 
-[`sev_task_values()`](https://joaofgoncalves.github.io/severus/reference/sev_task_values.md)
+[`sev_task_values()`](https://joaogoncalves.cc/severus/reference/sev_task_values.md)
 for the values accepted.
 
 ## Examples
