@@ -80,7 +80,8 @@ and can be faster, but smaller batches use much less quota than one large batch.
 \item{batches}{How the fires of a job are divided. Each batch is one export, and the files
 are joined at the end. \code{"auto"} (recommended) uses \code{batchFires} and \code{batchWidth}; a number
 makes that many batches; \code{1} makes one export with all the fires, which can use several
-times more quota. The products are the same. \code{vignette("catalogues")} compares cost and time.}
+times more quota. The products are the same. The guide
+\href{https://joaogoncalves.cc/severus/articles/catalogues.html#batches}{Large catalogues and the quota} compares cost and time.}
 
 \item{batchFires}{With \code{batches = "auto"}, most fires in a batch.}
 

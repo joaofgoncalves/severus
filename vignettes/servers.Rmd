@@ -1,6 +1,9 @@
 ---
 title: "Servers, scripts and other ways to log in"
-output: rmarkdown::html_vignette
+description: "For advanced use: SSH, scheduled scripts, service accounts and containers."
+output:
+  rmarkdown::html_vignette:
+    toc: true
 vignette: >
   %\VignetteIndexEntry{Servers, scripts and other ways to log in}
   %\VignetteEngine{knitr::rmarkdown}
@@ -11,9 +14,11 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-If R is on your own computer, you do not need this guide: `sev_connect()` opens the browser, and that is all. Read it if R is on a server, if your scripts run without you, or if your organisation has its own rules to log in.
+> **If R is on your own computer, you do not need this guide:** `sev_connect()` opens the browser, and that is all.
 
-First do the steps of `vignette("setup")`. Python and the packages must be installed on the computer where R runs.
+Read it if R is on a server, if your scripts run without you, or if your organisation has its own rules to log in.
+
+First do the steps of [Set up Earth Engine, rgee and Google Drive](setup.html). Python and the packages must be installed on the computer where R runs.
 
 ## Which login do I need?
 
@@ -98,7 +103,7 @@ sev_job_run(config = config)
 
 A service account belongs to a project, not to a person. Use it when the work must go on without anybody's login. It is more work to prepare, and this way has been tested much less than the others: start with one small job.
 
-It cannot use your Google Drive, so it needs a bucket in Google Cloud Storage: see `vignette("setup")`.
+It cannot use your Google Drive, so it needs a [bucket in Google Cloud Storage](setup.html#optional-google-cloud-storage).
 
 1. [Create the service account](https://docs.cloud.google.com/iam/docs/service-accounts-create) in your project.
 2. Give it only these roles: *Service Usage Consumer*, *Earth Engine Resource Writer*, *Storage Object Admin* in the bucket and, to see the quota, *Monitoring Viewer*.
@@ -115,7 +120,11 @@ sev_connect(config)
 
 ### On another computer
 
-You need a key file. **Who has this file has the account**, so Google recommends [other ways](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys) when they are possible. Keep it outside the project folder, readable only by the user that runs the script, and give its location in an environment variable:
+You need a key file.
+
+> **Who has this file has the account**, so Google recommends [other ways](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys) when they are possible.
+
+Keep it outside the project folder, readable only by the user that runs the script, and give its location in an environment variable:
 
 ```{r}
 account <- rgee::ee$ServiceAccountCredentials(key_file = Sys.getenv("SEV_KEY_FILE"))
@@ -137,10 +146,12 @@ More: [Service accounts in Earth Engine](https://developers.google.com/earth-eng
 chmod 700 ~/.config/earthengine
 ```
 
-- People can work in the same Google Cloud project, with the roles listed in `vignette("setup")`. They share its monthly quota.
+- People can work in the same Google Cloud project, with [these roles](setup.html#working-in-a-project-of-another-person). They share its monthly quota.
 
 ## Containers
 
-Never put a login or a key in an image: everyone who gets the image gets the account. Give the folder when the container starts, for example with `docker run -v`, and keep it only on the server.
+> **Never put a login or a key in an image:** everyone who gets the image gets the account.
+
+Give the folder when the container starts, for example with `docker run -v`, and keep it only on the server.
 
 A container without a screen uses `"notebook"` by default. If the login is already in the folder, nothing is asked.

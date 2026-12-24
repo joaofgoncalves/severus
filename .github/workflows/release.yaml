@@ -32,8 +32,20 @@ jobs:
             exit 1
           fi
 
+      # The README installs severus.tar.gz, which always has the same address. The guides must be
+      # inside, because pak does not build them.
       - name: Build
-        run: R CMD build .
+        run: |
+          R CMD build .
+          cp severus_*.tar.gz severus.tar.gz
+          tar -tzf severus.tar.gz > files.txt
+          for guide in vignettes/*.Rmd; do
+            name=$(basename "$guide" .Rmd)
+            if ! grep -qx "severus/inst/doc/$name.html" files.txt; then
+              echo "The guide $name is not in the package"
+              exit 1
+            fi
+          done
 
       - name: Create release
         env:
@@ -45,4 +57,4 @@ jobs:
             echo "NEWS.md has nothing about ${GITHUB_REF_NAME#v}"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" severus_*.tar.gz --title "severus ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
+          gh release create "$GITHUB_REF_NAME" severus_*.tar.gz severus.tar.gz --title "severus ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes

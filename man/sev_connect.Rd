@@ -46,8 +46,9 @@ Linux without a screen. \strong{It expires after 7 days.}
 \item \code{"gcloud"}: uses the Google Cloud command line, if you have it.
 }
 
-The guide \code{vignette("servers")} explains when to choose another one, and how to work on
-servers, in scheduled scripts and with service accounts.
+The guide \href{https://joaogoncalves.cc/severus/articles/servers.html}{Servers, scripts and other ways to log in}
+explains when to choose another one, and how to work on servers, in scheduled scripts and
+with service accounts.
 }
 \examples{
 \dontrun{

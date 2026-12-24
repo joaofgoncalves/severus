@@ -13,7 +13,7 @@ Description: Calculates burn severity rasters from satellite time series in
     indices and severity indicators are available, including the Relativized
     Burn Ratio of Parks et al. (2014) <doi:10.3390/rs6031827>.
 License: GPL (>= 2)
-URL: https://github.com/joaofgoncalves/severus
+URL: https://github.com/joaofgoncalves/severus, https://joaogoncalves.cc/severus/
 BugReports: https://github.com/joaofgoncalves/severus/issues
 Encoding: UTF-8
 Depends:

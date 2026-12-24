@@ -22,7 +22,7 @@ folder as R code, so both can be used together.
 }
 \details{
 A line at the top says what the next step is, and the "?" next to each field explains it.
-See \code{vignette("severus")} for the five steps.
+The guide \href{https://joaogoncalves.cc/severus/articles/app.html}{Use the app} has the five steps.
 
 Jobs run in another R process: closing the browser, the app or R does not stop them. The
 computer must stay on, awake and connected. While they run, a bar at the top of every page

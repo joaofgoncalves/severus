@@ -1,6 +1,17 @@
 # severus (development version)
 
-No changes yet.
+Guides that are easier to find and to read:
+
+* The guides and the help of all functions are on a website, <https://joaogoncalves.cc/severus/>. The
+  README and the help pages link to it, and no longer to the source files on GitHub.
+* The README now installs the last released version, which has the guides inside:
+  `browseVignettes("severus")` opens them without internet. Versions installed from the GitHub
+  repository do not have them, because `pak` does not build them.
+* *Get started* had too much in one page. It is now three guides: *Get started* in R, *Use the app*, and
+  *Files, names and metadata*, which also explains the values and the file names.
+* Figures of the time windows of a fire and of the years of each satellite. Each guide has its contents
+  at the top, and links to the others.
+* `?severus` lists all the guides.
 
 # severus 1.0.0
 

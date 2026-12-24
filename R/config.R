@@ -153,7 +153,8 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @param batches How the fires of a job are divided. Each batch is one export, and the files
 #' are joined at the end. `"auto"` (recommended) uses `batchFires` and `batchWidth`; a number
 #' makes that many batches; `1` makes one export with all the fires, which can use several
-#' times more quota. The products are the same. `vignette("catalogues")` compares cost and time.
+#' times more quota. The products are the same. The guide
+#' [Large catalogues and the quota](https://joaogoncalves.cc/severus/articles/catalogues.html#batches) compares cost and time.
 #' @param batchFires With `batches = "auto"`, most fires in a batch.
 #' @param batchWidth With `batches = "auto"`, largest width and height of a batch, in metres.
 #' @param extraLayers Other rasters to save: `"DATE"` (ignition date, in days since
