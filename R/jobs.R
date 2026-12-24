@@ -34,7 +34,10 @@ sev_job_plan <- function(tasks, count = FALSE, config = sev_config_get()){
   jobs <- sev_group_tasks(tasks)
 
   # Empty for the jobs that cannot be calculated
-  if(count) jobs[c("nFires", "areaHa", "eecuEstimate")] <- NA_real_
+  if(count){
+    jobs[c("nFires", "areaHa", "eecuEstimate")] <- NA_real_
+    sev_progress(0, nrow(jobs), "job")
+  }
 
   for(i in seq_len(nrow(jobs))){
 
@@ -52,6 +55,7 @@ sev_job_plan <- function(tasks, count = FALSE, config = sev_config_get()){
       jobs$areaHa[i]       <- size$areaHa
       jobs$eecuEstimate[i] <- sev_eecu_estimate(sev_sat_code(task), size$n, size$areaHa, config)$eecu
     }
+    if(count) sev_progress(i, nrow(jobs), "job")
   }
   return(jobs)
 }

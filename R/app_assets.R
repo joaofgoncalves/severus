@@ -82,6 +82,9 @@ sev_count_years <- function(months, fireYearStart = 1){
 }
 
 
+sev_app_is_public <- function(dataset) any(vapply(SEV_APP_PUBLIC, function(p) identical(dataset$asset, p$asset), TRUE))
+
+
 # Years for the lists of the app: those that have fires, if it is quick to know them
 sev_app_years <- function(dataset, config, connected = FALSE){
 
@@ -110,6 +113,53 @@ sev_app_year_choices <- function(years){
   if(is.null(years)) return(rev(1984:(sev_last_year() + 1L)))
   years <- years[order(-years$year), ]
   stats::setNames(years$year, ifelse(is.na(years$n), years$year, sprintf("%d (%s)", years$year, sev_app_count(years$n, "fire"))))
+}
+
+
+# "3,211 fires in 8 years, from 2017 to 2024."
+sev_app_total <- function(years){
+  if(is.null(years) || nrow(years) == 0) return(NULL)
+  r <- range(years$year)
+  if(anyNA(years$n)) return(sprintf("Years %d to %d.", r[1], r[2]))
+  paste0(sev_app_count(sum(years$n), "fire"), " in ", sev_app_count(nrow(years), "year"), if(r[1] < r[2]) sprintf(", from %d to %d", r[1], r[2]) else sprintf(", %d", r[1]), ".")
+}
+
+
+# Fires of each year, with those that were chosen in another colour. Years without fires are
+# gaps. `most` is the number of fires of one year that can be brought to the map.
+sev_app_year_columns <- function(years, chosen = NULL, most = formals(sev_fires_get)$maxFires){
+
+  if(is.null(years) || nrow(years) == 0) return(NULL)
+  total <- shiny::div(sev_app_total(years))
+  if(anyNA(years$n)) return(shiny::div(class = "years", total))
+
+  all <- min(years$year):max(years$year)
+  n   <- years$n[match(all, years$year)]
+  n[is.na(n)] <- 0
+  on  <- all %in% suppressWarnings(as.integer(chosen))
+  big <- all[on & n > most]
+
+  shiny::div(
+    class = "years", total,
+    if(length(all) > 1) shiny::div(
+      style = sprintf("max-width: %.2frem", 1.625 * length(all)),   # the years at the ends are below their columns
+      shiny::div(class = "columns", role = "img", `aria-label` = paste("Fires of each year:", paste(all, n, sep = ": ", collapse = ", ")),
+                 lapply(seq_along(all), function(i) shiny::div(
+                   class = paste("year", if(on[i]) "chosen"), `data-tip` = sprintf("%d: %s", all[i], sev_app_count(n[i], "fire")),
+                   shiny::div(class = if(n[i] == 0) "none", style = sprintf("height: %.0f%%", 100 * n[i] / max(n)))))),
+      shiny::div(class = "ends", shiny::span(all[1]), shiny::span(all[length(all)]))),
+    if(any(on)) shiny::div(sprintf("%s in the years chosen below, before small ones are left out.", sev_app_count(sum(n[on]), "fire"))),
+    if(length(big) > 0) shiny::div(class = "warn", sprintf("The map can show up to %s fires of one year, and %s has more. Use a larger smallest size, or a region.",
+                                                           format(most, big.mark = ","), paste(big, collapse = ", "))))
+}
+
+
+# What was found in a file or asset, and what to do next
+sev_app_found <- function(x, what = "file"){
+  if(length(x$fields) == 0) return(c(sprintf("The %s was read", what), "It has no fields. Give a date to each fire in the calendar."))
+  c(sprintf("%s found in the %s", sev_app_count(length(x$fields), "field"), what),
+    if(nzchar(x$date)) sprintf("The dates seem to be in \"%s\". Look below at how they are read, and use these fires.", x$date)
+    else paste0("No field with dates was recognised. Choose it below", if(what == "file") ", or give a date to each fire in the calendar." else "."))
 }
 
 

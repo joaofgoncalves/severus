@@ -114,8 +114,6 @@ test_that("links and pictures of the README exist", {
   title <- grep("^#+ ", strsplit(text, "\n")[[1]], value = TRUE)
   title <- gsub(" ", "-", gsub("[^a-z0-9 -]", "", tolower(sub("^#+ ", "", title))))
   expect_equal(setdiff(sub("^#", "", grep("^#", link, value = TRUE)), title), character())
-  # The app opens this one
-  expect_true("guides" %in% title)
 })
 
 test_that("the README names all the steps of the app", {
@@ -164,6 +162,11 @@ test_that("links to the guides go to pages and sections that exist", {
   }
   expect_false(exists("setup.html#not-there"))
   expect_false(exists("not-there.html"))
+})
+
+test_that("the app opens the guides on the website", {
+  app <- readLines(docs_file("R", "app.R"), encoding = "UTF-8", warn = FALSE)
+  expect_match(grep("\"Guides\"", app, value = TRUE), paste0("href = \"", docs_site(), "articles/\""), fixed = TRUE)
 })
 
 test_that("readers are not sent to the source of a guide", {
