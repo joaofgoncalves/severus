@@ -20,7 +20,7 @@ The app does the same as the R code of [Get started](severus.html), in the brows
 severus::sev_app()
 ```
 
-![The Fires page of the app after loading a dataset from Google Earth Engine, with example shapes.](../man/figures/app.jpg){width=100%}
+![The Fires page of the app after loading a dataset from Google Earth Engine and selecting a fire, with example shapes.](../man/figures/app.jpg){width=100%}
 
 A line at the top says what the next step is. The **?** next to each field says what it does, and which value to use if in doubt.
 
@@ -30,7 +30,7 @@ A line at the top says what the next step is. The **?** next to each field says 
 
 Choose the project folder, write your Google Cloud project, and connect. **Browse** also lists your recent projects, and opens one with a click. The other parts are optional:
 
-- **Region.** To use only part of a dataset, draw a region on the map.
+- **Region.** To use only part of a dataset, draw a region on the map or write its limits. **Use a file** takes the box around the shapes of any file, for example a country, a park or your study area. The file can be a GeoPackage, GeoJSON, KML or shapefile, in any coordinate system. It is only read, and its shapes are not used as fires.
 - *Names and version of the products* has the first and last parts of the file names: see [Version of the products](products.html#version-of-the-products).
 - *Project and contact details for the metadata* says who made the products: see [Project and contact details](products.html#project-and-contact-details).
 
@@ -52,7 +52,7 @@ Choose satellite, index, years and time windows, up to 10 years after the fire.
 - The box *Which dates do these windows cover?* shows an example.
 - **Count fires and cost** asks Earth Engine for the expected cost.
 - *Divide the work in batches* can stay in Automatic. [Large catalogues and the quota](catalogues.html#batches) compares the options.
-- To follow one fire, click it on the map of the Fires page. See [Follow a fire over time](follow.html).
+- To follow one fire, click it on the map of the Fires page. It gets a pin, and a yellow box above the map shows its name, date and area, with the button **Follow this fire**. See [Follow a fire over time](follow.html).
 
 ### 4. Jobs
 

@@ -197,9 +197,10 @@ sev_recent_page <- function(recent, current = NULL, now = Sys.time()){
 
 ## Window ----
 
-sev_browse_window <- function(files, unsaved = FALSE){
+sev_browse_window <- function(files, unsaved = FALSE, region = FALSE){
   shiny::modalDialog(
-    title = if(files) "Choose the file with the burned areas" else "Choose the project folder", size = "l", easyClose = TRUE,
+    title = if(region) "Choose a file with the area of interest" else if(files) "Choose the file with the burned areas" else "Choose the project folder", size = "l", easyClose = TRUE,
+    if(region) shiny::p(class = "help", "The region is the box around all the shapes of the file, for example a country, a park or a study area. The file is only read, and its shapes are not used as fires."),
     if(unsaved) shiny::p(class = "note warn", "The Setup page has changes that are not saved. They are lost if you open another project."),
     if(!files) shiny::uiOutput("recent"),
     shiny::uiOutput("browser"),

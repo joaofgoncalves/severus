@@ -1,6 +1,14 @@
 # severus (development version)
 
-No changes yet.
+In the app:
+
+* **Use a file**, in the region of the Setup page, reads a file with any shapes, such as a country, a park
+  or a study area, and sets the region to the box around them. The file is only read: it is not copied to
+  the project, and its shapes are not used as fires.
+* The fire that is selected on the map is easy to see. It gets a pin with its name and a dark and yellow
+  line, on the map and on the images, and its name, date and area are in a yellow box above the map. The
+  box and the line flash when another fire is selected. The Plan page has the same box for the fires to
+  follow, and the Fires page for the file that was chosen.
 
 # severus 1.1.0
 
