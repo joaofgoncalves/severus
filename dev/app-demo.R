@@ -91,6 +91,16 @@ app_demo <- function(port = 4321, slow = 1, fail = "", folder = file.path(tempdi
     sev_eecu_usage       = function(config, ...){ wait(3); sev_usage_list(format(Sys.Date(), "%Y-%m"), 312.4, config$eecuQuota) },
     .package = "severus")
 
+  # Its own list of recent projects, with two more and one that was deleted
+  withr::local_envvar(R_USER_CONFIG_DIR = file.path(tempdir(), "settings"))
+  others <- file.path(dirname(folder), c("old-study", "tasmania-2020", "one-large-fire"))
+  for(i in 2:3){
+    dir.create(others[i], showWarnings = FALSE)
+    data <- list(sev_dataset("Annual fires", "AF", file = "fires.gpkg"), sev_dataset("MODIS burned area", "MB", file = "modis.gpkg"))[seq_len(4 - i)]
+    sev_config_write(sev_config(projectDir = others[i], datasets = data), file.path(others[i], "severus.yml"), overwrite = TRUE)
+  }
+  for(i in 1:3) sev_recent_add(others[i], Sys.time() - c(40, 6, 1)[i] * 86400)
+
   dir.create(folder, showWarnings = FALSE)
   config <- sev_config(projectDir = folder, geeProject = "my-project", eecuQuota = 1000, region = c(146, -37.6, 149.6, -35))
   sev_app(config, port = port, launch.browser = FALSE)

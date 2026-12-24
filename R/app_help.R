@@ -8,7 +8,7 @@
 SEV_APP_HELP <- c(
 
   # Setup
-  projectDir    = "Folder on this computer for the settings, the list of jobs and the products. Use one folder for each study.",
+  projectDir    = "Folder on this computer for the settings, the list of jobs and the products. Use one folder for each study. Browse lists the projects you opened before.",
   geeProject    = "The ID of your Google Cloud project with Earth Engine, for example my-project-123. It is at the top of code.earthengine.google.com, in the menu of your account.",
   geeUser       = "Logins that were saved on this computer with sev_connect(). The name is only a label. If in doubt, use the last one.",
   eecuQuota     = "EECU-hours measure the work done by Google. If you write your monthly limit, the app shows how much is left and can stop before the end. See your limit in the Earth Engine page of the Google Cloud console.",

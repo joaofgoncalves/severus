@@ -33,9 +33,12 @@ computer must stay on, awake and connected. While they run, a bar at the top of 
 shows the step and how much is ready, and a window says when they finished.
 
 To see the jobs again after closing the app, open it with the project folder, as in
-\code{sev_app("my-folder")}, or choose the folder with \strong{Browse} in the Setup page. If the
-computer was turned off, use \strong{Run} again: work that was sent to Earth Engine is found
-there, and is not paid twice.
+\code{sev_app("my-folder")}, or use \strong{Browse} in the Setup page, which lists the recent projects.
+If the computer was turned off, use \strong{Run} again: work that was sent to Earth Engine is
+found there, and is not paid twice.
+
+The list of recent projects has only the folders and when they were open. It is a text file on
+this computer, in \code{tools::R_user_dir("severus", "config")}, and can be deleted at any time.
 
 The app never asks for passwords. Use \code{\link[=sev_connect]{sev_connect()}} in R once before, to save the login.
 

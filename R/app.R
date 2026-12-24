@@ -29,9 +29,12 @@
 #' shows the step and how much is ready, and a window says when they finished.
 #'
 #' To see the jobs again after closing the app, open it with the project folder, as in
-#' `sev_app("my-folder")`, or choose the folder with **Browse** in the Setup page. If the
-#' computer was turned off, use **Run** again: work that was sent to Earth Engine is found
-#' there, and is not paid twice.
+#' `sev_app("my-folder")`, or use **Browse** in the Setup page, which lists the recent projects.
+#' If the computer was turned off, use **Run** again: work that was sent to Earth Engine is
+#' found there, and is not paid twice.
+#'
+#' The list of recent projects has only the folders and when they were open. It is a text file on
+#' this computer, in `tools::R_user_dir("severus", "config")`, and can be deleted at any time.
 #'
 #' The app never asks for passwords. Use [sev_connect()] in R once before, to save the login.
 #'
@@ -68,6 +71,7 @@ sev_app <- function(config = NULL, ...){
   state <- new.env()
   state$config <- config
   state$open   <- start$open
+  if(is.null(start$open) && sev_has_project(config$projectDir)) sev_recent_add(config$projectDir)
   keep  <- function(config) state$config <- config
 
   shiny::runApp(shiny::shinyApp(
@@ -115,7 +119,7 @@ sev_app_ui <- function(config){
   bslib::page_navbar(
     title = "severus", id = "page", theme = theme, fillable = FALSE, lang = "en",
     header = shiny::tagList(
-      shiny::tags$head(shiny::tags$style(shiny::HTML(paste(sev_app_css(), sev_app_work_css()))), shiny::tags$script(shiny::HTML(paste(sev_app_js(), sev_app_work_js())))),
+      shiny::tags$head(shiny::tags$style(shiny::HTML(paste(sev_app_css(), sev_app_work_css(), sev_browse_css()))), shiny::tags$script(shiny::HTML(paste(sev_app_js(), sev_app_work_js(), sev_browse_js())))),
       shiny::uiOutput("runBar"),
       shiny::uiOutput("nextStep")),
     bslib::nav_panel("Setup",    sev_page_setup(config)),
@@ -164,8 +168,8 @@ sev_app_css <- function() "
   .card-body .path-row + .help.help { margin-top: -1.75rem; }
   .accordion-body .shiny-html-output > .help.help { margin: -0.5rem 0 1.25rem; }
   .path-row .btn { flex: none; padding-top: 0.375rem; padding-bottom: 0.375rem; }
-  .browse-list { height: 40vh; min-height: 11rem; overflow: auto; border: 1px solid #d8d0ca; border-radius: 6px; margin-bottom: 1rem; }
-  .browse-list button { display: block; width: 100%; padding: 0.35rem 0.75rem; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
+  .browse-list { min-height: 11rem; overflow: auto; border: 1px solid #d8d0ca; border-radius: 6px; margin-bottom: 1rem; }
+  .browse-list button:not([hidden]) { display: block; } .browse-list button { width: 100%; padding: 0.35rem 0.75rem; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
   .browse-list button:hover, .browse-list button:focus-visible { background: #f3ece7; }
   .browse-list i { width: 1.4rem; color: #8a7d74; }
   .chosen { overflow-wrap: anywhere; }
@@ -224,7 +228,7 @@ sev_page_setup <- function(config){
       shiny::div(class = "path-row",
                  shiny::textInput("projectDir", label("Project folder", "projectDir"), config$projectDir),
                  shiny::actionButton("browseProject", "Browse...", class = "btn-outline-secondary")),
-      shiny::p(class = "help", "Choose a folder with a project to open it."),
+      shiny::p(class = "help", "Browse shows your recent projects, and opens any folder that has one."),
       shiny::textInput("geeProject", label("Google Cloud project", "geeProject"), config$geeProject, placeholder = "my-project-123"),
       shiny::selectInput("geeUser", label("Google login saved on this computer", "geeUser"), sev_app_logins(config$geeUser), config$geeUser %||% ""),
       shiny::numericInput("eecuQuota", label("Processing quota per month, in EECU-hours (optional)", "eecuQuota"), config$eecuQuota, min = 1),
@@ -499,7 +503,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     same_login <- function(saved, config) !is.null(saved) && identical(saved, login(config))
 
     now <- shiny::reactiveValues(config = start, fires = NULL, upload = NULL, plan = NULL,
-                                 usage = NULL, checks = 0, monitor = state$monitor, run = NULL, shown = NULL, setup = 0, browse = NULL,
+                                 usage = NULL, checks = 0, monitor = state$monitor, run = NULL, shown = NULL, setup = 0, browse = NULL, recent = NULL,
                                  online = same_login(state$login, start) && sev_is_connected(), own = sev_app_own(start))
 
     # The cost of a plan depends on the settings
@@ -527,15 +531,35 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     ## Choose a folder or a file ----
 
     browse <- function(files, from){
-      now$browse <- list(files = files, dir = sev_browse_start(from), places = sev_browse_places())
-      shiny::showModal(sev_browse_window(files))
+      own        <- now$config$projectDir
+      now$browse <- list(files = files, dir = sev_browse_start(from), places = c(if(files && dir.exists(own)) c(`This project` = own), sev_browse_places()))
+      if(!files) now$recent <- sev_recent()
+      # Without a folder in the page, `unsaved()` has no answer
+      changed <- !files && !isFALSE(tryCatch(unsaved(), error = function(e) FALSE))
+      shiny::showModal(sev_browse_window(files, unsaved = changed))
     }
+    # Folder of the project that is open, if it was saved
+    current <- function() if(now$own && sev_has_project(now$config$projectDir)) now$config$projectDir
     shiny::observeEvent(input$browseProject, browse(FALSE, input$projectDir))
     shiny::observeEvent(input$browseFires,   browse(TRUE,  now$browsed %||% dirname(now$config$projectDir)))
 
     output$browser <- shiny::renderUI({
       shiny::req(now$browse)
-      sev_browse_page(now$browse$dir, now$browse$files, now$browse$places)
+      sev_browse_page(now$browse$dir, now$browse$files, now$browse$places, current())
+    })
+    output$recent <- shiny::renderUI({
+      shiny::req(now$recent)
+      sev_recent_page(now$recent, current())
+    })
+    shiny::observeEvent(input$recentOpen, attempt(open_project(sev_browse_path(input$recentOpen))))
+    shiny::observeEvent(input$recentForget, {
+      sev_recent_remove(input$recentForget)
+      now$recent <- sev_recent()
+    })
+    # The button says what it does
+    shiny::observe({
+      shiny::req(now$browse, !now$browse$files)
+      shiny::updateActionButton(session, "browseUse", label = if(sev_has_project(now$browse$dir) && !identical(now$browse$dir, current())) "Open this project" else "Use this folder")
     })
 
     # A folder is opened, and a file is chosen
@@ -568,6 +592,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       if((path != now$config$projectDir || !now$own) && file.exists(settings)) return(open_project(path))
       shiny::updateTextInput(session, "projectDir", value = path)
       shiny::removeModal()
+      if(!file.exists(settings)) tell("A new project can start in this folder", "It is created when you save the settings.")
     }))
 
     # All pages start again with the settings of the project
@@ -583,6 +608,9 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       now$config <- config
       now$own    <- TRUE
       keep(config)
+      sev_recent_add(path)
+      about      <- sev_browse_about(path)
+      state$said <- c(paste(basename(path), "is open"), sprintf("%s; %s.", about$datasets, about$jobs))
       shiny::removeModal()
       session$reload()
     }
@@ -603,6 +631,14 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       path       <- state$open
       state$open <- NULL
       shiny::observeEvent(TRUE, attempt(open_project(path)), once = TRUE)
+    }
+
+
+    # The page was loaded again with another project
+    if(!is.null(state$said)){
+      said       <- state$said
+      state$said <- NULL
+      session$onFlushed(function() do.call(tell, as.list(said)), once = TRUE)
     }
 
 
@@ -666,6 +702,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       sev_config_write(config, file, overwrite = TRUE)
       keep(config)
       now$own <- TRUE
+      sev_recent_add(config$projectDir)
     }
 
     shiny::observeEvent(input$saveConfig, attempt({
@@ -688,11 +725,15 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       now$setup <- now$setup + 1
     })
 
-    output$unsaved <- shiny::renderUI({
+    # TRUE, FALSE, or text if something in the page is not right
+    unsaved <- shiny::reactive({
       shiny::req(input$projectDir)
       new <- tryCatch(sev_app_config(input, now$config), error = function(e) sev_app_text(conditionMessage(e)))
-      if(is.character(new)) return(shiny::p(class = "note bad", new))
-      if(!sev_app_same(new, now$config)) shiny::p(class = "note warn", "There are changes that are not saved.")
+      if(is.character(new)) new else !sev_app_same(new, now$config)
+    })
+    output$unsaved <- shiny::renderUI({
+      if(is.character(unsaved())) shiny::p(class = "note bad", unsaved())
+      else if(unsaved()) shiny::p(class = "note warn", "There are changes that are not saved.")
     })
 
     # Version of the products, compared with those of the project

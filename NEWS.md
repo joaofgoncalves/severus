@@ -15,6 +15,16 @@ While the app works:
 * The bar at the top, for jobs, lists the parts of the work: fires, calculation, download, batches
   and metadata.
 
+Projects:
+
+* **Browse**, in the Setup page, starts with a list of your recent projects: when each one was open, its
+  burned areas and its jobs. One click opens it. The list is only on this computer, and taking a project
+  out of it does not change its folder.
+* The window to choose folders and files shows the way to the folder, to go back with a click, marks
+  the folders that have a project, finds a name in long lists, and goes to a path with the Enter key.
+* It says what will happen before you choose: if a project will be opened, or if a new one can start
+  there. It also warns when the Setup page has changes that are not saved.
+
 More information:
 
 * The bar at the top of the page shows if there is a connection to Google, and connects with a click.

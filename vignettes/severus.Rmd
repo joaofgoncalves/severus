@@ -165,7 +165,7 @@ Jobs are saved in the project folder, and not in the app. Open the app with that
 sev_app("my-folder")
 ```
 
-Or open `sev_app()` and choose the folder with **Browse** in the Setup page. If the work is still going on, the bar at the top appears again. If it ended, the jobs are *Done* in the Jobs page, and the files are in the Products page.
+Or open `sev_app()` and use **Browse** in the Setup page. It starts with your recent projects: one click opens the project, with its jobs. If the work is still going on, the bar at the top appears again. If it ended, the jobs are *Done* in the Jobs page, and the files are in the Products page.
 
 | What happened | What to do |
 |---|---|
