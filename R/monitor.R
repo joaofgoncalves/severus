@@ -21,7 +21,8 @@
 #' @param fires Fires from [sev_fires_read()].
 #' @param satCode,modisProduct,procLevel Satellite. See [sev_sensors()].
 #' @param baseIndex Spectral index.
-#' @param indicators Severity indicators.
+#' @param indicators Severity indicators. `RBR` and `RDT` only with the burn ratios: see
+#' [sev_indicator_check()].
 #' @param months Months after the fire to follow.
 #' @param step Length of each period, in months.
 #' @param stats Also calculate a table of metrics from the rasters? The rasters of the index
@@ -89,6 +90,9 @@ sev_monitor_fire <- function(fires, satCode, baseIndex = "NBR", indicators = "RB
   if(adjust && is.null(control)){
     stop("adjust = TRUE needs a control: see sev_control_ring().", call. = FALSE)
   }
+
+  refused <- sev_indicator_check(baseIndex, indicators, config)
+  if(length(refused) > 0) stop(refused[1], call. = FALSE)
 
   bad <- is.na(fires$fire_date) | sf::st_is_empty(fires)
   if(any(bad)){
@@ -206,7 +210,7 @@ sev_monitor_plan <- function(fires, satCode, baseIndex = "NBR", months = 24, ste
     fire  <- fires[i, ]
     areas <- list(burned = fire)
     if(!is.null(control)) areas$control <- sev_control_area(fire, control, res)
-    tasks <- sev_monitor_tasks(fire, satCode, modisProduct, procLevel, baseIndex, "RBR",
+    tasks <- sev_monitor_tasks(fire, satCode, modisProduct, procLevel, baseIndex, "DELTA",
                                months, step, provisional, sev_monitor_config(fire, config), verbose = FALSE)
     data.frame(fire_id = fire$fire_id, periods = length(tasks), open = attr(tasks, "open"), area_ha = fire$area_ha,
                control_ha = if(is.null(control)) NA_real_ else areas$control$area_ha,

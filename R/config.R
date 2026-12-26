@@ -146,6 +146,8 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #' @param maskSnow Also mask snow? Use it where there is snow in some of the time windows,
 #' because snow before and after a fire can hide it. The masks of VIIRS and of the MODIS
 #' vegetation products always remove snow.
+#' @param anyIndicator Accept `RBR` and `RDT` with any spectral index? By default only with
+#' the burn ratios, for which they were designed: see [sev_indicator_check()].
 #' @param fireLoop How the fires of a batch are put together: `"iterate"`, one after
 #' another, or `"map"`, side by side. Each fire is calculated in the same way, with its
 #' own ignition date, and the results are the same. `"map"` accepts more fires in one batch
@@ -193,7 +195,7 @@ sev_dataset <- function(name, code, asset = NULL, dateField = "fire_date",
 #'
 
 sev_config <- function(projectCode        = "SEV",
-                       productVersion     = "v03",
+                       productVersion     = "v01",
                        productVersionFull = NULL,
                        datasets           = list(),
                        indices            = list(),
@@ -204,6 +206,7 @@ sev_config <- function(projectCode        = "SEV",
                        s2ClearScore       = 0.60,
                        maskDilated        = TRUE,
                        maskSnow           = FALSE,
+                       anyIndicator       = FALSE,
                        fireLoop           = "iterate",
                        batches            = "auto",
                        batchFires         = 50,
@@ -300,6 +303,7 @@ sev_config <- function(projectCode        = "SEV",
   if(!isTRUE(maskDilated) && !isFALSE(maskDilated) || !isTRUE(maskSnow) && !isFALSE(maskSnow)){
     stop("maskDilated and maskSnow must be TRUE or FALSE.")
   }
+  if(!isTRUE(anyIndicator) && !isFALSE(anyIndicator)) stop("anyIndicator must be TRUE or FALSE.")
 
   if(!is.null(eecuQuota) &&
      (!is.numeric(eecuQuota) || length(eecuQuota) != 1 || is.na(eecuQuota) ||
@@ -320,6 +324,7 @@ sev_config <- function(projectCode        = "SEV",
     s2ClearScore       = s2ClearScore,
     maskDilated        = maskDilated,
     maskSnow           = maskSnow,
+    anyIndicator       = anyIndicator,
     fireLoop           = fireLoop,
     batches            = batches,
     batchFires         = batchFires,

@@ -43,6 +43,12 @@ before (homologous year).
 Indicators are multiplied by 10000 and stored as whole numbers. Pixels without clear
 observations before or after the fire have no data. Where fires of the same year
 overlap, the most recent one is kept.
+
+\code{DELTA} is the index before the fire minus the index after it, \code{RBR} is
+\code{DELTA / (before + 1.001)} and \code{RDT} is \code{DELTA / sqrt(max(abs(before), floor))}. The floor
+keeps \code{RDT} finite where the index before the fire is zero: 0.07 for NBR, 0.05 for NBRP,
+0.03 for NBR2 and 0.02 for NBRSWIR. Pixels with negative reflectance in a band of the index
+are left out of every image.
 }
 \examples{
 \dontrun{

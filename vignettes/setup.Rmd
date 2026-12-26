@@ -144,7 +144,10 @@ The login lasts until you remove it, or do not use it for six months. Organisati
 
 ### Log in again
 
-When the login has expired, use `sev_connect(config)` in R. It sees the problem and opens the browser. The app cannot do it: it tells you to close it, log in in R, and open it again.
+Google asks for a new login from time to time. Nothing of your work is lost: settings, jobs and files stay as they are.
+
+- **In R**, use `sev_connect(config)`. It sees the problem and opens the browser.
+- **In the app**, a window opens with the button **Sign in to Google**. It opens a tab in your browser; choose your account, allow access, and come back to the app, which connects by itself. Then repeat what you were doing. If R is on a server, the window gives the lines to run in R instead, because the login needs a code that is copied to R.
 
 ### More than one Google account
 

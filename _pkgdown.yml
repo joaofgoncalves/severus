@@ -101,9 +101,10 @@ reference:
   - sev_adjust_etm_oli
   - sev_fill_lt7
   - sev_bitwise_extract
-- title: Spectral indices
+- title: Spectral indices and indicators
   contents:
   - sev_index
+  - sev_indicator_check
   - starts_with("sev_calc_")
 - title: Text helpers
   contents:

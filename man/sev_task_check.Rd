@@ -27,8 +27,9 @@ A list with \code{ok} (can it run?), \code{problems} and \code{warnings} (text),
 }
 \description{
 Looks for problems that would waste processing quota: no satellite images for the
-time windows, an index that the satellite cannot provide, or a post-fire window that
-is not complete yet. Nothing is sent to Google.
+time windows, an index that the satellite cannot provide, an indicator that is not
+calculated with the index (\code{\link[=sev_indicator_check]{sev_indicator_check()}}), or a post-fire window that is not
+complete yet. Nothing is sent to Google.
 }
 \details{
 Each fire has its own time window, counted from its ignition date. The product is

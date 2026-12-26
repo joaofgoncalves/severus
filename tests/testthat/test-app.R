@@ -900,7 +900,8 @@ test_that("what was selected always has the same form", {
 test_that("products say how to read their values", {
   name <- function(layer, index) sprintf("SEV_%s_%s_S2MSI_MF2024_R003P006_32755_20261223_v03.tif", layer, index)
   expect_match(sev_app_meaning(name("RBR", "NBR")), "Higher values are more severe")
-  expect_match(sev_app_meaning(name("RBR", "BAI")), "lower values are more severe")
+  expect_match(sev_app_meaning(name("DELTA", "TCTB")), "lower values are more severe")
+  expect_match(sev_app_meaning(name("DELTA", "BAI")), "Higher values are more severe")
   expect_match(sev_app_meaning(name("DATE", "NBR")), "Ignition date")
   expect_match(sev_app_meaning(name("NPOST", "NBR")), "clear images after")
   expect_null(sev_app_meaning("other.tif"))
@@ -1061,4 +1062,50 @@ test_that("the number of batches is chosen in the plan, and never makes a second
     now$counted <- transform(now$counted, nFires = 1); session$flushReact()
     expect_false(grepl("One batch can use", output$planSummary$html))
   })
+})
+
+test_that("an expired login opens a window to sign in, and the app connects afterwards", {
+  config <- app_project()
+  config$geeProject <- "my-project"
+  shown  <- list()
+  fake   <- function(alive, status = 0L) list(is_alive = function() alive, kill = function() alive <<- FALSE, get_exit_status = function() status)
+  fakeLogin <- new.env()
+  fakeLogin$state <- "expired"
+  fakeLogin$works <- FALSE
+  local_mocked_bindings(showModal = function(ui, ...) shown[[length(shown) + 1]] <<- as.character(ui), removeModal = function(...) shown[[length(shown) + 1]] <<- "closed",
+                        .package = "shiny")
+  local_mocked_bindings(sev_is_connected = function() FALSE,
+                        sev_ensure_connected = function(...) if(fakeLogin$state == "expired") sev_login_stop(paste("The Earth Engine login has expired.", SEV_LOGIN_IN_APP)),
+                        sev_app_signin = function(user, log){
+                          if(fakeLogin$works){ fakeLogin$state <- "ok"; return(fake(FALSE, 0L)) }
+                          writeLines("FAILED: the port is taken", log)
+                          fake(FALSE, 1L)
+                        },
+                        .package = "severus")
+
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(connectNow = 1)
+    expect_false(now$online)
+    expect_match(shown[[1]], "Sign in to Google again.*login has expired.*signInStart")
+    expect_no_match(shown[[1]], "Close this page")
+
+    # The login fails: the reason, the button again, and the way with R
+    session$setInputs(signInStart = 1)
+    expect_match(shown[[2]], "Waiting for you to sign in")
+    session$elapse(1100)
+    expect_match(shown[[3]], "not completed. the port is taken.*severus::sev_connect.*Try again")
+    expect_null(now$signIn)
+
+    # It works: the window closes and the app is connected
+    fakeLogin$works <- TRUE
+    session$setInputs(signInStart = 2)
+    session$elapse(1100)
+    expect_equal(shown[[length(shown)]], "closed")
+    expect_true(now$online)
+  })
+
+  # On a server the login needs the console: the steps, without a button
+  text <- as.character(sev_app_signin_window("The Earth Engine login has expired.", config, mode = "notebook"))
+  expect_match(text, "Close this page.*severus::sev_connect.*severus::sev_app")
+  expect_no_match(text, "signInStart")
 })

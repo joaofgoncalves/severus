@@ -1,6 +1,33 @@
 # severus (development version)
 
+Spectral indices and severity indicators, after an assessment of the 17 indices against the three
+indicators with fires of five satellites (`dev/indicator-rules.md`):
+
+* **`RBR` and `RDT` are only calculated with the burn ratios**: `NBR`, `NBR2`, `NBRSWIR` and `NBRP`.
+  Both were designed for NBR. With other indices they changed sign (`RBR` of MIRBI), were unstable or
+  only repeated `DELTA`. Every index is still calculated with `DELTA`. A task with another pair stops
+  with one sentence that says what to use; `sev_config(anyIndicator = TRUE)` accepts every pair. The
+  new `sev_indicator_check()` answers for any pair. In the app, indices that are not burn ratios get
+  `DELTA`, and one line below the indicators says so.
+* **`RDT` is no longer infinite** where the index before the fire is zero. The index before the fire
+  has a smallest value in the division: 0.07 for NBR, 0.05 for NBRP, 0.03 for NBR2 and 0.02 for
+  NBRSWIR. Only pixels below it change. The metadata has the new formula.
+* **BAI is multiplied by -1**, so burned areas are positive, as in every other index.
+* **DBSI left the package**: it does not go the same way after fire everywhere. To keep using it:
+  `sev_index("DBSI", "((SWIR1 - Green) / (SWIR1 + Green)) - ((NIR - Red) / (NIR + Red))")`.
+* **Pixels with negative reflectance** in a band of the index (water, deep shadow) are left out in
+  every index. NBR and NDVI already did it.
+* **`DELTA` and `RBR` of NBR, and `DELTA` of NDVI, have exactly the same values as before.**
+* The default `productVersion` is `v01`, not `v03`: the package does not continue the numbers of
+  SeverusPT. Projects that are saved keep theirs. If yours relied on the default, set
+  `productVersion = "v03"` (or the next number, since `RDT` and BAI changed).
+
 In the app:
+
+* **A login that is missing or has expired is renewed from the app.** A window explains what happened and
+  has the button **Sign in to Google**, which opens the browser; the app connects by itself afterwards.
+  Before, the message only said to close the app and use `sev_connect()`. Where R is on a server, the
+  window gives the exact lines to run in R. Messages in R also say what to do, in order.
 
 * **Use a file**, in the region of the Setup page, reads a file with any shapes, such as a country, a park
   or a study area, and sets the region to the box around them. The file is only read: it is not copied to

@@ -342,9 +342,11 @@ sev_calc_nbrp <- function(img){
 #'
 #' @details
 #' The Burned Area Index (BAI) is a spectral index used to detect burned areas in remote sensing imagery.
-#' It is calculated using the formula: 1 / ((0.1 - RED)^2 + (0.06 - NIR)^2),
+#' It is calculated using the formula: -1 / ((0.1 - RED)^2 + (0.06 - NIR)^2),
 #' where RED represents the red band values of the input image and NIR represents the near-infrared band values.
 #' The BAI can be used to identify areas affected by fire and assess the severity of burn scars.
+#'
+#' NOTE: THIS INDEX WAS ADJUSTED TO NEGATIVE FORM TO GIVE POSITIVE DELTAS HIGH SEVERITY
 #'
 #'
 #' @examples
@@ -358,7 +360,7 @@ sev_calc_nbrp <- function(img){
 sev_calc_bai <- function(img){
 
   out <- ee$Image(img$expression(
-    '1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))',
+    '-1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))',
     list(
       'RED' = img$select('Red'),
       'NIR'   = img$select('NIR')
@@ -367,50 +369,6 @@ sev_calc_bai <- function(img){
 
   out <- out$set("system:time_start", img$get("system:time_start"))
   out <- out$rename("BAI")
-  out <- out$copyProperties(img)
-  return(out)
-}
-
-
-#' Calculate the Dry Bareness Index (DBSI) for an image.
-#'
-#' This function calculates the Dry Bareness Index (DBSI) for an image in Google Earth Engine (GEE).
-#'
-#' @param img The input image for which to calculate the DBSI.
-#' @return An image representing the calculated DBSI with appropriate metadata.
-#'
-#' @details
-#' The Dry Bareness Index (DBSI) is a spectral index used to quantify the dryness and bareness of an
-#' area in remote sensing imagery.
-#' It is calculated using the formula: ((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED)),
-#' where RED, NIR, SWIR1, and GREEN represent the respective band values of the input image.
-#' The DBSI can be used to assess the degree of bareness and dryness of land surfaces, which is useful for
-#' monitoring desertification, land degradation, and vegetation health.
-#'
-#'
-#' @examples
-#' \dontrun{
-#' # Assuming 'image' is a valid GEE image object
-#' dbsi_image <- sev_calc_dbsi(image)
-#' }
-#'
-#' @export
-
-sev_calc_dbsi <- function(img){
-
-  # Calculate the Dry Bareness Index (DBSI)
-  out <- ee$Image(img$expression(
-    '((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED))',
-    list(
-      'RED' = img$select('Red'),
-      'NIR'   = img$select('NIR'),
-      'SWIR1' = img$select('SWIR1'),
-      'GREEN'   = img$select('Green')
-    ))
-  )
-
-  out <- out$set("system:time_start", img$get("system:time_start"))
-  out <- out$rename("DBSI")
   out <- out$copyProperties(img)
   return(out)
 }
@@ -1322,14 +1280,15 @@ sev_calc_tctw_mod09a1 <- function(img){
 #' @return A list of class `sev_index`.
 #'
 #' @details
-#' Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values:
-#' NBR and NDVI leave these pixels out, and formulas do not.
+#' Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values.
 #'
 #' Severity is the index before the fire minus the index after it. If your index rises after
 #' a fire, multiply it by -1, so that burned areas have positive values.
 #'
-#' `RBR` divides by the index before the fire plus 1.001, which was designed for indices
-#' from -1 to 1, such as NBR. For other ranges use `DELTA`.
+#' Pixels with a negative reflectance in a band of the formula are left out.
+#'
+#' Your index is calculated with `DELTA`. `RBR` and `RDT` were designed for NBR and are only
+#' accepted with the burn ratios of the package: see [sev_indicator_check()].
 #'
 #' @examples
 #' ndii <- sev_index("NDII2", "(NIR - SWIR2) / (NIR + SWIR2 + Red)", "NBR with the red band")
@@ -1377,7 +1336,54 @@ sev_index <- function(code, formula, name = code){
 
 # Indices of the package
 SEV_INDICES <- c("NBR", "NDVI", "EVI", "TCTB", "TCTG", "TCTW", "NBRSWIR", "MIRBI", "CSI", "NBRP",
-                 "BAI", "DBSI", "NBR2", "GEMI", "SAVI", "MSAVI", "NDWI")
+                 "BAI", "NBR2", "GEMI", "SAVI", "MSAVI", "NDWI")
+
+# The burn ratios: the only indices that RBR and RDT are calculated with. Both were designed
+# for NBR, and need an index from -1 to 1 that falls with fire
+SEV_RELATIVE_INDICES <- c("NBR", "NBR2", "NBRSWIR", "NBRP")
+
+# Smallest value of the index before the fire in the division of RDT, which is infinite at
+# zero without it: 10% of the change of each index in a full burn. Other indices, only
+# calculated with anyIndicator, get the 0.001 of the literature
+SEV_RDT_FLOOR <- c(NBR = 0.07, NBRP = 0.05, NBR2 = 0.03, NBRSWIR = 0.02)
+
+sev_rdt_floor <- function(baseIndex){
+  if(baseIndex %in% names(SEV_RDT_FLOOR)) SEV_RDT_FLOOR[[baseIndex]] else 0.001
+}
+
+
+#' Can a severity indicator be used with a spectral index?
+#'
+#' `DELTA` is calculated with every index. `RBR` and `RDT` were designed for NBR: they divide
+#' by the index before the fire, which only makes sense for an index from -1 to 1 that falls
+#' with fire. They are accepted with the burn ratios, `NBR`, `NBR2`, `NBRSWIR` and `NBRP`.
+#' With other indices they change sign, become unstable or only repeat `DELTA`.
+#'
+#' @param baseIndex Spectral indices.
+#' @param severityIndicator Severity indicators.
+#' @param config Settings created with [sev_config()]. With `anyIndicator = TRUE` every pair
+#' is accepted.
+#'
+#' @return Text with one sentence for each pair that is not accepted, or `character(0)`.
+#'
+#' @examples
+#' sev_indicator_check("NBR", c("DELTA", "RBR", "RDT"))
+#' sev_indicator_check("NDVI", c("DELTA", "RBR"))
+#'
+#' @export
+#'
+
+sev_indicator_check <- function(baseIndex, severityIndicator, config = sev_config_get()){
+
+  if(isTRUE(config$anyIndicator)) return(character())
+
+  relative <- setdiff(unique(severityIndicator), c("DELTA", "DLT"))
+  other    <- setdiff(unique(baseIndex), SEV_RELATIVE_INDICES)
+  pairs    <- expand.grid(indicator = relative, index = other, stringsAsFactors = FALSE)
+
+  sprintf("%s was designed for NBR and is not calculated with %s: use DELTA (or anyIndicator = TRUE in sev_config()).",
+          pairs$indicator, pairs$index)
+}
 
 # Common names of the bands
 SEV_BANDS <- c("Coastal", "Blue", "Green", "Red", "RE1", "RE2", "RE3", "RE4", "NIR", "NIR2", "SWIR1", "SWIR2")

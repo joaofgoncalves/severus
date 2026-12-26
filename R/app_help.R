@@ -55,8 +55,8 @@ SEV_APP_HELP <- c(
   # Plan
   dataset       = "The annual catalogue to use. Add datasets in the Fires page.",
   satCode       = "Smaller pixels show more detail. Sentinel-2 (20 m) is the best start since 2017, and Landsat (30 m) before that. MODIS and VIIRS (500 m) are only for very large fires.",
-  baseIndex     = "What is measured in the images. NBR is the usual choice for burn severity. A few indices, such as BAI and MIRBI, rise after fire, so their severity is negative.",
-  indicators    = "How the change is expressed. DELTA is before minus after. RDT and RBR divide it by the state before the fire, which helps to compare different vegetation. All of them come from the same images, so asking for the three costs the same as one.",
+  baseIndex     = "What is measured in the images. NBR is the usual choice for burn severity. RBR and RDT are only calculated with the burn ratios: NBR, NBR2, NBRSWIR and NBRP.",
+  indicators    = "How the change is expressed. DELTA is before minus after. RDT and RBR divide it by the state before the fire, to compare different vegetation; they were designed for NBR, so other indices get DELTA only. All come from the same images: three cost the same as one.",
   years         = "One product is made for each year. Years without fires are not listed, if the app knows them.",
   postFireRef   = "Each window is one product. The first months show the immediate effect, and later ones include delayed mortality and recovery. Choose from the list, or write any number of months up to 120 (10 years).",
   window        = "Images inside a window are joined in one clean image. Use 1 or 2 months where the weather is clear, and more in cloudy regions.",
@@ -69,8 +69,8 @@ SEV_APP_HELP <- c(
   # Follow a fire
   monFires      = "Click a fire on the map of the Fires page, or choose it here.",
   monSat        = "The same satellite is used for all the periods, so they can be compared.",
-  monIndex      = "NBR for burn severity. NDVI for the recovery of green vegetation.",
-  monIndicators = "RBR is a good choice to compare fires with different vegetation.",
+  monIndex      = "NBR for burn severity. NDVI for the recovery of green vegetation, with DELTA.",
+  monIndicators = "RBR is a good choice to compare fires with different vegetation, with NBR. Other indices, such as NDVI, use DELTA.",
   monMonths     = "How long to follow the fire, up to 120 months (10 years). Periods that have not ended are left out. Run it again later to add them.",
   monStep       = "One raster is made for each period. Shorter ones show more detail in time, but can have gaps from clouds.",
   monStats      = "Mean, median, percentiles and valid area for each raster, in metrics.csv. It is calculated on this computer.",
@@ -144,7 +144,7 @@ sev_app_meaning <- function(path){
   if(layer %in% c("PRE", "POST")) return(paste("Values of", p[3], if(layer == "PRE") "before" else "after", "the fire."))
   if(!grepl("^(DELTA|DLT|RDELTA|RDT|RBR)", layer)) return(NULL)
 
-  if(p[3] %in% c("BAI", "MIRBI", "CSI", "TCTB", "DBSI")) return("This index usually rises after fire, so lower values are more severe.")
+  if(p[3] == "TCTB") return("This index usually rises after fire, so lower values are more severe.")
   return("Higher values are more severe. Values near 0 mean no change, and negative ones mean more vegetation than before.")
 }
 

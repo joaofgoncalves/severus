@@ -45,6 +45,7 @@ All are in `R/app_work.R`, with their style and the little JavaScript they need.
 | `sev_app_where()`, `sev_app_waiting_line()`, `sev_app_source()` | The mark, alone or with a line of text |
 | `sev_app_button(gee = , busy = )` | Button with the logo, and its text while R works |
 | `sev_app_connection()` | The state of the connection, in the bar at the top |
+| `sev_app_signin_window()` | What to do when the login is missing or has expired: a button where R and the browser are on the same computer, numbered steps with the lines for R on a server |
 
 Details that are not obvious:
 

@@ -98,7 +98,6 @@ sev_index_name <- function(spiAcronym, config = sev_config_get()) {
 
     # Other indices:
     BAI   = "Burned Area Index",
-    DBSI  = "Dry Bareness Index",
     NBR2  = "Normalized Burn Ratio 2",
     GEMI  = "Global Environment Monitoring Index",
     SAVI  = "Soil-Adjusted Vegetation Index",
@@ -154,8 +153,7 @@ sev_index_formula <- function(spiAcronym, satCode, config = sev_config_get()) {
     },
 
     # Other indices:
-    BAI   = "1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))",
-    DBSI  = "((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED))",
+    BAI   = "-1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))",
     NBR2  = "(SWIR1 - SWIR2) / (SWIR1 + SWIR2)",
     GEMI  = "((2.0*((NIR ** 2.0)-(RED ** 2.0)) + 1.5*NIR + 0.5*RED)/(NIR + RED + 0.5))*(1.0 - 0.25*((2.0 * ((NIR ** 2.0) - (RED ** 2)) + 1.5 * NIR + 0.5 * RED)/(NIR + RED + 0.5)))-((RED - 0.125)/(1 - RED))",
     SAVI  = "(1 + L) * (NIR - RED) / (NIR + RED + L); L=0.5",
@@ -251,7 +249,7 @@ sev_indicator_formula <- function(spi, si) {
     return(paste(si, " = (", spi, "_prefire - ", spi, "_postfire",") / (", spi, "_prefire + 1.001)", sep = ""))
   }
   else if (si %in% c("RDELTA", "RDT")) {
-    return(paste(si, " = (", spi, "_prefire - ", spi, "_postfire) / sqrt(abs(",spi,"_prefire))", sep = ""))
+    return(paste(si, " = (", spi, "_prefire - ", spi, "_postfire) / sqrt(max(abs(",spi,"_prefire), ", sev_rdt_floor(spi), "))", sep = ""))
   }
   else {
     return("N/A")

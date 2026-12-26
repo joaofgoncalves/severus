@@ -10,7 +10,8 @@ test_config <- function(...){
                   excludeDates = "{year}-01-01 00:00:00", url = "https://example.org")
     ),
     crs    = 32755,
-    region = c(147, -38, 150, -35)
+    region = c(147, -38, 150, -35),
+    productVersion = "v03"
   )
 
   new <- list(...)
@@ -26,5 +27,7 @@ test_tasks <- function(config = test_config(), ...){
 
   new <- list(...)
   args[names(new)] <- new
+  # RBR is for the burn ratios
+  if(is.null(new$severityIndicator) && !all(args$baseIndex %in% SEV_RELATIVE_INDICES)) args$severityIndicator <- "DELTA"
   do.call(sev_task_generate, args)
 }
