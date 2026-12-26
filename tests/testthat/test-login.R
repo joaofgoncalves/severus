@@ -69,9 +69,10 @@ test_that("an expired login is replaced when there is a person, and only that on
 })
 
 test_that("nothing waits for a login when there is nobody to answer", {
-  expect_error(connect_with("expired", person = FALSE), "has expired. Use sev_connect\\(\\) in an R session")
+  expect_error(connect_with("expired", person = FALSE), "has expired. Run sev_connect\\(\\) in the R console")
   expect_error(connect_with("missing", person = FALSE), "no saved Earth Engine login")
-  expect_error(connect_with("expired", person = FALSE, app = TRUE), "Close the app")
+  expect_error(connect_with("expired", person = FALSE, app = TRUE), "Sign in to Google again, in the window that opened")
+  expect_s3_class(tryCatch(connect_with("expired", person = FALSE, app = TRUE), error = function(e) e), "sev_login")
 
   local_mocked_bindings(sev_in_app = function() TRUE)
   expect_false(sev_can_login())
@@ -153,4 +154,35 @@ test_that("requests to Google use the login of the session", {
   }
   expect_equal(token(cred("service account")), "service account")
   expect_equal(token(NULL), "saved")
+})
+
+test_that("a login is renewed with the browser, and kept under its name", {
+  dir  <- withr::local_tempdir()
+  main <- file.path(dir, "credentials")
+  done <- 0
+  local_mocked_bindings(sev_use_python = function() NULL,
+                        sev_login_browser = function(){ done <<- done + 1; writeLines("new", main) },
+                        sev_login_path = function(user = NULL) if(is.null(user)) main else file.path(dir, user, "credentials"),
+                        sev_login_state = function(user = NULL) if(file.exists(if(is.null(user)) main else file.path(dir, user, "credentials"))) "ok" else "missing")
+  expect_true(sev_login_renew("work"))
+  expect_equal(readLines(file.path(dir, "work", "credentials")), "new")
+  expect_equal(done, 1)
+
+  local_mocked_bindings(sev_login_state = function(user = NULL) "expired")
+  expect_error(sev_login_renew(), "did not confirm")
+})
+
+test_that("a project that must confirm its noncommercial use gets the steps to do it", {
+  raw <- paste0("ee.ee_exception.EEException: Project my-project-123 noncommercial Earth Engine access has expired. Visit ",
+                "https://console.cloud.google.com/earth-engine/configuration/register?project=my-project-123 to reverify your project's ",
+                "noncommercial eligibility or change to commercial access. See https://developers.google.com/earth-engine/guides/access#verification ",
+                "for more details. Run \033]8;;rstudio:run:reticulate::py_last_error()\a`reticulate::py_last_error()`\033]8;;\a for details.")
+  text <- sev_google_reason(raw)
+  expect_match(text, "^Google paused Earth Engine for the project my-project-123 until you confirm")
+  expect_match(text, "\\(1\\) Open https://console.cloud.google.com/earth-engine/configuration/register\\?project=my-project-123 .*\\(2\\).*\\(3\\)")
+  expect_no_match(text, "reticulate|EEException")
+  expect_match(sev_app_text(paste("Could not connect to Google with project 'my-project-123'.", raw)), "^Google paused Earth Engine for the project my-project-123")
+
+  # Other reasons stay as Google wrote them, without the advice of reticulate
+  expect_equal(sev_google_reason("ee.ee_exception.EEException: Not signed up. Run `reticulate::py_last_error()` for details."), "Not signed up.")
 })

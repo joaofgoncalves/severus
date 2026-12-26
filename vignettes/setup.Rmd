@@ -144,7 +144,10 @@ The login lasts until you remove it, or do not use it for six months. Organisati
 
 ### Log in again
 
-When the login has expired, use `sev_connect(config)` in R. It sees the problem and opens the browser. The app cannot do it: it tells you to close it, log in in R, and open it again.
+Google asks for a new login from time to time. Nothing of your work is lost: settings, jobs and files stay as they are.
+
+- **In R**, use `sev_connect(config)`. It sees the problem and opens the browser.
+- **In the app**, a window opens with the button **Sign in to Google**. It opens a tab in your browser; choose your account, allow access, and come back to the app, which connects by itself. Then repeat what you were doing. If R is on a server, the window gives the lines to run in R instead, because the login needs a code that is copied to R.
 
 ### More than one Google account
 
@@ -259,6 +262,7 @@ Start with `sev_setup(config)`. Then look for the message here:
 | The API has not been used in this project, or it is disabled | Enable it (step 2), and wait a few minutes |
 | You do not have permission to use the project | Check the project ID. If the project is not yours, ask for the roles above |
 | The login has expired | [Log in again](#log-in-again) |
+| *Google paused Earth Engine for the project ... until you confirm again that its use is noncommercial* | Open the address in the message, sign in with the account that owns the project, answer the questions, and connect again after a few minutes. Google asks this from time to time of projects without a paid plan |
 | Google Drive has no permission to see or change files | Run `rgee::ee_clean_user_credentials()`, connect again, and tick all the boxes |
 | The browser cannot open a page of `localhost`, or R waits and nothing happens | R is probably on another computer. Restart R and use `sev_connect(config, auth_mode = "notebook")` |
 | Google blocks the login of a work account | Your organisation does not allow it: ask your IT support, or use a personal account |

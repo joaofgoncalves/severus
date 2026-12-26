@@ -6,7 +6,7 @@
 \usage{
 sev_config(
   projectCode = "SEV",
-  productVersion = "v03",
+  productVersion = "v01",
   productVersionFull = NULL,
   datasets = list(),
   indices = list(),
@@ -17,6 +17,7 @@ sev_config(
   s2ClearScore = 0.6,
   maskDilated = TRUE,
   maskSnow = FALSE,
+  anyIndicator = FALSE,
   fireLoop = "iterate",
   batches = "auto",
   batchFires = 50,
@@ -71,6 +72,9 @@ which misses most clouds from January 2022 to February 2024.}
 \item{maskSnow}{Also mask snow? Use it where there is snow in some of the time windows,
 because snow before and after a fire can hide it. The masks of VIIRS and of the MODIS
 vegetation products always remove snow.}
+
+\item{anyIndicator}{Accept \code{RBR} and \code{RDT} with any spectral index? By default only with
+the burn ratios, for which they were designed: see \code{\link[=sev_indicator_check]{sev_indicator_check()}}.}
 
 \item{fireLoop}{How the fires of a batch are put together: \code{"iterate"}, one after
 another, or \code{"map"}, side by side. Each fire is calculated in the same way, with its

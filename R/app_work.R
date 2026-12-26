@@ -26,6 +26,7 @@ SEV_APP_STEPS <- list(
   # On this computer
   save     = list("Save the settings",                    FALSE, "In severus.yml, in the project folder."),
   file     = list("Read the file",                        FALSE, "Shapes that are not valid are repaired."),
+  region   = list("Find the limits of the shapes",        FALSE, "The file is only read. It is not copied to the project."),
   draw     = list("Check the fires and draw the map",     FALSE, "Dates, shapes and overlaps. Many fires take longer."),
   checks   = list("Look at this computer again",          FALSE, "Python, packages and saved logins."),
   metadata = list("Write the metadata files",             FALSE, "The rasters do not change."),

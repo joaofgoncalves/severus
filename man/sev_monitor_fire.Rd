@@ -30,7 +30,8 @@ sev_monitor_fire(
 
 \item{baseIndex}{Spectral index.}
 
-\item{indicators}{Severity indicators.}
+\item{indicators}{Severity indicators. \code{RBR} and \code{RDT} only with the burn ratios: see
+\code{\link[=sev_indicator_check]{sev_indicator_check()}}.}
 
 \item{months}{Months after the fire to follow.}
 

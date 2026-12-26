@@ -51,7 +51,7 @@ config <- sev_config(geeProject = "my-project")   # your project ID
 sev_connect(config)
 ```
 
-The login is saved. If R is on a server, or your scripts run without you, see [Servers, scripts and other ways to log in](https://joaogoncalves.cc/severus/articles/servers.html).
+The login is saved. If it expires, `sev_connect()` opens the browser again, and the app has a window with the button **Sign in to Google**. If R is on a server, or your scripts run without you, see [Servers, scripts and other ways to log in](https://joaogoncalves.cc/severus/articles/servers.html).
 
 **5. Check.** This says what is ready and how to fix the rest:
 
@@ -67,11 +67,11 @@ Results go to a folder in your **Google Drive**, and `severus` downloads them. A
 severus::sev_app()
 ```
 
-![The Fires page of the app after loading a dataset from Google Earth Engine, with example shapes](man/figures/app.jpg)
+![The Fires page of the app after loading a dataset from Google Earth Engine and selecting a fire, with example shapes](man/figures/app.jpg)
 
 The app needs no code. A line at the top says what the next step is, and the **?** next to each field explains it:
 
-1. **Setup.** Choose a folder and your Google Cloud project, and connect. You can draw a region on the map. **Browse** also lists your recent projects, and opens one with a click.
+1. **Setup.** Choose a folder and your Google Cloud project, and connect. You can draw a region on the map, or take it from a file with your study area. **Browse** also lists your recent projects, and opens one with a click.
 2. **Fires.** Choose a file, a table from the list of your Earth Engine assets, or a public dataset. The app finds the fields with dates, names and areas, and shows how the dates are read. If a file has no dates, choose the day of each fire in a calendar (up to 20 fires). You can check the fires on the map, and take them to the plan.
 3. **Plan.** Choose satellite, index, years and time windows, up to 10 years after the fire. You see at once how many files they make and, if you ask, the expected cost. You can also choose in how many batches the work is divided: [Large catalogues and the quota](https://joaogoncalves.cc/severus/articles/catalogues.html) compares their cost and time.
 4. **Jobs.** Run them. A bar shows what is happening, and a window says when the work finished. You can close the app and R, but keep the computer on and connected. To see the jobs again, use `sev_app("my-folder")` with the folder of the project, or choose it from the recent projects in **Browse**.
@@ -157,9 +157,9 @@ sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
 
 ## Read the results
 
-Rasters have values multiplied by 10000, and no data outside the fires. Higher values are more severe for NBR and most indices. The file name says how each one was made:
+Rasters have values multiplied by 10000, and no data outside the fires. Higher values are more severe. The file name says how each one was made:
 
-`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif`
+`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v01.tif`
 
 | Part | Meaning |
 |---|---|
@@ -169,7 +169,7 @@ Rasters have values multiplied by 10000, and no data outside the fires. Higher v
 | `MF2024` | Code of the dataset and fire year |
 | `R003P006` | A window of 3 months that ends 6 months after each fire |
 | `32755` | Coordinate system (EPSG) |
-| `20261223`, `v03` | Day of the calculation and version of the method |
+| `20261223`, `v01` | Day of the calculation and version of the method |
 
 More in [Files, names and metadata](https://joaogoncalves.cc/severus/articles/products.html).
 
@@ -181,7 +181,7 @@ Next to each product there is a metadata file that says how it was made: images,
 |---|---|
 | Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or together), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See `sev_sensors()` |
 | Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with `sev_index()` |
-| Severity indicators | Delta (as dNBR), relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) |
+| Severity indicators | Delta (as dNBR) for every index; relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) for NBR and the other burn ratios |
 | Time windows | That end 3, 6, 9 or 12 months after the fire, or any other number of months, up to 10 years in the app |
 | Ignition dates | Date fields, or text such as `2024-08-31`, `31/08/2024`, `08/31/2024` and `20240831`. See [all formats](https://joaogoncalves.cc/severus/articles/severus.html#ignition-dates) |
 | Fires | Any file that GDAL reads, an Earth Engine asset, or the public datasets GlobFire, MTBS and EFFIS |

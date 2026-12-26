@@ -24,14 +24,15 @@ Describes a spectral index with a formula, so it can be used like the ones of th
 Give it to \code{\link[=sev_config]{sev_config()}} in \code{indices}, and use its code as \code{baseIndex}.
 }
 \details{
-Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values:
-NBR and NDVI leave these pixels out, and formulas do not.
+Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values.
 
 Severity is the index before the fire minus the index after it. If your index rises after
 a fire, multiply it by -1, so that burned areas have positive values.
 
-\code{RBR} divides by the index before the fire plus 1.001, which was designed for indices
-from -1 to 1, such as NBR. For other ranges use \code{DELTA}.
+Pixels with a negative reflectance in a band of the formula are left out.
+
+Your index is calculated with \code{DELTA}. \code{RBR} and \code{RDT} were designed for NBR and are only
+accepted with the burn ratios of the package: see \code{\link[=sev_indicator_check]{sev_indicator_check()}}.
 }
 \examples{
 ndii <- sev_index("NDII2", "(NIR - SWIR2) / (NIR + SWIR2 + Red)", "NBR with the red band")

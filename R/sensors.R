@@ -235,8 +235,9 @@ sev_year_limits <- function(year, startMonth = 1){
 #' Check a task before running it
 #'
 #' Looks for problems that would waste processing quota: no satellite images for the
-#' time windows, an index that the satellite cannot provide, or a post-fire window that
-#' is not complete yet. Nothing is sent to Google.
+#' time windows, an index that the satellite cannot provide, an indicator that is not
+#' calculated with the index ([sev_indicator_check()]), or a post-fire window that is not
+#' complete yet. Nothing is sent to Google.
 #'
 #' Each fire has its own time window, counted from its ignition date. The product is
 #' complete when the window of the last fire has ended and its images are available.
@@ -290,6 +291,8 @@ sev_task_check <- function(task, config = sev_config_get(), fireDates = NULL,
   if(!is.null(sev_sensor_data(sev_sensor_members(sat)[1])) && sev_proc_level(task) %in% c("L1", "L1C")){
     problems <- c(problems, paste0(sat, " only has surface reflectance: use procLevel = \"L2A\"."))
   }
+
+  problems <- c(problems, sev_indicator_check(sev_base_index(task), sev_severity_indicator(task), config))
 
   if(config$maskSnow && sat == "S2MSI" && sev_proc_level(task) %in% c("L1", "L1C")){
     problems <- c(problems, "Snow cannot be masked in level 1 Sentinel-2 images.")

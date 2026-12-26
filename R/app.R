@@ -172,7 +172,22 @@ sev_app_css <- function() "
   .browse-list button:not([hidden]) { display: block; } .browse-list button { width: 100%; padding: 0.35rem 0.75rem; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
   .browse-list button:hover, .browse-list button:focus-visible { background: #f3ece7; }
   .browse-list i { width: 1.4rem; color: #8a7d74; }
-  .chosen { overflow-wrap: anywhere; }
+  .choice { display: flex; flex-wrap: wrap; gap: 0.5rem 0.85rem; align-items: center; margin: 0.75rem 0; padding: 0.65rem 0.85rem; background: #FFF8DC; border: 1px solid #DDB62F;
+            border-radius: 6px; animation: sev-choice 1.6s ease-out; }
+  .choice-icon { flex: none; display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #2B2420; color: #FFD23F; font-size: 1.15rem; }
+  .choice-text { flex: 1 1 9rem; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .choice-label { font-size: 0.8rem; color: #5c5550; }
+  .choice-name { font-size: 1.15rem; font-weight: 700; }
+  .choice-line { display: flex; flex-wrap: wrap; gap: 0 1.25rem; align-items: baseline; font-variant-numeric: tabular-nums; }
+  #firePicked .choice, #monChosen .choice { min-height: 4.6rem; margin: 0; }   /* the map does not move after a click */
+  #firePicked:empty { margin-bottom: -1.5rem; }   /* not hidden, or shiny would never fill it */
+  .choice.none { background: none; border: 1px dashed #b5aaa2; color: #5c5550; animation: none; } .choice.none .choice-icon { background: #ece6e1; color: #5c5550; }
+  .picked-halo { animation: sev-halo 1.6s ease-out; } .picked-pin { animation: sev-pin 0.45s ease-in; }
+  .leaflet-tooltip.picked-name { padding: 0.15rem 0.5rem; background: #2B2420; border-color: #2B2420; color: #fff; font-weight: 700; } .leaflet-tooltip-top.picked-name::before { border-top-color: #2B2420; }
+  @keyframes sev-choice { from { background: #FFD23F; box-shadow: 0 0 0 0.4rem rgba(255,210,63,0.55); } }
+  @keyframes sev-halo { from { stroke-width: 40px; stroke-opacity: 0.35; } }
+  @keyframes sev-pin { from { margin-top: -6rem; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .picked-halo, .picked-pin { animation: none; } }
   pre.log { max-height: 20rem; overflow: auto; white-space: pre-wrap; font-size: 0.82rem; }
   .tip { width: 1.15rem; height: 1.15rem; margin-left: 0.35rem; padding: 0; border: 1px solid #8a7d74; border-radius: 50%; background: none;
          color: #5c5550; font-size: 0.72rem; line-height: 1; vertical-align: 0.1em; cursor: help; }
@@ -239,10 +254,14 @@ sev_page_setup <- function(config){
           shiny::p("Region of the fires (optional)", sev_app_tip("region")),
           shiny::div(class = "actions",
                      shiny::tags$button(type = "button", class = "btn btn-outline-secondary btn-sm", onclick = "sevDraw('regionMap', 'regionDrawn')", "Draw on the map"),
+                     shiny::actionButton("regionBrowse", "Use a file...", class = "btn-outline-secondary btn-sm"),
                      shiny::actionButton("regionView", "Use the visible part", class = "btn-outline-secondary btn-sm"),
                      shiny::actionButton("regionFires", "Use the fires", class = "btn-outline-secondary btn-sm"),
                      shiny::actionButton("regionClear", "Clear", class = "btn-outline-secondary btn-sm")),
-          shiny::p(class = "help", "To draw, drag over the map or click two corners. Or write the limits in degrees."),
+          shiny::p(class = "help", "To draw, drag over the map or click two corners. With a file, the region is the box around its shapes. Or write the limits in degrees."),
+          shiny::conditionalPanel(
+            "!/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname)",
+            shiny::fileInput("regionFile", label("Or send a file from your computer", "regionFile"), accept = c(".gpkg", ".geojson", ".json", ".kml", ".zip"))),
           leaflet::leafletOutput("regionMap", height = 300),
           bslib::layout_columns(
             col_widths = 3, class = "mt-3",
@@ -250,6 +269,7 @@ sev_page_setup <- function(config){
             shiny::numericInput("ymin", "South", region[["ymin"]] %||% NA, -90, 90, "any"),
             shiny::numericInput("xmax", "East",  region[["xmax"]] %||% NA, -180, 180, "any"),
             shiny::numericInput("ymax", "North", region[["ymax"]] %||% NA, -90, 90, "any")),
+          shiny::uiOutput("regionFrom", `aria-live` = "polite"),
           shiny::uiOutput("regionNote"),
           shiny::selectizeInput("crs", label("Coordinate system of the products", "crs"),
                                 c(SEV_APP_CRS, if(!(crs %in% SEV_APP_CRS)) crs), crs, options = list(create = TRUE)),
@@ -303,7 +323,7 @@ sev_page_fires <- function(config){
           "input.fireSource == 'file'",
           shiny::p(class = "help", "GeoPackage, GeoJSON, KML or shapefile, also zipped. It is copied to the project folder."),
           shiny::actionButton("browseFires", "Browse...", class = "btn-outline-secondary"),
-          shiny::uiOutput("fireChosen")),
+          shiny::uiOutput("fireChosen", `aria-live` = "polite")),
         # R can be on another computer, such as a server
         shiny::conditionalPanel(
           "input.fireSource == 'file' && !/^(localhost|127[.]0[.]0[.]1)$/.test(location.hostname)",
@@ -340,7 +360,9 @@ sev_page_fires <- function(config){
                      sev_app_button("planFires", "Plan these fires", "btn-primary"))))),
     shiny::div(
       class = "stay",
-      bslib::card(full_screen = TRUE, bslib::card_header(shiny::uiOutput("mapTitle")), leaflet::leafletOutput("fireMap", height = 460), shiny::uiOutput("firePicked")),
+      bslib::card(full_screen = TRUE, bslib::card_header(shiny::uiOutput("mapTitle")),
+                  # Above the map, because the box with results covers what is below it
+                  shiny::uiOutput("firePicked", `aria-live` = "polite"), leaflet::leafletOutput("fireMap", height = 460)),
       bslib::card(bslib::card_header("Checks of the fires"), shiny::uiOutput("fireChecks")))
   )
 }
@@ -367,7 +389,9 @@ sev_page_plan <- function(config){
         shiny::selectizeInput("postFireRef", label("Time windows that end after", "postFireRef"), sev_app_months(), c(3, 6, 9, 12), multiple = TRUE,
                               options = list(create = TRUE, createFilter = "^([1-9]|[1-9][0-9]|1[01][0-9]|120)$", plugins = list("remove_button"))),
         shiny::numericInput("window", label("Length of each window, in months", "window"), 3, min = 1, max = 12),
-        shiny::checkboxGroupInput("indicators", label("Severity indicators", "indicators"), SEV_APP_INDICATORS, SEV_APP_INDICATORS),
+        shiny::div(
+          shiny::checkboxGroupInput("indicators", label("Severity indicators", "indicators"), SEV_APP_INDICATORS, SEV_APP_INDICATORS),
+          shiny::uiOutput("indicatorNote", `aria-live` = "polite")),
         shiny::div(
           shiny::numericInput("minFireSize", label("Smallest fire, in hectares", "minFireSize"), 10, min = 0),
           shiny::checkboxInput("provisional", label("Do not wait for windows to end (provisional)", "provisional"), FALSE)),
@@ -389,12 +413,15 @@ sev_page_plan <- function(config){
     bslib::nav_panel(
       "Follow a fire",
       shiny::p(class = "help", "One severity raster for each period after the fire. First show the fires on the map, in the Fires page."),
+      shiny::uiOutput("monChosen", `aria-live` = "polite"),
       bslib::layout_columns(
         col_widths = bslib::breakpoints(sm = 12, md = 6),
         shiny::selectizeInput("monFires", label("Fires", "monFires"), character(), multiple = TRUE, options = list(placeholder = "Choose one or more")),
         shiny::selectInput("monSat", label("Satellite", "monSat"), sat, "S2MSI"),
         shiny::selectInput("monIndex", label("Spectral index", "monIndex"), base, "NBR"),
-        shiny::selectizeInput("monIndicators", label("Severity indicators", "monIndicators"), SEV_APP_INDICATORS, "RBR", multiple = TRUE),
+        shiny::div(
+          shiny::selectizeInput("monIndicators", label("Severity indicators", "monIndicators"), SEV_APP_INDICATORS, "RBR", multiple = TRUE),
+          shiny::uiOutput("monIndicatorNote", `aria-live` = "polite")),
         shiny::numericInput("monMonths", label("Months to follow (up to 120)", "monMonths"), 24, min = 3, max = SEV_APP_MAX_MONTHS),
         shiny::numericInput("monStep", label("Length of each period, in months", "monStep"), 3, min = 1)),
       bslib::accordion(
@@ -503,7 +530,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     same_login <- function(saved, config) !is.null(saved) && identical(saved, login(config))
 
     now <- shiny::reactiveValues(config = start, fires = NULL, upload = NULL, plan = NULL,
-                                 usage = NULL, checks = 0, monitor = state$monitor, run = NULL, shown = NULL, setup = 0, browse = NULL, recent = NULL,
+                                 usage = NULL, checks = 0, signIn = NULL, monitor = state$monitor, run = NULL, shown = NULL, setup = 0, browse = NULL, recent = NULL,
                                  online = same_login(state$login, start) && sev_is_connected(), own = sev_app_own(start))
 
     # The cost of a plan depends on the settings
@@ -523,25 +550,58 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       tryCatch(withCallingHandlers(expr, sev_progress = function(p) work$progress(p)), error = function(e){
         text <- sev_app_text(conditionMessage(e))
         if(nzchar(text)) work$fail(text)
+        # A login that is missing or has expired can be renewed here
+        if(inherits(e, "sev_login")) shiny::showModal(sev_app_signin_window(text, now$config))
         NULL
       })
     }
 
 
+    ## Sign in to Google ----
+
+    # The browser opens from another R process, which waits for the person. The page follows it.
+    shiny::observeEvent(input$signInStart, {
+      log        <- tempfile(fileext = ".log")
+      now$signIn <- list(process = sev_app_signin(now$config$geeUser, log), log = log, started = Sys.time())
+      shiny::showModal(sev_app_signin_waiting())
+    })
+    shiny::observeEvent(input$signInCancel, {
+      if(!is.null(now$signIn)) now$signIn$process$kill()
+      now$signIn <- NULL
+      shiny::removeModal()
+    })
+    shiny::observe({
+      s <- now$signIn
+      shiny::req(s)
+      late <- difftime(Sys.time(), s$started, units = "secs") > SEV_APP_SIGNIN_WAIT
+      if(s$process$is_alive() && !late) return(shiny::invalidateLater(1000))
+      if(s$process$is_alive()) s$process$kill()
+      now$signIn <- NULL
+      why <- if(late) "No answer came from the browser." else sev_background_failure(s$log)
+      if(late || !identical(s$process$get_exit_status(), 0L)){
+        return(shiny::showModal(sev_app_signin_window(paste("The login was not completed.", why), now$config, again = TRUE)))
+      }
+      shiny::removeModal()
+      shiny::isolate(attempt({ online(); tell("Connected to Google Earth Engine", "With the new login. Repeat what you were doing.") }, "Connecting to Google", "connect"))
+    })
+
+
     ## Choose a folder or a file ----
 
-    browse <- function(files, from){
+    # `region` is for a file that only gives the limits of the region
+    browse <- function(files, from, region = FALSE){
       own        <- now$config$projectDir
-      now$browse <- list(files = files, dir = sev_browse_start(from), places = c(if(files && dir.exists(own)) c(`This project` = own), sev_browse_places()))
+      now$browse <- list(files = files, region = region, dir = sev_browse_start(from), places = c(if(files && dir.exists(own)) c(`This project` = own), sev_browse_places()))
       if(!files) now$recent <- sev_recent()
       # Without a folder in the page, `unsaved()` has no answer
       changed <- !files && !isFALSE(tryCatch(unsaved(), error = function(e) FALSE))
-      shiny::showModal(sev_browse_window(files, unsaved = changed))
+      shiny::showModal(sev_browse_window(files, unsaved = changed, region = region))
     }
     # Folder of the project that is open, if it was saved
     current <- function() if(now$own && sev_has_project(now$config$projectDir)) now$config$projectDir
     shiny::observeEvent(input$browseProject, browse(FALSE, input$projectDir))
     shiny::observeEvent(input$browseFires,   browse(TRUE,  now$browsed %||% dirname(now$config$projectDir)))
+    shiny::observeEvent(input$regionBrowse,  browse(TRUE,  now$browsed %||% dirname(now$config$projectDir), region = TRUE))
 
     output$browser <- shiny::renderUI({
       shiny::req(now$browse)
@@ -571,7 +631,7 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
         if(!isTRUE(now$browse$files) || !grepl(SEV_BROWSE_FILES, path, ignore.case = TRUE)) stop("Choose a ", if(isTRUE(now$browse$files)) "GeoPackage, GeoJSON, KML or shapefile." else "folder.")
         now$browsed <- dirname(path)
         shiny::removeModal()
-        choose_fires(path, basename(path))
+        if(isTRUE(now$browse$region)) choose_region(path, basename(path)) else choose_fires(path, basename(path))
       }
     })
     shiny::observeEvent(input$browseGo,   go(input$browseGo))
@@ -659,8 +719,8 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     # Connect if needed, but only with the name of a saved login. sev_connect() stops if it has expired.
     check_login <- function(config){
       py <- sev_python_status()
-      if(!py$login) stop("There is no saved login. Close the app, use sev_connect() in R once, and open the app again. Guides, at the top of the page, explains how.")
-      if(!sev_login_ok(config$geeUser, py$logins)) stop(sev_login_text(config$geeUser, py$logins))
+      if(!py$login) sev_login_stop("There is no saved Earth Engine login on this computer. Sign in to Google, in the window that opened.")
+      if(!sev_login_ok(config$geeUser, py$logins)) sev_login_stop(sev_login_text(config$geeUser, py$logins))
     }
     online <- function(){
       other <- !is.null(state$login) && !same_login(state$login, now$config)
@@ -845,6 +905,21 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     }))
     shiny::observeEvent(input$regionClear, set_region(NULL))
 
+    # The box around the shapes of a file, which is only read
+    choose_region <- function(path, name) attempt({
+      now$area <- sev_app_file_region(path, name)
+      set_region(now$area$box)
+      tell(paste("Region set from", now$area$name), "Save the settings to keep it.")
+    }, "Reading the file", "region")
+    shiny::observeEvent(input$regionFile, choose_region(input$regionFile$datapath, input$regionFile$name))
+
+    # Only while the numbers are still those of the file
+    output$regionFrom <- shiny::renderUI({
+      a <- now$area
+      if(is.null(a) || !isTRUE(all.equal(unname(a$box), unname(box())))) return(NULL)
+      sev_app_choice("file-circle-check", a$name, paste("The region is the box around its", if(a$n == 1) "shape." else paste0(sev_app_count(a$n, "shape"), ".")), "Region from the file")
+    })
+
     note <- function(x) shiny::p(class = paste("note", if(is.na(x$ok)) "warn" else if(x$ok) "help" else "bad"), x$text)
     output$regionNote <- shiny::renderUI({
       r <- region()
@@ -869,7 +944,8 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     shiny::observeEvent(input$fireFile, choose_fires(input$fireFile$datapath, input$fireFile$name))
 
     output$fireChosen <- shiny::renderUI({
-      shiny::p(class = "help chosen", if(is.null(now$upload)) "No file yet." else paste("File:", now$upload$path))
+      if(is.null(now$upload)) return(shiny::p(class = "help", "No file yet."))
+      sev_app_choice("file-circle-check", basename(now$upload$path), paste("In the project folder:", now$upload$path), "Selected file")
     })
 
     used_codes <- function() vapply(unname(now$config$datasets), function(x) x$code, "")
@@ -1119,13 +1195,19 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
     shiny::observeEvent(now$fires, now$picked <- NULL, ignoreNULL = FALSE)
     shiny::observeEvent(input$fireMap_shape_click,  now$picked <- input$fireMap_shape_click$id)
     shiny::observeEvent(input$fireMap_marker_click, now$picked <- input$fireMap_marker_click$id)
+    # Without any date, the map is only to find the calendar of each fire
+    canPick <- shiny::reactive(!is.null(now$fires) && !all(is.na(now$fires$fire_date)))
+    picked  <- shiny::reactive({
+      i <- if(canPick()) match(now$picked %||% "", now$fires$fire_id) else NA
+      if(!is.na(i)) now$fires[i, ]
+    })
+    shiny::observeEvent(picked(), sev_app_show_picked(leaflet::leafletProxy("fireMap"), picked()), ignoreNULL = FALSE, ignoreInit = TRUE)
     output$firePicked <- shiny::renderUI({
-      if(is.null(now$fires) || all(is.na(now$fires$fire_date))) return(NULL)
-      i <- match(now$picked %||% "", now$fires$fire_id)
-      if(is.na(i)) return(shiny::p(class = "help", "Click a fire to follow it over time."))
-      f <- now$fires[i, ]
-      shiny::div(class = "actions", shiny::span(sprintf("Fire %s, %s, %s ha.", f$fire_id, if(is.na(f$fire_date)) "no date" else f$fire_date, format(round(f$area_ha), big.mark = ","))),
-                 if(!is.na(f$fire_date)) shiny::actionButton("followFire", "Follow this fire", class = "btn-outline-primary btn-sm"))
+      if(!canPick()) return(NULL)
+      f <- picked()
+      if(is.null(f)) return(sev_app_no_choice("location-dot", "Click a fire on the map to select it. You can then follow it over time."))
+      sev_app_choice("location-dot", paste("Fire", f$fire_id), sev_app_fire_facts(f), "Selected fire",
+                     if(!is.na(f$fire_date)) shiny::actionButton("followFire", "Follow this fire", class = "btn-primary btn-sm"))
     })
     shiny::observeEvent(input$followFire, {
       fill_monitor(now$picked)
@@ -1170,6 +1252,14 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       month <- suppressWarnings(as.numeric(input$postFireRef))
       if(anyNA(month) || any(month < 1 | month > SEV_APP_MAX_MONTHS | month %% 1 != 0)) stop("Time windows can end from 1 to ", SEV_APP_MAX_MONTHS, " months after the fire.")
       sev_app_tasks(input, now$config)
+    }
+
+    # RBR and RDT are for the burn ratios: say which indices only get DELTA
+    output$indicatorNote    <- shiny::renderUI(indicator_note(input$baseIndex, input$indicators))
+    output$monIndicatorNote <- shiny::renderUI(indicator_note(input$monIndex, input$monIndicators))
+    indicator_note <- function(index, indicators){
+      text <- sev_app_indicator_note(index, indicators, now$config)
+      if(!is.null(text)) note(list(ok = NA, text = text))
     }
 
     # The plan follows the page. It is a table, or a text with what is missing.
@@ -1259,6 +1349,13 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
 
     ## Follow a fire ----
 
+    output$monChosen <- shiny::renderUI({
+      f <- now$fires[now$fires$fire_id %in% input$monFires, ]
+      if(is.null(now$fires) || nrow(f) == 0) return(NULL)
+      if(nrow(f) == 1) return(sev_app_choice("location-dot", paste("Fire", f$fire_id), sev_app_fire_facts(f), "Fire to follow"))
+      sev_app_choice("location-dot", sev_app_count(nrow(f), "fire"), sev_app_some(f$fire_id), "Fires to follow")
+    })
+
     output$monSummary <- shiny::renderUI({
       f <- now$fires[now$fires$fire_id %in% input$monFires, ]
       if(is.null(now$fires) || nrow(f) == 0) return(shiny::p(class = "note warn mt-3", "Choose at least one fire."))
@@ -1282,7 +1379,9 @@ sev_app_server <- function(start, keep = function(config) NULL, state = new.env(
       fires  <- now$fires[now$fires$fire_id %in% input$monFires, ]
       folder <- file.path(now$config$projectDir, "monitor")
       log    <- sev_background_log(now$config, "monitor")
-      args   <- list(fires = fires, satCode = input$monSat, modisProduct = modis(), baseIndex = input$monIndex, indicators = input$monIndicators,
+      shown  <- sev_app_indicators(input$monIndex, input$monIndicators, now$config)
+      if(length(shown) == 0) stop(input$monIndex, " is only calculated with DELTA: add it to the severity indicators.")
+      args   <- list(fires = fires, satCode = input$monSat, modisProduct = modis(), baseIndex = input$monIndex, indicators = shown,
                      months = input$monMonths, step = input$monStep, stats = input$monStats || input$monControl,
                      control = ring(),
                      adjust = input$monControl && input$monAdjust, folder = folder, config = now$config)
@@ -1637,9 +1736,72 @@ sev_app_count <- function(n, what){
 }
 
 
-sev_app_ids <- function(id, most = 10){
+sev_app_some <- function(id, most = 10){
   more <- length(id) - most
-  paste0(if(length(id) == 1) "Job " else "Jobs ", paste(utils::head(id, most), collapse = ", "), if(more > 0) sprintf(" and %d more", more))
+  paste0(paste(utils::head(id, most), collapse = ", "), if(more > 0) sprintf(" and %d more", more))
+}
+
+
+sev_app_ids <- function(id, most = 10) paste(if(length(id) == 1) "Job" else "Jobs", sev_app_some(id, most))
+
+
+# Longest wait for the person to sign in, in seconds
+SEV_APP_SIGNIN_WAIT <- 300
+
+# The login in another R process: this one would stop the page while it waits
+sev_app_signin <- function(user, log){
+  sev_background(function(args) utils::getFromNamespace("sev_login_renew", "severus")(args$user),
+                 list(user = user, config = list(projectDir = tempdir())), log)
+}
+
+# Reason of a failure in the messages of a background process
+sev_background_failure <- function(log){
+  text <- if(file.exists(log)) readLines(log, warn = FALSE) else character()
+  why  <- sub("^FAILED: ", "", grep("^FAILED: ", text, value = TRUE))
+  if(length(why) == 0) "" else why[length(why)]
+}
+
+
+# What to do when the login is missing or has expired. Where R and the browser are on the same
+# computer, a button does it. On a server a code has to be copied to R, so the steps are given.
+sev_app_signin_window <- function(what, config, again = FALSE, mode = sev_login_mode()){
+
+  what <- trimws(sub(SEV_LOGIN_IN_APP, "", what, fixed = TRUE))   # this is the window
+  code <- function(x) shiny::tags$pre(class = "log", x)
+  file <- file.path(config$projectDir, "severus.yml")
+  r    <- c(if(file.exists(file)) sprintf("severus::sev_connect(severus::sev_config_read(\"%s\"))", file) else "severus::sev_connect()",
+            sprintf("severus::sev_app(\"%s\")", config$projectDir))
+  manual <- shiny::tags$ol(
+    shiny::tags$li("Close this page and stop the app in R: press Esc in the console, or the Stop button of RStudio. Jobs that are running go on."),
+    shiny::tags$li("Run this in the R console, and sign in when the browser opens or when R shows an address:", code(r[1])),
+    shiny::tags$li("Open the app again:", code(r[2])))
+
+  if(mode != "localhost"){
+    return(shiny::modalDialog(
+      title = "Sign in to Google again", shiny::p(what),
+      shiny::p("Google asks for a new login from time to time. R is running on another computer, so the login needs a code that is copied to R:"),
+      manual, shiny::p(class = "note", "Your settings, jobs and files are kept."),
+      footer = shiny::modalButton("Close")))
+  }
+
+  shiny::modalDialog(
+    title = "Sign in to Google again", shiny::p(what),
+    shiny::p("Google asks for a new login from time to time. Your settings, jobs and files are kept."),
+    shiny::tags$ol(
+      shiny::tags$li(shiny::HTML("<strong>Sign in to Google</strong>, below, opens a tab in your browser.")),
+      shiny::tags$li("Choose your Google account and allow access to Earth Engine."),
+      shiny::tags$li("Come back to this page. It connects by itself, and you can repeat what you were doing.")),
+    if(again) shiny::tags$details(shiny::tags$summary("If it does not work, do it in R"), manual),
+    footer = shiny::tagList(shiny::modalButton("Not now"),
+                            shiny::actionButton("signInStart", if(again) "Try again" else "Sign in to Google", class = "btn-primary")))
+}
+
+sev_app_signin_waiting <- function(){
+  shiny::modalDialog(
+    title = "Waiting for you to sign in",
+    shiny::p("A tab opened in your browser. Choose your Google account and allow access to Earth Engine."),
+    shiny::p(class = "note", "This page continues by itself when you finish. If no tab opened, look for a new window of the browser behind this one."),
+    footer = shiny::actionButton("signInCancel", "Cancel"))
 }
 
 
@@ -1659,7 +1821,7 @@ sev_app_remove_window <- function(id, nDone = 0, all = FALSE){
 
 # Messages without the colours of the terminal, and with the names that the page uses
 sev_app_text <- function(x){
-  x <- gsub("\033\\[[0-9;]*m", "", paste(x, collapse = " "))
+  x <- sev_google_reason(gsub("\033\\[[0-9;]*m", "", paste(x, collapse = " ")))
   x <- gsub("(^|[.] )productVersionFull", "\\1The full version number", x)
   x <- gsub("(^|[.] )productVersion", "\\1The version", x)
   gsub("productVersion", "the version", gsub("productVersionFull", "the full version number", x))
@@ -1715,23 +1877,9 @@ sev_app_upload <- function(path, name, config){
   name   <- gsub("[^A-Za-z0-9._-]", "_", basename(name))
 
   if(zip){
-    sub   <- file.path(dir, sub("[.]zip$", "", name, ignore.case = TRUE))
-    files <- utils::unzip(path, list = TRUE)$Name
-    if(any(grepl("(^|/)[.][.](/|$)|^/|^[A-Za-z]:", files))) stop("The zip file is not valid.")
-    dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-    utils::unzip(path, exdir = sub)
-    path <- list.files(sub, "[.](shp|gpkg|geojson|kml)$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
-    if(length(path) != 1) stop("The zip file must have one file with polygons.")
+    path  <- sev_app_unzip(path, file.path(dir, sub("[.]zip$", "", name, ignore.case = TRUE)))
   }else{
-    # A shapefile has several files with the same name
-    parts <- path
-    if(grepl("[.]shp$", name, ignore.case = TRUE)){
-      all   <- list.files(dirname(path), full.names = TRUE)
-      parts <- all[tolower(tools::file_path_sans_ext(all)) == tolower(tools::file_path_sans_ext(path)) &
-                     tolower(tools::file_ext(all)) %in% c("shp", "shx", "dbf", "prj", "cpg")]
-      lost  <- setdiff(c("shx", "dbf", "prj"), tolower(tools::file_ext(parts)))
-      if(length(lost) > 0) stop("The shapefile is not complete. Missing: ", paste0(".", lost, collapse = ", "))
-    }
+    parts <- sev_app_file_parts(path, name)
     if(!inside){
       dir.create(dir, showWarnings = FALSE, recursive = TRUE)
       to <- file.path(dir, paste0(tools::file_path_sans_ext(name), ".", tools::file_ext(parts)))
@@ -1747,6 +1895,32 @@ sev_app_upload <- function(path, name, config){
   fields <- sev_app_fields(as.list(x))
   if(grepl("[.]kml$", path, ignore.case = TRUE)) fields$id <- sev_app_kml_id(x$Name, fields$id)
   return(c(list(path = path), fields))
+}
+
+
+# Opens a zip in a folder, and gives the file with shapes
+sev_app_unzip <- function(path, dir){
+  files <- utils::unzip(path, list = TRUE)$Name
+  if(any(grepl("(^|/)[.][.](/|$)|^/|^[A-Za-z]:", files))) stop("The zip file is not valid.")
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  utils::unzip(path, exdir = dir)
+  path <- list.files(dir, "[.](shp|gpkg|geojson|kml)$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
+  if(length(path) != 1) stop("The zip file must have one file with polygons.")
+  return(path)
+}
+
+
+# A shapefile has several files with the same name. The others have only one.
+sev_app_file_parts <- function(path, name = path, needed = c("shx", "dbf", "prj")){
+  if(!grepl("[.]shp$", name, ignore.case = TRUE)) return(path)
+  # Only names are compared: Windows can write the same folder in two ways
+  same  <- function(x) tolower(tools::file_path_sans_ext(basename(x)))
+  all   <- list.files(dirname(path), full.names = TRUE)
+  parts <- all[same(all) == same(path) &
+                 tolower(tools::file_ext(all)) %in% c("shp", "shx", "dbf", "prj", "cpg")]
+  lost  <- setdiff(needed, tolower(tools::file_ext(parts)))
+  if(length(lost) > 0) stop("The shapefile is not complete. Missing: ", paste0(".", lost, collapse = ", "))
+  return(parts)
 }
 
 
@@ -1930,13 +2104,33 @@ sev_app_modis <- function(satCode, baseIndex){
 
 # Satellites that need different options are put together in one table
 sev_app_tasks <- function(input, config){
-  out <- lapply(input$satCode, function(sat){
-    sev_task_generate(satCode = sat, modisProduct = if(sat %in% c("MOD", "MYD")) sev_app_modis(sat, input$baseIndex) else NA,
-                      baseIndex = input$baseIndex, severityIndicator = input$indicators, burntAreaDataset = input$dataset,
-                      referenceYear = as.integer(input$years), postFireRef = as.numeric(input$postFireRef),
-                      preFireRef = input$window, minFireSize = input$minFireSize, config = config)
-  })
-  return(do.call(rbind, out))
+  out <- list()
+  for(sat in input$satCode) for(index in input$baseIndex){
+    indicators <- sev_app_indicators(index, input$indicators, config)
+    if(length(indicators) == 0) stop(index, " is only calculated with DELTA: select it, or remove the index.")
+    out[[length(out) + 1]] <- sev_task_generate(
+      taskTable = if(length(out) > 0) out[[length(out)]], satCode = sat,
+      modisProduct = if(sat %in% c("MOD", "MYD")) sev_app_modis(sat, index) else NA,
+      baseIndex = index, severityIndicator = indicators, burntAreaDataset = input$dataset,
+      referenceYear = as.integer(input$years), postFireRef = as.numeric(input$postFireRef),
+      preFireRef = input$window, minFireSize = input$minFireSize, config = config)
+  }
+  return(out[[length(out)]])
+}
+
+
+# Indicators that an index is calculated with: RBR and RDT are for the burn ratios
+sev_app_indicators <- function(index, indicators, config){
+  if(isTRUE(config$anyIndicator) || index %in% SEV_RELATIVE_INDICES) indicators else intersect(indicators, "DELTA")
+}
+
+
+# One line for the page, when some of the indices chosen do not get all the indicators
+sev_app_indicator_note <- function(index, indicators, config){
+  other <- index[vapply(index, function(i) !setequal(sev_app_indicators(i, indicators, config), indicators), TRUE)]
+  if(length(other) == 0) return(NULL)
+  sprintf("RBR and RDT were designed for NBR and are only calculated with %s. %s: DELTA only.",
+          paste(SEV_RELATIVE_INDICES, collapse = ", "), paste(other, collapse = ", "))
 }
 
 
@@ -2067,13 +2261,45 @@ sev_app_fire_map <- function(fires, background = "Map"){
     xy <- suppressWarnings(sf::st_coordinates(sf::st_centroid(sf::st_geometry(fires))))
     m  <- leaflet::addCircleMarkers(m, xy[, 1], xy[, 2], radius = 3, stroke = FALSE, fillColor = color, fillOpacity = 0.7, label = label, layerId = fires$fire_id)
   }else{
-    shape <- suppressWarnings(sf::st_simplify(sf::st_geometry(fires), dTolerance = 20))
-    shape[sf::st_is_empty(shape)] <- sf::st_geometry(fires)[sf::st_is_empty(shape)]
-    m <- leaflet::addPolygons(m, data = sf::st_sf(geometry = shape), color = color, weight = 1.5, fillOpacity = 0.35, label = label, layerId = fires$fire_id,
+    m <- leaflet::addPolygons(m, data = sev_app_light_shapes(fires), color = color, weight = 1.5, fillOpacity = 0.35, label = label, layerId = fires$fire_id,
                               labelOptions = leaflet::labelOptions(permanent = always))
   }
   b <- as.numeric(sf::st_bbox(fires))
   leaflet::fitBounds(m, b[1], b[2], b[3], b[4])
+}
+
+
+# With fewer points, for the map
+sev_app_light_shapes <- function(fires){
+  shape <- suppressWarnings(sf::st_simplify(sf::st_geometry(fires), dTolerance = 20))
+  shape[sf::st_is_empty(shape)] <- sf::st_geometry(fires)[sf::st_is_empty(shape)]
+  sf::st_sf(geometry = shape)
+}
+
+
+# The same pin as next to the name of the fire, above the map
+SEV_APP_PIN <- paste0("data:image/svg+xml,", utils::URLencode(paste0(
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 40'><path d='M15 39C8 28 2 22 2 14a13 13 0 0 1 26 0c0 8-6 14-13 25z' fill='#2B2420' stroke='#FFD23F' stroke-width='2'/>",
+  "<circle cx='15' cy='14' r='5' fill='#FFD23F'/></svg>"), reserved = TRUE))
+
+
+# Marks the selected fire: a pin with its name, and a dark line with a yellow one around it, to be
+# seen on the map and on the images. They let clicks pass to the fires below.
+sev_app_show_picked <- function(map, fire = NULL){
+
+  map <- leaflet::clearGroup(map, "picked")
+  if(is.null(fire) || all(sf::st_is_empty(fire))) return(map)
+
+  shape <- sev_app_light_shapes(fire)
+  xy    <- sf::st_coordinates(suppressWarnings(sf::st_point_on_surface(sf::st_geometry(fire))))
+  line  <- function(map, color, weight, class) leaflet::addPolygons(map, data = shape, group = "picked", color = color, weight = weight, opacity = 1, fill = FALSE,
+                                                                    options = leaflet::pathOptions(interactive = FALSE, className = class))
+  map <- line(map, "#FFD23F", 9, "picked-halo")
+  map <- line(map, "#2B2420", 2.5, "picked-line")
+  leaflet::addMarkers(map, xy[1, 1], xy[1, 2], group = "picked", label = paste("Fire", fire$fire_id),
+                      icon = leaflet::makeIcon(SEV_APP_PIN, iconWidth = 30, iconHeight = 40, iconAnchorX = 15, iconAnchorY = 40, className = "picked-pin"),
+                      options = leaflet::markerOptions(interactive = FALSE, keyboard = FALSE),
+                      labelOptions = leaflet::labelOptions(permanent = TRUE, direction = "top", offset = c(0, -40), className = "picked-name"))
 }
 
 

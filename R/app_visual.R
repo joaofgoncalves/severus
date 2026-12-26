@@ -74,6 +74,26 @@ sev_app_fires_box <- function(fires){
 }
 
 
+# Box around the shapes of any file, such as the limits of a country or a park. The file is only
+# read: it does not go to the project, and its shapes are not fires.
+sev_app_file_region <- function(path, name = basename(path)){
+
+  if(grepl("[.]zip$", name, ignore.case = TRUE)){
+    dir <- tempfile("region")
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    path <- sev_app_unzip(path, dir)
+  }
+  sev_app_file_parts(path, needed = c("shx", "prj"))
+
+  x <- sev_read_shapes(path)
+  if(!inherits(x, "sf") || all(sf::st_is_empty(x))) stop("The file has no shapes.", call. = FALSE)
+  x   <- x[!sf::st_is_empty(x), ]
+  box <- sev_app_fires_box(x)
+  if(box[["xmin"]] == box[["xmax"]] || box[["ymin"]] == box[["ymax"]]) stop("The shapes of this file have no area, so there is no box around them.", call. = FALSE)
+  return(list(name = basename(name), n = nrow(x), box = box))
+}
+
+
 # The four numbers of the page: a region, NULL if they are empty, or an error
 sev_app_region <- function(input){
   box <- c(input$xmin, input$ymin, input$xmax, input$ymax)
@@ -102,6 +122,36 @@ sev_app_region_note <- function(region){
   sprintf("About %s km wide and %s km high.", format(signif(width, 2), big.mark = ","), format(signif(height, 2), big.mark = ","))
 }
 
+
+## What was selected ----
+
+# A file or a fire that was selected, always in the same form: an icon, the name in large letters
+# and what is known about it. Yellow means selected, here and on the map, and nothing else is
+# yellow. It is written again when the selection changes, and then its colour flashes.
+sev_app_choice <- function(icon, name, facts = NULL, label = "Selected", action = NULL){
+  shiny::div(
+    class = "choice",
+    shiny::span(class = "choice-icon", `aria-hidden` = "true", shiny::icon(icon)),
+    shiny::div(class = "choice-text",
+               shiny::div(class = "choice-label", label),
+               shiny::div(class = "choice-line", shiny::span(class = "choice-name", name), lapply(facts, shiny::span))),
+    action)
+}
+
+
+# In the same place while nothing is selected, to say how to do it
+sev_app_no_choice <- function(icon, text){
+  shiny::div(class = "choice none", shiny::span(class = "choice-icon", `aria-hidden` = "true", shiny::icon(icon)), shiny::div(class = "choice-text", text))
+}
+
+
+sev_app_fire_facts <- function(fire){
+  c(if(is.na(fire$fire_date)) "It has no date, so it cannot be followed" else paste("Started on", fire$fire_date),
+    paste(format(round(fire$area_ha), big.mark = ",", trim = TRUE), "ha"))
+}
+
+
+## Coordinate system ----
 
 # What the coordinate system will be, or why it cannot be used
 sev_app_crs_note <- function(crs, region = NULL, files = FALSE){

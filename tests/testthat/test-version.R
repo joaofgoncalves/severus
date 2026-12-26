@@ -1,6 +1,6 @@
 test_that("version numbers follow the rules, in any usual form", {
   value <- function(...) unlist(sev_config(...)[c("productVersion", "productVersionFull")], use.names = FALSE)
-  expect_equal(value(), c("v03", "v3.0.0"))
+  expect_equal(value(), c("v01", "v1.0.0"))
   for(v in list(4, "4", "v4", "V04", "v04")) expect_equal(value(productVersion = v), c("v04", "v4.0.0"))
   expect_equal(value(productVersion = "v12", productVersionFull = "12.1.3"), c("v12", "v12.1.3"))
 

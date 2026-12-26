@@ -28,6 +28,7 @@ Burn severity maps for **any geography, any burned area dataset and any scale**:
 | App | Done |
 | HLS and VIIRS, and indices of the user | Done |
 | Guides, help and website | Done |
+| Rules for indices and indicators (`dev/indicator-rules.md`) | Done |
 
 ## Known limits
 

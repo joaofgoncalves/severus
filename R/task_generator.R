@@ -140,7 +140,9 @@ sev_task_table <- function(n){
 #' @param procLevel The processing level.
 #' @param modisProduct The MODIS product. Only used for MODIS.
 #' @param baseIndex The base index.
-#' @param severityIndicator The severity indicator.
+#' @param severityIndicator The severity indicator: `"DELTA"`, `"RBR"` or `"RDT"`. `RBR` and
+#' `RDT` are only accepted with the burn ratios (`NBR`, `NBR2`, `NBRSWIR` and `NBRP`): see
+#' [sev_indicator_check()].
 #' @param burntAreaDataset Name of a burned area dataset in the settings.
 #' @param referenceYear The year of the fires, or the fire year.
 #' @param preFireRef The size of the time windows, in months.
@@ -201,6 +203,10 @@ sev_task_generate <- function(taskTable = NULL, satCode, procLevel = "L2A",
   }
 
   if(min(postFireRef) < max(preFireRef)) stop(SEV_WINDOW_TEXT, call. = FALSE)
+
+  # RBR and RDT are for the burn ratios
+  refused <- sev_indicator_check(baseIndex, severityIndicator, config)
+  if(length(refused) > 0) stop(refused[1], call. = FALSE)
 
   crsInfo <- sev_crs_resolve(config)
 

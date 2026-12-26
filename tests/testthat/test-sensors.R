@@ -147,7 +147,7 @@ test_that("formulas in the metadata are the ones of the calculation", {
 
 test_that("Landsat 5 and 7 joined with Landsat 8 use its tasseled cap", {
   local_offline_ee()
-  g <- function(harmonize) ee_graph(sev_gee_sensor("L5TM", "L2A", NULL, "TCTG", harmonize, test_config())$steps[[if(harmonize) 4 else 3]](ee$Image(1)))
+  g <- function(harmonize) ee_graph(sev_gee_sensor("L5TM", "L2A", NULL, "TCTG", harmonize, test_config())$steps[[if(harmonize) 5 else 4]](ee$Image(1)))
   expect_match(g(TRUE), "BLUE * -0.2941", fixed = TRUE)
   expect_match(g(FALSE), "BLUE * -0.1603", fixed = TRUE)
 })

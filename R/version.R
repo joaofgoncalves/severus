@@ -68,7 +68,7 @@ sev_version_known <- function(config){
 #'
 #' | | Form | Where | Example |
 #' |---|---|---|---|
-#' | `productVersion` | `v` and two digits, the major version | File name and metadata | `v03` |
+#' | `productVersion` | `v` and two digits, the major version | File name and metadata | `v01` |
 #' | `productVersionFull` | `v` and major.minor.patch | Only in the metadata | `v3.1.0` |
 #'
 #' Both start with the same number. Change the major version when the method or the burned

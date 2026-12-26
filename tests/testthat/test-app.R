@@ -544,6 +544,75 @@ test_that("the region comes from the map, the fires or the numbers", {
   })
 })
 
+test_that("the region is the box around the shapes of a file", {
+  dir   <- normalizePath(withr::local_tempdir(), winslash = "/")
+  parks <- sf::st_transform(sf::st_sf(name = c("a", "b"), geometry = sf::st_sfc(square(147, -37, 0.1), square(148.5, -36, 0.1), crs = 4326)), 32755)
+  file  <- file.path(dir, "my parks.gpkg")
+  sf::st_write(parks, file, quiet = TRUE)
+
+  # Another projection, a little larger than the shapes
+  x <- sev_app_file_region(file)
+  expect_equal(x[c("name", "n")], list(name = "my parks.gpkg", n = 2L))
+  b <- sev_lonlat_box(parks)
+  expect_true(all(x$box[1:2] <= b[1:2] & x$box[3:4] >= b[3:4]))
+  expect_equal(x$box, b, tolerance = 0.03)
+
+  # Lines are enough, also across the 180 degree meridian
+  line <- file.path(dir, "line.geojson")
+  sf::st_write(sf::st_sf(id = 1:2, geometry = sf::st_sfc(sf::st_linestring(rbind(c(178, -18), c(179.5, -17))), sf::st_linestring(rbind(c(-179.5, -17), c(-178, -16))), crs = 4326)), line, quiet = TRUE)
+  expect_equal(unname(sev_app_file_region(line)$box), c(178, -18, -178, -16))
+
+  # A shapefile needs its projection, but not its table
+  shp <- file.path(dir, "parks.shp")
+  sf::st_write(parks, shp, quiet = TRUE)
+  zip <- file.path(dir, "parks.zip")
+  withr::with_dir(dir, utils::zip(zip, list.files(pattern = "^parks[.]"), flags = "-q"))
+  if(file.exists(zip)) expect_equal(sev_app_file_region(zip)[c("n", "box")], x[c("n", "box")])
+  unlink(file.path(dir, "parks.dbf"))
+  expect_equal(sev_app_file_region(shp)$box, x$box)
+  unlink(file.path(dir, "parks.prj"))
+  expect_error(sev_app_file_region(shp), "Missing: .prj")
+
+  point <- file.path(dir, "point.geojson")
+  sf::st_write(sf::st_sf(id = 1, geometry = sf::st_sfc(sf::st_point(c(10, 20)), crs = 4326)), point, quiet = TRUE)
+  expect_error(sev_app_file_region(point), "no area")
+
+  config <- job_config()
+  sent   <- list()
+  local_mocked_bindings(updateNumericInput = function(session, inputId, label, value, ...) sent[[inputId]] <<- value, .package = "shiny")
+  shiny::testServer(sev_app_server(config), {
+    setup_inputs(session, config)
+    session$setInputs(regionBrowse = 1, browseGo = dir)
+    expect_match(output$browser$html, "my parks.gpkg")
+    session$setInputs(browseGo = file)
+    expect_equal(unlist(sent), x$box)
+    # It is not a file of fires, and stays where it is
+    expect_null(now$upload)
+    expect_false(dir.exists(file.path(config$projectDir, "fires")))
+
+    # The name is there while the region is the one of the file
+    expect_null(output$regionFrom$html)
+    session$setInputs(xmin = sent$xmin, ymin = sent$ymin, xmax = sent$xmax, ymax = sent$ymax)
+    session$elapse(400)
+    expect_match(output$regionFrom$html, "my parks.gpkg.*box around its 2 shapes")
+    session$setInputs(xmin = 140)
+    session$elapse(400)
+    expect_null(output$regionFrom$html)
+
+    # A problem does not change the region
+    session$setInputs(regionBrowse = 2, browseGo = point)
+    expect_equal(unlist(sent), x$box)
+    # Sent by the browser, with another name on this computer
+    session$setInputs(regionFile = data.frame(name = "sent.geojson", datapath = line))
+    expect_equal(sent$xmax, -178)
+    expect_equal(now$area$name, "sent.geojson")
+
+    # The other window still chooses fires
+    session$setInputs(browseFires = 1)
+    expect_false(now$browse$region)
+  })
+})
+
 test_that("a file without dates gets one for each fire, from the calendar", {
   config <- sev_config(projectDir = normalizePath(withr::local_tempdir(), winslash = "/"), geeProject = "p")
   path   <- file.path(withr::local_tempdir(), "drawn.geojson")
@@ -752,11 +821,16 @@ test_that("a fire is chosen on the map to be followed", {
     session$flushReact()
     expect_match(output$firePicked$html, "Click a fire")
     session$setInputs(fireMap_shape_click = list(id = "b"))
-    expect_match(output$firePicked$html, "Follow this fire")
+    expect_match(output$firePicked$html, "location-dot.*Selected fire.*Fire b.*Started on 2019-08-20.* ha.*Follow this fire")
+    expect_equal(picked()$fire_id, "b")
     session$setInputs(fireMap_shape_click = list(id = "c"))
     expect_match(output$firePicked$html, "no date")
     expect_false(grepl("Follow this fire", output$firePicked$html))
+    expect_null(output$monChosen$html)
+    session$setInputs(monFires = c("a", "b"))
+    expect_match(output$monChosen$html, "Fires to follow.*2 fires.*a, b")
     session$setInputs(monFires = "b", monMonths = 12, monStep = 3, monIndicators = c("RBR", "RDT"))
+    expect_match(output$monChosen$html, "Fire to follow.*Fire b.*2019-08-20")
     expect_match(output$monSummary$html, "8 rasters: 4 periods")
 
     # The expected cost has the ring, when there is one
@@ -769,10 +843,65 @@ test_that("a fire is chosen on the map to be followed", {
   })
 })
 
+test_that("other fires on the map take the selection away, and it needs a date", {
+  config <- sev_config(projectDir = withr::local_tempdir())
+  fires  <- sev_fires_read(shapes(id = c("a", "b", "c"), day = c("2019-02-03", "2019-08-20", "2019-12-26")), dateField = "day", idField = "id")
+  marked <- list()
+  local_mocked_bindings(sev_app_show_picked = function(map, fire = NULL) marked[[length(marked) + 1]] <<- fire$fire_id %||% "none")
+  shiny::testServer(sev_app_server(config), {
+    now$fires <- fires
+    session$flushReact()
+    session$setInputs(fireMap_shape_click = list(id = "a"))
+    session$setInputs(fireMap_marker_click = list(id = "b"))
+    expect_equal(utils::tail(marked, 2), list("a", "b"))
+    now$fires <- fires[2:3, ]
+    session$flushReact()
+    expect_equal(utils::tail(marked, 1), list("none"))
+    expect_match(output$firePicked$html, "Click a fire")
+
+    # Without dates the map has the numbers of the calendars, and nothing to follow
+    undated <- fires
+    undated$fire_date <- as.Date(NA)
+    now$fires <- undated
+    session$setInputs(fireMap_shape_click = list(id = "a"))
+    expect_null(output$firePicked$html)
+    expect_null(picked())
+  })
+})
+
+test_that("the selected fire is marked on the map, without catching clicks", {
+  fires <- sev_fires_read(shapes(id = c("a<b>", "b", "c"), day = c("2019-02-03", "2019-08-20", "2019-12-26")), dateField = "day", idField = "id")
+  calls <- function(m) vapply(m$x$calls, function(x) x$method, "")
+  m     <- sev_app_show_picked(leaflet::leaflet(), fires[1, ])
+  expect_equal(calls(m), c("clearGroup", "addPolygons", "addPolygons", "addMarkers"))
+  expect_false(m$x$calls[[2]]$args[[4]]$interactive)
+  pin <- m$x$calls[[4]]$args
+  expect_false(pin[[6]]$interactive)
+  expect_match(pin[[3]]$iconUrl$data, "^data:image/svg")
+  expect_no_match(paste(unlist(pin[[11]]), collapse = ""), "<b>", fixed = TRUE)
+  # The pin is inside the fire
+  expect_true(sf::st_intersects(sf::st_sfc(sf::st_point(c(pin[[2]], pin[[1]])), crs = 4326), fires[1, ], sparse = FALSE)[1, 1])
+
+  expect_equal(calls(sev_app_show_picked(leaflet::leaflet())), "clearGroup")
+  none <- fires[1, ]
+  sf::st_geometry(none) <- sf::st_sfc(sf::st_polygon(), crs = 4326)
+  expect_equal(calls(sev_app_show_picked(leaflet::leaflet(), none)), "clearGroup")
+})
+
+test_that("what was selected always has the same form", {
+  html <- as.character(sev_app_choice("file-circle-check", "a<b>.gpkg", c("One", "Two"), "Selected file"))
+  expect_match(html, "class=\"choice\".*fa-file-circle-check.*Selected file.*choice-name\">a&lt;b&gt;.gpkg<.*One.*Two")
+  expect_match(as.character(sev_app_no_choice("location-dot", "Click")), "choice none.*fa-location-dot.*Click")
+  expect_equal(sev_app_some(1:12), "1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 2 more")
+  expect_equal(sev_app_ids(3), "Job 3")
+  expect_equal(sev_app_ids(1:2), "Jobs 1, 2")
+})
+
 test_that("products say how to read their values", {
   name <- function(layer, index) sprintf("SEV_%s_%s_S2MSI_MF2024_R003P006_32755_20261223_v03.tif", layer, index)
   expect_match(sev_app_meaning(name("RBR", "NBR")), "Higher values are more severe")
-  expect_match(sev_app_meaning(name("RBR", "BAI")), "lower values are more severe")
+  expect_match(sev_app_meaning(name("DELTA", "TCTB")), "lower values are more severe")
+  expect_match(sev_app_meaning(name("DELTA", "BAI")), "Higher values are more severe")
   expect_match(sev_app_meaning(name("DATE", "NBR")), "Ignition date")
   expect_match(sev_app_meaning(name("NPOST", "NBR")), "clear images after")
   expect_null(sev_app_meaning("other.tif"))
@@ -933,4 +1062,51 @@ test_that("the number of batches is chosen in the plan, and never makes a second
     now$counted <- transform(now$counted, nFires = 1); session$flushReact()
     expect_false(grepl("One batch can use", output$planSummary$html))
   })
+})
+
+test_that("an expired login opens a window to sign in, and the app connects afterwards", {
+  config <- app_project()
+  config$geeProject <- "my-project"
+  shown  <- list()
+  fake   <- function(alive, status = 0L) list(is_alive = function() alive, kill = function() alive <<- FALSE, get_exit_status = function() status)
+  fakeLogin <- new.env()
+  fakeLogin$state <- "expired"
+  fakeLogin$works <- FALSE
+  local_mocked_bindings(showModal = function(ui, ...) shown[[length(shown) + 1]] <<- as.character(ui), removeModal = function(...) shown[[length(shown) + 1]] <<- "closed",
+                        .package = "shiny")
+  # A computer with a browser: servers without a screen get the steps for R, tested at the end
+  local_mocked_bindings(sev_is_connected = function() FALSE, sev_login_mode = function() "localhost",
+                        sev_ensure_connected = function(...) if(fakeLogin$state == "expired") sev_login_stop(paste("The Earth Engine login has expired.", SEV_LOGIN_IN_APP)),
+                        sev_app_signin = function(user, log){
+                          if(fakeLogin$works){ fakeLogin$state <- "ok"; return(fake(FALSE, 0L)) }
+                          writeLines("FAILED: the port is taken", log)
+                          fake(FALSE, 1L)
+                        },
+                        .package = "severus")
+
+  shiny::testServer(sev_app_server(config), {
+    session$setInputs(connectNow = 1)
+    expect_false(now$online)
+    expect_match(shown[[1]], "Sign in to Google again.*login has expired.*signInStart")
+    expect_no_match(shown[[1]], "Close this page")
+
+    # The login fails: the reason, the button again, and the way with R
+    session$setInputs(signInStart = 1)
+    expect_match(shown[[2]], "Waiting for you to sign in")
+    session$elapse(1100)
+    expect_match(shown[[3]], "not completed. the port is taken.*severus::sev_connect.*Try again")
+    expect_null(now$signIn)
+
+    # It works: the window closes and the app is connected
+    fakeLogin$works <- TRUE
+    session$setInputs(signInStart = 2)
+    session$elapse(1100)
+    expect_equal(shown[[length(shown)]], "closed")
+    expect_true(now$online)
+  })
+
+  # On a server the login needs the console: the steps, without a button
+  text <- as.character(sev_app_signin_window("The Earth Engine login has expired.", config, mode = "notebook"))
+  expect_match(text, "Close this page.*severus::sev_connect.*severus::sev_app")
+  expect_no_match(text, "signInStart")
 })

@@ -14,6 +14,11 @@
 
 sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL, config=sev_config_get()){
 
+  if(baseIndex == "DBSI" && is.null(config$indices$DBSI)){
+    stop("DBSI is no longer an index of the package, because its direction after fire is not the same everywhere. ",
+         "To use it, add it to the settings with sev_index().", call. = FALSE)
+  }
+
   # Index of the user, see sev_index()
   userIndex <- config$indices[[baseIndex]]
   if(!is.null(userIndex)){
@@ -47,7 +52,6 @@ sev_get_index_fun <- function(baseIndex, satCode=NULL, modisProduct=NULL, config
 
     # Other indices:
     BAI   = sev_calc_bai,
-    DBSI  = sev_calc_dbsi,
     NBR2  = sev_calc_nbr2,
     GEMI  = sev_calc_gemi,
     SAVI  = sev_calc_savi,
@@ -277,6 +281,12 @@ sev_get_scale_fun <- function(satCode, procLevel=NULL, modisProduct=NULL){
 #' observations before or after the fire have no data. Where fires of the same year
 #' overlap, the most recent one is kept.
 #'
+#' `DELTA` is the index before the fire minus the index after it, `RBR` is
+#' `DELTA / (before + 1.001)` and `RDT` is `DELTA / sqrt(max(abs(before), floor))`. The floor
+#' keeps `RDT` finite where the index before the fire is zero: 0.07 for NBR, 0.05 for NBRP,
+#' 0.03 for NBR2 and 0.02 for NBRSWIR. Pixels with negative reflectance in a band of the index
+#' are left out of every image.
+#'
 #' @examples
 #' \dontrun{
 #' # Image of one task, to use in your own Earth Engine code
@@ -422,7 +432,8 @@ sev_gee_severity <- function(task, fires, config = sev_config_get(),
       }
       else if(severityIndicator %in% c("RDELTA","RDT")){
         # Calculate relative difference delta
-        img = ee$Image$divide(delta, ee$Image$sqrt(ee$Image$abs(preFire)))
+        # The index before the fire has a smallest value, or the result is infinite at zero
+        img = ee$Image$divide(delta, ee$Image$sqrt(ee$Image$abs(preFire)$max(sev_rdt_floor(baseIndex))))
       }
       else{
         stop("Wrong value in severityIndicator for method sev_gee_severity")
@@ -531,6 +542,13 @@ sev_gee_sensor <- function(satCode, procLevel, modisProduct, baseIndex,
   # Adjust TM and ETM+ to OLI
   if(toOLI){
     steps = c(steps, sev_adjust_etm_oli)
+  }
+
+  # Leave out negative reflectance (water, shadow) in the bands of the index. NBR and NDVI
+  # already do it, in normalizedDifference()
+  bands = sev_formula_bands(sev_index_formula(baseIndex, if(toOLI) "L8OLI" else satCode, config))
+  if(!(baseIndex %in% c("NBR", "NDVI")) && length(bands) > 0){
+    steps = c(steps, function(img) img$updateMask(img$select(bands)$reduce(ee$Reducer$min())$gte(0)))
   }
 
   steps = c(steps, function(img) ee$Image(base_index_fun(img))$rename("INDEX")$toFloat())

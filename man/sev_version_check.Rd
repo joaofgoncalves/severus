@@ -23,7 +23,7 @@ the file name. \code{sev_config()} refuses numbers that do not follow the rules 
 \details{
 The rules are those of the SeverusPT products:\tabular{llll}{
     \tab Form \tab Where \tab Example \cr
-   \code{productVersion} \tab \code{v} and two digits, the major version \tab File name and metadata \tab \code{v03} \cr
+   \code{productVersion} \tab \code{v} and two digits, the major version \tab File name and metadata \tab \code{v01} \cr
    \code{productVersionFull} \tab \code{v} and major.minor.patch \tab Only in the metadata \tab \code{v3.1.0} \cr
 }
 

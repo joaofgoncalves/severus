@@ -106,8 +106,8 @@ sev_setup_table <- function(config, py){
 #'
 #' @details
 #' Logins are saved on this computer. A new one is only needed if there is none, or if it has
-#' expired. Without a person to log in (in a script, in the background or in the app), the
-#' function stops and says so.
+#' expired. Without a person to log in (in a script or in the background), the function stops
+#' and says so. The app opens a window to sign in to Google again.
 #'
 #' There are three ways to log in:
 #' * `"localhost"`: the browser sends the answer to R. It needs both on the same computer. It is
@@ -160,7 +160,7 @@ sev_connect <- function(config = sev_config_get(), drive = config$storage == "dr
       # rgee hides the reason when Earth Engine refuses the connection
       why <- if(!account) tryCatch({ ee$Initialize(project = config$geeProject); NULL }, error = function(e2) conditionMessage(e2))
       stop("Could not connect to Google", if(!is.null(config$geeProject)) paste0(" with project '", config$geeProject, "'"),
-           ". ", sub("\\s*Run `reticulate.*$", "", sub("^[A-Za-z._]*EEException: ", "", (why %||% conditionMessage(e))[1])), call. = FALSE)
+           ". ", sev_google_reason((why %||% conditionMessage(e))[1]), call. = FALSE)
     })
 
   if(!quiet){
@@ -177,6 +177,25 @@ sev_connect <- function(config = sev_config_get(), drive = config$storage == "dr
 ## ----------------------------------------------------------------------------------- ##
 ## INTERNAL HELPERS ----
 ## ----------------------------------------------------------------------------------- ##
+
+
+# The reason that Earth Engine gives for a refusal, without the names of Python and the advice
+# of reticulate. What Google asks the person to do is said in order.
+sev_google_reason <- function(text){
+
+  text <- sub("\\s*Run \\S*reticulate::py_last_error.*$", "", sub("^[A-Za-z._]*EEException: ", "", text))
+
+  # Projects without a paid plan confirm from time to time that their use is noncommercial
+  if(grepl("noncommercial Earth Engine access has expired", text)){
+    project <- sub("^.*Project (\\S+) noncommercial.*$", "\\1", text)
+    text <- paste0("Google paused Earth Engine for the project ", project, " until you confirm again that its use is noncommercial. ",
+                   "(1) Open https://console.cloud.google.com/earth-engine/configuration/register?project=", project,
+                   " and sign in with the Google account that owns the project. ",
+                   "(2) Answer the questions and confirm. (3) Wait a few minutes and connect again. ",
+                   "Your settings, jobs, files and login are not affected.")
+  }
+  return(text)
+}
 
 
 sev_has_package <- function(x) requireNamespace(x, quietly = TRUE)
@@ -222,8 +241,8 @@ sev_login_check <- function(user, mode){
 
   what <- if(state == "expired") "The Earth Engine login has expired." else "There is no saved Earth Engine login."
   if(!sev_can_login()){
-    stop(what, if(sev_in_app()) " Close the app, use sev_connect() in R, and open the app again." else
-      " Use sev_connect() in an R session where you can open the browser, and try again.", call. = FALSE)
+    sev_login_stop(paste(what, if(sev_in_app()) SEV_LOGIN_IN_APP else
+      "Run sev_connect() in the R console, where the browser can open for you to sign in, and try again."))
   }
 
   if(state == "expired") unlink(sev_login_path(user))
@@ -231,6 +250,34 @@ sev_login_check <- function(user, mode){
   cli::cli_alert_info("{txt}")
   return(invisible(state))
 }
+
+
+# An error that the app answers with its window to sign in
+sev_login_stop <- function(text){
+  stop(structure(class = c("sev_login", "error", "condition"), list(message = text, call = NULL)))
+}
+
+SEV_LOGIN_IN_APP <- "Sign in to Google again, in the window that opened: nothing of your work is lost."
+
+
+# A new login without the console, for the app: the browser opens and sends the answer, so there
+# is nothing to type. Only where R and the browser are on the same computer. Run in another R
+# process, because it waits for the person.
+sev_login_renew <- function(user = NULL){
+
+  sev_use_python()
+  sev_login_browser()
+
+  # rgee keeps one login for each name, next to the main one
+  if(!is.null(user)){
+    dir.create(dirname(sev_login_path(user)), showWarnings = FALSE, recursive = TRUE)
+    file.copy(sev_login_path(), sev_login_path(user), overwrite = TRUE)
+  }
+  if(sev_login_state(user) != "ok") stop("Google did not confirm the new login.", call. = FALSE)
+  return(invisible(TRUE))
+}
+
+sev_login_browser <- function() reticulate::import("ee")$Authenticate(auth_mode = "localhost", force = TRUE)
 
 
 sev_login_path <- function(user = NULL){
@@ -339,5 +386,5 @@ sev_login_ok   <- function(user, logins) is.null(user) || is.null(logins) || use
 sev_login_text <- function(user, logins){
   paste0("There is no saved login with the name '", user, "'. ",
          if(nrow(logins) > 0) paste0("Saved: ", paste(logins$name, collapse = ", "), ". "),
-         "Run sev_connect() in R to save it.")
+         "Choose one of them in Setup, or sign in to save this one.")
 }

@@ -84,6 +84,8 @@ job_tasks <- function(config, ...){
   args <- list(config = config, satCode = "L8OLI", referenceYear = 2019, severityIndicator = c("DELTA", "RBR"))
   new  <- list(...)
   args[names(new)] <- new
+  # RBR is for the burn ratios
+  if(is.null(new$severityIndicator) && !all(args$baseIndex %in% SEV_RELATIVE_INDICES)) args$severityIndicator <- "DELTA"
   do.call(test_tasks, args)
 }
 

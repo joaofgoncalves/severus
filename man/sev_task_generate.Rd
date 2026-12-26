@@ -31,7 +31,9 @@ sev_task_generate(
 
 \item{baseIndex}{The base index.}
 
-\item{severityIndicator}{The severity indicator.}
+\item{severityIndicator}{The severity indicator: \code{"DELTA"}, \code{"RBR"} or \code{"RDT"}. \code{RBR} and
+\code{RDT} are only accepted with the burn ratios (\code{NBR}, \code{NBR2}, \code{NBRSWIR} and \code{NBRP}): see
+\code{\link[=sev_indicator_check]{sev_indicator_check()}}.}
 
 \item{burntAreaDataset}{Name of a burned area dataset in the settings.}
 
