@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,10 +124,9 @@ those of <a href="follow.html">followed fires</a> in
 </table>
 <p>Divide by 10000 before you use them:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rbr</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="st">"SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif"</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10000</span></span></code></pre></div>
-<p>For NBR and most indices, higher values are more severe. Some indices
-<a href="satellites.html#spectral-indices">have the opposite sign</a>.
-What the numbers can and cannot say is in <a href="methods.html#what-the-values-do-not-say">How severity is
+<code class="sourceCode R"><span><span class="va">rbr</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="st">"SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v01.tif"</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10000</span></span></code></pre></div>
+<p>Higher values are more severe: <a href="satellites.html#spectral-indices">indices that rise after a fire
+are reversed</a>. What the numbers can and cannot say is in <a href="methods.html#what-the-values-do-not-say">How severity is
 calculated</a>.</p>
 <p>The extra layers of <code>extraLayers</code> are not multiplied:
 <code>DATE</code> is the ignition date of the fire in each pixel, in
@@ -138,7 +137,7 @@ the number of clear images before and after it.</p>
 <h2 id="file-names">File names<a class="anchor" aria-label="anchor" href="#file-names"></a>
 </h2>
 <p>The name says how each file was made:</p>
-<p><code>SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif</code></p>
+<p><code>SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v01.tif</code></p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -205,7 +204,7 @@ Sentinel-2</td>
 <td></td>
 </tr>
 <tr class="odd">
-<td><code>v03</code></td>
+<td><code>v01</code></td>
 <td><a href="#version-of-the-products">Version</a></td>
 <td>
 <code>productVersion</code> in <code><a href="../reference/sev_config.html">sev_config()</a></code>
@@ -243,8 +242,8 @@ them in groups.</p>
 <div class="section level2">
 <h2 id="version-of-the-products">Version of the products<a class="anchor" aria-label="anchor" href="#version-of-the-products"></a>
 </h2>
-<p>The last part of a file name is the version, such as
-<code>v03</code>. Choose it in the Setup page of the app, or in the
+<p>The last part of a file name is the version. A new project starts
+with <code>v01</code>. Choose it in the Setup page of the app, or in the
 settings:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sev_config.html">sev_config</a></span><span class="op">(</span>productVersion <span class="op">=</span> <span class="st">"v04"</span>, productVersionFull <span class="op">=</span> <span class="st">"v4.1.0"</span><span class="op">)</span>   <span class="co"># and the other settings</span></span>

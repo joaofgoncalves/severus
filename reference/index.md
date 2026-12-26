@@ -237,16 +237,16 @@
 - [`sev_bitwise_extract()`](https://joaogoncalves.cc/severus/reference/sev_bitwise_extract.md)
   : Extracts bits from a numeric value using bitwise operations
 
-## Spectral indices
+## Spectral indices and indicators
 
 - [`sev_index()`](https://joaogoncalves.cc/severus/reference/sev_index.md)
   : Add your own spectral index
+- [`sev_indicator_check()`](https://joaogoncalves.cc/severus/reference/sev_indicator_check.md)
+  : Can a severity indicator be used with a spectral index?
 - [`sev_calc_bai()`](https://joaogoncalves.cc/severus/reference/sev_calc_bai.md)
   : Calculate the Burned Area Index (BAI) for an image.
 - [`sev_calc_csi()`](https://joaogoncalves.cc/severus/reference/sev_calc_csi.md)
   : Calculate Char Soil Index (CSI)
-- [`sev_calc_dbsi()`](https://joaogoncalves.cc/severus/reference/sev_calc_dbsi.md)
-  : Calculate the Dry Bareness Index (DBSI) for an image.
 - [`sev_calc_evi()`](https://joaogoncalves.cc/severus/reference/sev_calc_evi.md)
   : Calculate Enhanced Vegetation Index (EVI)
 - [`sev_calc_gemi()`](https://joaogoncalves.cc/severus/reference/sev_calc_gemi.md)

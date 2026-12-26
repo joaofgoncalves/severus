@@ -84,8 +84,11 @@ config <- sev_config(geeProject = "my-project")   # your project ID
 sev_connect(config)
 ```
 
-The login is saved. If R is on a server, or your scripts run without
-you, see [Servers, scripts and other ways to log
+The login is saved. If it expires,
+[`sev_connect()`](https://joaogoncalves.cc/severus/reference/sev_connect.md)
+opens the browser again, and the app has a window with the button **Sign
+in to Google**. If R is on a server, or your scripts run without you,
+see [Servers, scripts and other ways to log
 in](https://joaogoncalves.cc/severus/articles/servers.html).
 
 **5. Check.** This says what is ready and how to fix the rest:
@@ -108,17 +111,19 @@ severus::sev_app()
 ```
 
 ![The Fires page of the app after loading a dataset from Google Earth
-Engine, with example shapes](reference/figures/app.jpg)
+Engine and selecting a fire, with example
+shapes](reference/figures/app.jpg)
 
 The Fires page of the app after loading a dataset from Google Earth
-Engine, with example shapes
+Engine and selecting a fire, with example shapes
 
 The app needs no code. A line at the top says what the next step is, and
 the **?** next to each field explains it:
 
 1.  **Setup.** Choose a folder and your Google Cloud project, and
-    connect. You can draw a region on the map. **Browse** also lists
-    your recent projects, and opens one with a click.
+    connect. You can draw a region on the map, or take it from a file
+    with your study area. **Browse** also lists your recent projects,
+    and opens one with a click.
 2.  **Fires.** Choose a file, a table from the list of your Earth Engine
     assets, or a public dataset. The app finds the fields with dates,
     names and areas, and shows how the dates are read. If a file has no
@@ -236,10 +241,9 @@ sev_dataset("MyFires", code = "MF", asset = "projects/my-project/assets/fires",
 ## Read the results
 
 Rasters have values multiplied by 10000, and no data outside the fires.
-Higher values are more severe for NBR and most indices. The file name
-says how each one was made:
+Higher values are more severe. The file name says how each one was made:
 
-`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif`
+`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v01.tif`
 
 | Part              | Meaning                                                 |
 |-------------------|---------------------------------------------------------|
@@ -249,7 +253,7 @@ says how each one was made:
 | `MF2024`          | Code of the dataset and fire year                       |
 | `R003P006`        | A window of 3 months that ends 6 months after each fire |
 | `32755`           | Coordinate system (EPSG)                                |
-| `20261223`, `v03` | Day of the calculation and version of the method        |
+| `20261223`, `v01` | Day of the calculation and version of the method        |
 
 More in [Files, names and
 metadata](https://joaogoncalves.cc/severus/articles/products.html).
@@ -269,7 +273,7 @@ way](https://joaogoncalves.cc/severus/articles/products.html#version-of-the-prod
 |----|----|
 | Satellites | Sentinel-2, Landsat 5, 7, 8 and 9 (alone or together), Harmonized Landsat Sentinel-2, MODIS and VIIRS. See [`sev_sensors()`](https://joaogoncalves.cc/severus/reference/sev_sensors.md) |
 | Spectral indices | NBR, NDVI, EVI, NBR2, NBR+, MIRBI, CSI, BAI, SAVI, tasselled cap and others, or your own formula with [`sev_index()`](https://joaogoncalves.cc/severus/reference/sev_index.md) |
-| Severity indicators | Delta (as dNBR), relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) |
+| Severity indicators | Delta (as dNBR) for every index; relativised delta (as RdNBR) and Relativized Burn Ratio (RBR) for NBR and the other burn ratios |
 | Time windows | That end 3, 6, 9 or 12 months after the fire, or any other number of months, up to 10 years in the app |
 | Ignition dates | Date fields, or text such as `2024-08-31`, `31/08/2024`, `08/31/2024` and `20240831`. See [all formats](https://joaogoncalves.cc/severus/articles/severus.html#ignition-dates) |
 | Fires | Any file that GDAL reads, an Earth Engine asset, or the public datasets GlobFire, MTBS and EFFIS |
@@ -563,16 +567,16 @@ SeverusPT version.
 - [`sev_bitwise_extract()`](https://joaogoncalves.cc/severus/reference/sev_bitwise_extract.md)
   : Extracts bits from a numeric value using bitwise operations
 
-## Spectral indices
+## Spectral indices and indicators
 
 - [`sev_index()`](https://joaogoncalves.cc/severus/reference/sev_index.md)
   : Add your own spectral index
+- [`sev_indicator_check()`](https://joaogoncalves.cc/severus/reference/sev_indicator_check.md)
+  : Can a severity indicator be used with a spectral index?
 - [`sev_calc_bai()`](https://joaogoncalves.cc/severus/reference/sev_calc_bai.md)
   : Calculate the Burned Area Index (BAI) for an image.
 - [`sev_calc_csi()`](https://joaogoncalves.cc/severus/reference/sev_calc_csi.md)
   : Calculate Char Soil Index (CSI)
-- [`sev_calc_dbsi()`](https://joaogoncalves.cc/severus/reference/sev_calc_dbsi.md)
-  : Calculate the Dry Bareness Index (DBSI) for an image.
 - [`sev_calc_evi()`](https://joaogoncalves.cc/severus/reference/sev_calc_evi.md)
   : Calculate Enhanced Vegetation Index (EVI)
 - [`sev_calc_gemi()`](https://joaogoncalves.cc/severus/reference/sev_calc_gemi.md)

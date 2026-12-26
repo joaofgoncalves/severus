@@ -46,7 +46,10 @@ sev_task_generate(
 
 - severityIndicator:
 
-  The severity indicator.
+  The severity indicator: `"DELTA"`, `"RBR"` or `"RDT"`. `RBR` and `RDT`
+  are only accepted with the burn ratios (`NBR`, `NBR2`, `NBRSWIR` and
+  `NBRP`): see
+  [`sev_indicator_check()`](https://joaogoncalves.cc/severus/reference/sev_indicator_check.md).
 
 - burntAreaDataset:
 

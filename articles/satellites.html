@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -333,7 +333,7 @@ time</a>, shows what snow does.</p>
 <colgroup>
 <col width="6%">
 <col width="37%">
-<col width="56%">
+<col width="55%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Code</th>
@@ -379,24 +379,19 @@ time</a>, shows what snow does.</p>
 <tr class="even">
 <td align="left">BAI</td>
 <td align="left">Burned Area Index</td>
-<td align="left"><code>1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))</code></td>
+<td align="left"><code>-1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))</code></td>
 </tr>
 <tr class="odd">
-<td align="left">DBSI</td>
-<td align="left">Dry Bareness Index</td>
-<td align="left"><code>((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED))</code></td>
-</tr>
-<tr class="even">
 <td align="left">NBR2</td>
 <td align="left">Normalized Burn Ratio 2</td>
 <td align="left"><code>(SWIR1 - SWIR2) / (SWIR1 + SWIR2)</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">SAVI</td>
 <td align="left">Soil-Adjusted Vegetation Index</td>
 <td align="left"><code>(1 + L) * (NIR - RED) / (NIR + RED + L); L=0.5</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">NDWI</td>
 <td align="left">Normalized Difference Water Index</td>
 <td align="left"><code>(NIR - SWIR1) / (NIR + SWIR1)</code></td>
@@ -408,12 +403,21 @@ cap (<code>TCTB</code>, <code>TCTG</code> and <code>TCTW</code>:
 brightness, greenness and wetness).</p>
 <p>NBR is the usual choice for burn severity. NDVI and EVI follow the
 green vegetation, which often recovers sooner. NDWI and
-<code>TCTW</code> follow the water in plants and soil.</p>
+<code>TCTW</code> follow the water in plants and soil; <code>TCTW</code>
+is for forest. <code>TCTB</code> (brightness) says little about
+severity.</p>
 <blockquote>
 <p><strong>Sign.</strong> Severity is the index before the fire minus
-the one after. For most indices, burned areas have positive values.
-<code>BAI</code> and <code>DBSI</code> rise after a fire, so burned
-areas have negative values.</p>
+the one after, and burned areas have positive values. Indices that rise
+after a fire, such as <code>BAI</code> and <code>MIRBI</code>, are
+multiplied by -1 for this.</p>
+</blockquote>
+<blockquote>
+<p><strong>Indicators.</strong> Every index is calculated with
+<code>DELTA</code>. <code>RBR</code> and <code>RDT</code> are only for
+the burn ratios: <code>NBR</code>, <code>NBR2</code>,
+<code>NBRSWIR</code> and <code>NBRP</code>. See <a href="methods.html#from-images-to-severity">which indicator with which
+index</a>.</p>
 </blockquote>
 </div>
 <div class="section level2">
@@ -438,9 +442,9 @@ areas have negative values.</p>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="../reference/sev_task_check.html">sev_task_check</a></span><span class="op">(</span><span class="fu">task</span><span class="op">(</span><span class="st">"L8OLI"</span><span class="op">)</span>, <span class="va">config</span><span class="op">)</span><span class="op">$</span><span class="va">problems</span></span>
 <span><span class="co">#&gt; [1] "L8OLI does not have the bands for NBRE: RE3."</span></span></code></pre></div>
-<p>If your index rises after a fire, multiply it by -1. <code>RBR</code>
-was designed for indices from -1 to 1; for others use
-<code>DELTA</code>.</p>
+<p>If your index rises after a fire, multiply it by -1. Your index is
+calculated with <code>DELTA</code>: <code>RBR</code> and
+<code>RDT</code> were designed for NBR.</p>
 <p>The formula is written to the metadata and kept in each job, so
 changing it later does not alter products that are already planned.</p>
 </div>

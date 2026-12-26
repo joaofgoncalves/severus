@@ -48,8 +48,9 @@ sev_connect(
 ## Details
 
 Logins are saved on this computer. A new one is only needed if there is
-none, or if it has expired. Without a person to log in (in a script, in
-the background or in the app), the function stops and says so.
+none, or if it has expired. Without a person to log in (in a script or
+in the background), the function stops and says so. The app opens a
+window to sign in to Google again.
 
 There are three ways to log in:
 

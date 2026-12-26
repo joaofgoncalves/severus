@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,8 +96,9 @@ rgee and Google Drive</a>. Then:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">severus</span><span class="fu">::</span><span class="fu"><a href="../reference/sev_app.html">sev_app</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
-<img src="../reference/figures/app.jpg" style="width:100.0%" alt="The Fires page of the app after loading a dataset from Google Earth Engine, with example shapes."><div class="figcaption">The Fires page of the app after loading a
-dataset from Google Earth Engine, with example shapes.</div>
+<img src="../reference/figures/app.jpg" style="width:100.0%" alt="The Fires page of the app after loading a dataset from Google Earth Engine and selecting a fire, with example shapes."><div class="figcaption">The Fires page of the app after loading a
+dataset from Google Earth Engine and selecting a fire, with example
+shapes.</div>
 </div>
 <p>A line at the top says what the next step is. The <strong>?</strong>
 next to each field says what it does, and which value to use if in
@@ -114,7 +115,11 @@ opens one with a click. The other parts are optional:</p>
 <ul>
 <li>
 <strong>Region.</strong> To use only part of a dataset, draw a
-region on the map.</li>
+region on the map or write its limits. <strong>Use a file</strong> takes
+the box around the shapes of any file, for example a country, a park or
+your study area. The file can be a GeoPackage, GeoJSON, KML or
+shapefile, in any coordinate system. It is only read, and its shapes are
+not used as fires.</li>
 <li>
 <em>Names and version of the products</em> has the first and last
 parts of the file names: see <a href="products.html#version-of-the-products">Version of the
@@ -154,6 +159,13 @@ the smallest size to the next page.</p>
 <p>Choose satellite, index, years and time windows, up to 10 years after
 the fire.</p>
 <ul>
+<li>
+<strong>Severity indicators.</strong> Every index is calculated with
+<code>DELTA</code>. <code>RBR</code> and <code>RDT</code> were designed
+for NBR, and are only calculated with the burn ratios: NBR, NBR2,
+NBRSWIR and NBRP. If you choose another index, such as NDVI, a line
+below the indicators says that it gets <code>DELTA</code> only. <a href="methods.html#from-images-to-severity">How severity is
+calculated</a> explains why.</li>
 <li>The box <em>Which dates do these windows cover?</em> shows an
 example.</li>
 <li>
@@ -162,8 +174,18 @@ expected cost.</li>
 <li>
 <em>Divide the work in batches</em> can stay in Automatic. <a href="catalogues.html#batches">Large catalogues and the quota</a>
 compares the options.</li>
-<li>To follow one fire, click it on the map of the Fires page. See <a href="follow.html">Follow a fire over time</a>.</li>
+<li>
+<strong>Add to jobs</strong> puts them in the list of the Jobs page.
+Nothing is calculated yet.</li>
+<li>To follow one fire, click it on the map of the Fires page. It gets a
+pin, and a yellow box above the map shows its name, date and area, with
+the button <strong>Follow this fire</strong>. See <a href="follow.html">Follow a fire over time</a>.</li>
 </ul>
+<div class="float">
+<img src="figures/plan.jpg" style="width:100.0%" alt="The Plan page with two indices. NBR gets the three indicators; the line below them says that NDVI gets DELTA only."><div class="figcaption">The Plan page with two indices. NBR gets the
+three indicators; the line below them says that NDVI gets DELTA
+only.</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="jobs">4. Jobs<a class="anchor" aria-label="anchor" href="#jobs"></a>
@@ -175,6 +197,11 @@ the page, the app and R, and the work goes on.</p>
 <p><strong>Keep the computer on, awake and connected</strong> until the
 work finishes.</p>
 </blockquote>
+<div class="float">
+<img src="figures/jobs.jpg" style="width:100.0%" alt="The Jobs page while two jobs run. The bar at the top says what is being done, and where: the logo of Earth Engine marks what Google does."><div class="figcaption">The Jobs page while two jobs run. The bar at the
+top says what is being done, and where: the logo of Earth Engine marks
+what Google does.</div>
+</div>
 <ul>
 <li>
 <strong>Long lists</strong> are shown in pages: choose 10, 20, 50,
@@ -238,7 +265,8 @@ something to Google</td>
 <td>
 <em>Connect</em> or <em>Connected</em>, at the top</td>
 <td>If the app is connected to Google. It connects by itself when it is
-needed, once each time it is opened</td>
+needed, once each time it is opened. If the login is missing or has
+expired, a window opens to sign in to Google again</td>
 </tr>
 <tr class="odd">
 <td>Red box</td>
@@ -254,6 +282,62 @@ fire</em>, or a region in the Setup page. None of this makes products.
 That only happens with <strong>Run</strong> in the Jobs page and
 <strong>Start</strong> in the Plan page, which work in the background
 and show their progress in a bar at the top.</p>
+</div>
+<div class="section level2">
+<h2 id="if-google-asks-you-to-sign-in-again">If Google asks you to sign in again<a class="anchor" aria-label="anchor" href="#if-google-asks-you-to-sign-in-again"></a>
+</h2>
+<p>Google asks for a new login from time to time. When that happens, the
+app opens this window. Your settings, jobs and files are kept.</p>
+<div class="float">
+<img src="figures/sign-in.jpg" style="width:100.0%" alt="The window that opens when the login has expired, with the button Sign in to Google."><div class="figcaption">The window that opens when the login has
+expired, with the button Sign in to Google.</div>
+</div>
+<ol style="list-style-type: decimal">
+<li>Use <strong>Sign in to Google</strong>. A tab opens in your
+browser.</li>
+<li>Choose your Google account and allow access to Earth Engine.</li>
+<li>Come back to the app. It connects by itself, and you repeat what you
+were doing.</li>
+</ol>
+<p>If the login does not finish in 5 minutes, or fails, the window says
+why and has the button <strong>Try again</strong>. If R is on a server,
+the browser cannot answer it, so the window has the lines to run in R
+instead: see <a href="servers.html">Servers, scripts and other ways to
+log in</a>.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>The app says</th>
+<th>What to do</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<em>The Earth Engine login has expired</em>, or <em>There is no
+saved Earth Engine login</em>
+</td>
+<td>
+<strong>Sign in to Google</strong>, in the window</td>
+</tr>
+<tr class="even">
+<td><em>Google paused Earth Engine for the project … until you confirm
+again that its use is noncommercial</em></td>
+<td>Open the address in the message, sign in with the account that owns
+the Google Cloud project, answer the questions, wait a few minutes and
+connect again. Projects without a paid plan must do this from time to
+time; the login is not the problem</td>
+</tr>
+<tr class="odd">
+<td><em>Could not connect to Google with project …</em></td>
+<td>Check the Google Cloud project in the Setup page, and that Earth
+Engine is <a href="setup.html">enabled for it</a>
+</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="see-the-jobs-again-after-closing-the-app">See the jobs again after closing the app<a class="anchor" aria-label="anchor" href="#see-the-jobs-again-after-closing-the-app"></a>

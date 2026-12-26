@@ -45,7 +45,8 @@ sev_monitor_fire(
 
 - indicators:
 
-  Severity indicators.
+  Severity indicators. `RBR` and `RDT` only with the burn ratios: see
+  [`sev_indicator_check()`](https://joaogoncalves.cc/severus/reference/sev_indicator_check.md).
 
 - months:
 

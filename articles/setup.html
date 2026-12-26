@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -323,9 +323,20 @@ in</a>.</p>
 <div class="section level3">
 <h3 id="log-in-again">Log in again<a class="anchor" aria-label="anchor" href="#log-in-again"></a>
 </h3>
-<p>When the login has expired, use <code>sev_connect(config)</code> in
-R. It sees the problem and opens the browser. The app cannot do it: it
-tells you to close it, log in in R, and open it again.</p>
+<p>Google asks for a new login from time to time. Nothing of your work
+is lost: settings, jobs and files stay as they are.</p>
+<ul>
+<li>
+<strong>In R</strong>, use <code>sev_connect(config)</code>. It sees
+the problem and opens the browser.</li>
+<li>
+<strong>In the app</strong>, a window opens with the button
+<strong>Sign in to Google</strong>. It opens a tab in your browser;
+choose your account, allow access, and come back to the app, which
+connects by itself. Then repeat what you were doing. If R is on a
+server, the window gives the lines to run in R instead, because the
+login needs a code that is copied to R.</li>
+</ul>
 </div>
 <div class="section level3">
 <h3 id="more-than-one-google-account">More than one Google account<a class="anchor" aria-label="anchor" href="#more-than-one-google-account"></a>
@@ -540,23 +551,31 @@ above</td>
 <td><a href="#log-in-again">Log in again</a></td>
 </tr>
 <tr class="odd">
+<td><em>Google paused Earth Engine for the project … until you confirm
+again that its use is noncommercial</em></td>
+<td>Open the address in the message, sign in with the account that owns
+the project, answer the questions, and connect again after a few
+minutes. Google asks this from time to time of projects without a paid
+plan</td>
+</tr>
+<tr class="even">
 <td>Google Drive has no permission to see or change files</td>
 <td>Run <code><a href="https://r-spatial.github.io/rgee/reference/ee_clean_user_credentials.html" class="external-link">rgee::ee_clean_user_credentials()</a></code>, connect again,
 and tick all the boxes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>The browser cannot open a page of <code>localhost</code>, or R waits
 and nothing happens</td>
 <td>R is probably on another computer. Restart R and use
 <code>sev_connect(config, auth_mode = "notebook")</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Google blocks the login of a work account</td>
 <td>Your organisation does not allow it: ask your IT support, or use a
 personal account</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>An export fails because there is no space</td>
 <td>Empty the bin of Google Drive, or use another account or a
 bucket</td>

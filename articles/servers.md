@@ -115,9 +115,11 @@ config <- sev_config_read("/path/to/project/severus.yml")
 sev_job_run(config = config)
 ```
 
-- **Expired logins.** A script never waits for a login. It stops with
-  *The Earth Engine login has expired*. Log in again and run it again:
-  it continues where it stopped, and nothing is paid for twice.
+- **Expired logins.** In the app, a window says what to do: on a server
+  it gives the lines to run in R, because the code has to be copied
+  there. A script never waits for a login. It stops with *The Earth
+  Engine login has expired*. Log in again and run it again: it continues
+  where it stopped, and nothing is paid for twice.
 - **One at a time.** Only one process can run the jobs of a project
   folder. Another one stops at once, so a script that starts every hour
   is safe.

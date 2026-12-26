@@ -20,7 +20,6 @@
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_bitwise_extract.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_calc_bai.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_calc_csi.html</loc></url>
-<url><loc>https://joaogoncalves.cc/severus/reference/sev_calc_dbsi.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_calc_evi.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_calc_gemi.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_calc_mirbi.html</loc></url>
@@ -81,6 +80,7 @@
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_index.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_index_formula.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_index_name.html</loc></url>
+<url><loc>https://joaogoncalves.cc/severus/reference/sev_indicator_check.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_indicator_formula.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_job_add.html</loc></url>
 <url><loc>https://joaogoncalves.cc/severus/reference/sev_job_cancel.html</loc></url>

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -234,7 +234,7 @@ The median ignores the few bad values that masks miss.</li>
 </tr>
 <tr class="even">
 <td><code>RDT</code></td>
-<td>(before - after) / sqrt(|before|)</td>
+<td>(before - after) / sqrt(max(|before|, floor))</td>
 <td>Relative change, such as RdNBR</td>
 </tr>
 <tr class="odd">
@@ -245,6 +245,34 @@ The median ignores the few bad values that masks miss.</li>
 </tbody>
 </table>
 <p><code>RBR</code> is the Relativized Burn Ratio of <a href="https://doi.org/10.3390/rs6031827" class="external-link">Parks et al. (2014)</a>.</p>
+<p><strong>Which indicator with which index.</strong> <code>DELTA</code>
+is calculated with every index. <code>RBR</code> and <code>RDT</code>
+divide by the index before the fire, and were designed for NBR: they
+need an index from -1 to 1 that falls with fire. They are only
+calculated with the burn ratios, <code>NBR</code>, <code>NBR2</code>,
+<code>NBRSWIR</code> and <code>NBRP</code>. With other indices they can
+change sign, become unstable, or only repeat <code>DELTA</code>, so a
+task with such a pair stops with a message.
+<code>sev_config(anyIndicator = TRUE)</code> accepts every pair, for
+those who want to study them.</p>
+<ul>
+<li>Use <code>DELTA</code> to compare pixels with similar vegetation, or
+to measure how much was lost.</li>
+<li>Use <code>RBR</code> or <code>RDT</code>, with NBR, to compare fires
+or pixels with different amounts of vegetation. <code>RBR</code> is the
+safer one where vegetation was sparse.</li>
+</ul>
+<p><strong>The floor of <code>RDT</code>.</strong> Without it,
+<code>RDT</code> is infinite where the index before the fire is zero,
+which happens in sparse vegetation and bare soil. So the index before
+the fire has a smallest value in the division: 0.07 for NBR, 0.05 for
+NBRP, 0.03 for NBR2 and 0.02 for NBRSWIR, a tenth of the change of each
+index in a full burn. Only pixels below it differ from the published
+RdNBR. The metadata has the formula with its number.</p>
+<p><strong>Negative reflectance.</strong> Water and deep shadow can have
+small negative reflectance, which makes an index meaningless. Pixels
+with a negative value in a band of the index are left out, in every
+index.</p>
 <p>The median cannot be changed. Masks, windows, index and indicators
 can, and the metadata of each product says what was used.</p>
 </div>

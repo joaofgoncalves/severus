@@ -9,7 +9,7 @@ details. The package has no built-in region, account or dataset.
 ``` r
 sev_config(
   projectCode = "SEV",
-  productVersion = "v03",
+  productVersion = "v01",
   productVersionFull = NULL,
   datasets = list(),
   indices = list(),
@@ -20,6 +20,7 @@ sev_config(
   s2ClearScore = 0.6,
   maskDilated = TRUE,
   maskSnow = FALSE,
+  anyIndicator = FALSE,
   fireLoop = "iterate",
   batches = "auto",
   batchFires = 50,
@@ -108,6 +109,12 @@ sev_config(
   Also mask snow? Use it where there is snow in some of the time
   windows, because snow before and after a fire can hide it. The masks
   of VIIRS and of the MODIS vegetation products always remove snow.
+
+- anyIndicator:
+
+  Accept `RBR` and `RDT` with any spectral index? By default only with
+  the burn ratios, for which they were designed: see
+  [`sev_indicator_check()`](https://joaogoncalves.cc/severus/reference/sev_indicator_check.md).
 
 - fireLoop:
 
@@ -206,7 +213,7 @@ sev_config(
   fireYearStart = 7
 )
 #> <severus settings>
-#>   Product names  : SEV ... v03 
+#>   Product names  : SEV ... v01 
 #>   Datasets       : MyFires 
 #>   CRS            : auto 
 #>   Region         : 147, -38, 150, -35 

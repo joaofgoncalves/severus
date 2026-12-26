@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -232,10 +232,11 @@ days.</li>
 <span><span class="fu"><a href="../reference/sev_job_run.html">sev_job_run</a></span><span class="op">(</span>config <span class="op">=</span> <span class="va">config</span><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>
-<strong>Expired logins.</strong> A script never waits for a login.
-It stops with <em>The Earth Engine login has expired</em>. Log in again
-and run it again: it continues where it stopped, and nothing is paid for
-twice.</li>
+<strong>Expired logins.</strong> In the app, a window says what to
+do: on a server it gives the lines to run in R, because the code has to
+be copied there. A script never waits for a login. It stops with <em>The
+Earth Engine login has expired</em>. Log in again and run it again: it
+continues where it stopped, and nothing is paid for twice.</li>
 <li>
 <strong>One at a time.</strong> Only one process can run the jobs of
 a project folder. Another one stops at once, so a script that starts

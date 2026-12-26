@@ -38,16 +38,18 @@ A list of class `sev_index`.
 ## Details
 
 Bands are reflectance, from 0 to 1. Water and deep shadow can have small
-negative values: NBR and NDVI leave these pixels out, and formulas do
-not.
+negative values.
 
 Severity is the index before the fire minus the index after it. If your
 index rises after a fire, multiply it by -1, so that burned areas have
 positive values.
 
-`RBR` divides by the index before the fire plus 1.001, which was
-designed for indices from -1 to 1, such as NBR. For other ranges use
-`DELTA`.
+Pixels with a negative reflectance in a band of the formula are left
+out.
+
+Your index is calculated with `DELTA`. `RBR` and `RDT` were designed for
+NBR and are only accepted with the burn ratios of the package: see
+[`sev_indicator_check()`](https://joaogoncalves.cc/severus/reference/sev_indicator_check.md).
 
 ## Examples
 

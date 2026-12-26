@@ -20,12 +20,11 @@ Divide by 10000 before you use them:
 
 ``` r
 
-rbr <- terra::rast("SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif") / 10000
+rbr <- terra::rast("SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v01.tif") / 10000
 ```
 
-For NBR and most indices, higher values are more severe. Some indices
-[have the opposite
-sign](https://joaogoncalves.cc/severus/articles/satellites.html#spectral-indices).
+Higher values are more severe: [indices that rise after a fire are
+reversed](https://joaogoncalves.cc/severus/articles/satellites.html#spectral-indices).
 What the numbers can and cannot say is in [How severity is
 calculated](https://joaogoncalves.cc/severus/articles/methods.html#what-the-values-do-not-say).
 
@@ -37,7 +36,7 @@ ignition date of the fire in each pixel, in days since 1970-01-01, and
 
 The name says how each file was made:
 
-`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v03.tif`
+`SEV_RBR_NBR_S2MSI_MF2024_R003P006_32755_20261223_v01.tif`
 
 | Part | Meaning | Where you choose it |
 |----|----|----|
@@ -49,7 +48,7 @@ The name says how each file was made:
 | `R003P006` | Time windows, explained below | `preFireRef` and `postFireRef` |
 | `32755` | Coordinate system (EPSG code) | `crs` in [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md) |
 | `20261223` | Day of the calculation |  |
-| `v03` | [Version](#version-of-the-products) | `productVersion` in [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md) |
+| `v01` | [Version](#version-of-the-products) | `productVersion` in [`sev_config()`](https://joaogoncalves.cc/severus/reference/sev_config.md) |
 
 **Time windows.** In `R003P006`, the window has 3 months (`003`) and
 ends 6 months after each fire (`P006`): these are months 4 to 6. The
@@ -72,8 +71,8 @@ Products page of the app shows them in groups.
 
 ## Version of the products
 
-The last part of a file name is the version, such as `v03`. Choose it in
-the Setup page of the app, or in the settings:
+The last part of a file name is the version. A new project starts with
+`v01`. Choose it in the Setup page of the app, or in the settings:
 
 ``` r
 

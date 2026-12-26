@@ -2,6 +2,8 @@
 
 Looks for problems that would waste processing quota: no satellite
 images for the time windows, an index that the satellite cannot provide,
+an indicator that is not calculated with the index
+([`sev_indicator_check()`](https://joaogoncalves.cc/severus/reference/sev_indicator_check.md)),
 or a post-fire window that is not complete yet. Nothing is sent to
 Google.
 

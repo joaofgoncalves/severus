@@ -9,7 +9,7 @@ result can be exported with sev_gee_export()."><style>.caption, .figcaption { fo
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -116,6 +116,11 @@ before (homologous year).</p>
 <p>Indicators are multiplied by 10000 and stored as whole numbers. Pixels without clear
 observations before or after the fire have no data. Where fires of the same year
 overlap, the most recent one is kept.</p>
+<p><code>DELTA</code> is the index before the fire minus the index after it, <code>RBR</code> is
+<code>DELTA / (before + 1.001)</code> and <code>RDT</code> is <code>DELTA / sqrt(max(abs(before), floor))</code>. The floor
+keeps <code>RDT</code> finite where the index before the fire is zero: 0.07 for NBR, 0.05 for NBRP,
+0.03 for NBR2 and 0.02 for NBRSWIR. Pixels with negative reflectance in a band of the index
+are left out of every image.</p>
     </div>
 
     <div class="section level2">

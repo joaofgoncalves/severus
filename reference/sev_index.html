@@ -9,7 +9,7 @@ Give it to sev_config() in indices, and use its code as baseIndex."><style>.capt
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,12 +94,12 @@ the functions <code>pow</code>, <code>sqrt</code>, <code>abs</code>, <code>exp</
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values:
-NBR and NDVI leave these pixels out, and formulas do not.</p>
+    <p>Bands are reflectance, from 0 to 1. Water and deep shadow can have small negative values.</p>
 <p>Severity is the index before the fire minus the index after it. If your index rises after
 a fire, multiply it by -1, so that burned areas have positive values.</p>
-<p><code>RBR</code> divides by the index before the fire plus 1.001, which was designed for indices
-from -1 to 1, such as NBR. For other ranges use <code>DELTA</code>.</p>
+<p>Pixels with a negative reflectance in a band of the formula are left out.</p>
+<p>Your index is calculated with <code>DELTA</code>. <code>RBR</code> and <code>RDT</code> were designed for NBR and are only
+accepted with the burn ratios of the package: see <code><a href="sev_indicator_check.html">sev_indicator_check()</a></code>.</p>
     </div>
 
     <div class="section level2">

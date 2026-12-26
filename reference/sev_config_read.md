@@ -38,7 +38,7 @@ path <- tempfile(fileext = ".yml")
 sev_config_write(sev_config(projectCode = "ABC"), path)
 sev_config_read(path)
 #> <severus settings>
-#>   Product names  : ABC ... v03 
+#>   Product names  : ABC ... v01 
 #>   Datasets       : not set 
 #>   CRS            : auto 
 #>   Region         : not set 

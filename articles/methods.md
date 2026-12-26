@@ -92,11 +92,37 @@ For each fire:
 | Indicator | Formula | Use |
 |----|----|----|
 | `DELTA` | before - after | Absolute change, such as dNBR |
-| `RDT` | (before - after) / sqrt(\|before\|) | Relative change, such as RdNBR |
+| `RDT` | (before - after) / sqrt(max(\|before\|, floor)) | Relative change, such as RdNBR |
 | `RBR` | (before - after) / (before + 1.001) | Relative change that is stable where vegetation was sparse |
 
 `RBR` is the Relativized Burn Ratio of [Parks et
 al. (2014)](https://doi.org/10.3390/rs6031827).
+
+**Which indicator with which index.** `DELTA` is calculated with every
+index. `RBR` and `RDT` divide by the index before the fire, and were
+designed for NBR: they need an index from -1 to 1 that falls with fire.
+They are only calculated with the burn ratios, `NBR`, `NBR2`, `NBRSWIR`
+and `NBRP`. With other indices they can change sign, become unstable, or
+only repeat `DELTA`, so a task with such a pair stops with a message.
+`sev_config(anyIndicator = TRUE)` accepts every pair, for those who want
+to study them.
+
+- Use `DELTA` to compare pixels with similar vegetation, or to measure
+  how much was lost.
+- Use `RBR` or `RDT`, with NBR, to compare fires or pixels with
+  different amounts of vegetation. `RBR` is the safer one where
+  vegetation was sparse.
+
+**The floor of `RDT`.** Without it, `RDT` is infinite where the index
+before the fire is zero, which happens in sparse vegetation and bare
+soil. So the index before the fire has a smallest value in the division:
+0.07 for NBR, 0.05 for NBRP, 0.03 for NBR2 and 0.02 for NBRSWIR, a tenth
+of the change of each index in a full burn. Only pixels below it differ
+from the published RdNBR. The metadata has the formula with its number.
+
+**Negative reflectance.** Water and deep shadow can have small negative
+reflectance, which makes an index meaningless. Pixels with a negative
+value in a band of the index are left out, in every index.
 
 The median cannot be changed. Masks, windows, index and indicators can,
 and the metadata of each product says what was used.

@@ -87,8 +87,7 @@ images, or none. You can:
 | MIRBI | Mid-Infrared Burn Index | `-1*(10 * SWIR2 - 9.8 * SWIR1 + 2)` |
 | CSI | Char Soil Index | `NIR / SWIR2` |
 | NBRP | Normalized Burn Ratio plus (Alcaras, 2022) | `-1*((SWIR2 - NIR - GREEN - BLUE) / (SWIR2 + NIR + GREEN + BLUE))` |
-| BAI | Burned Area Index | `1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))` |
-| DBSI | Dry Bareness Index | `((SWIR1 - GREEN) / (SWIR1 + GREEN)) - ((NIR - RED) / (NIR + RED))` |
+| BAI | Burned Area Index | `-1 / (pow(0.1 - RED,2) + pow(0.06 - NIR,2))` |
 | NBR2 | Normalized Burn Ratio 2 | `(SWIR1 - SWIR2) / (SWIR1 + SWIR2)` |
 | SAVI | Soil-Adjusted Vegetation Index | `(1 + L) * (NIR - RED) / (NIR + RED + L); L=0.5` |
 | NDWI | Normalized Difference Water Index | `(NIR - SWIR1) / (NIR + SWIR1)` |
@@ -98,11 +97,17 @@ Also available: `GEMI`, `MSAVI` and tasselled cap (`TCTB`, `TCTG` and
 
 NBR is the usual choice for burn severity. NDVI and EVI follow the green
 vegetation, which often recovers sooner. NDWI and `TCTW` follow the
-water in plants and soil.
+water in plants and soil; `TCTW` is for forest. `TCTB` (brightness) says
+little about severity.
 
-> **Sign.** Severity is the index before the fire minus the one after.
-> For most indices, burned areas have positive values. `BAI` and `DBSI`
-> rise after a fire, so burned areas have negative values.
+> **Sign.** Severity is the index before the fire minus the one after,
+> and burned areas have positive values. Indices that rise after a fire,
+> such as `BAI` and `MIRBI`, are multiplied by -1 for this.
+
+> **Indicators.** Every index is calculated with `DELTA`. `RBR` and
+> `RDT` are only for the burn ratios: `NBR`, `NBR2`, `NBRSWIR` and
+> `NBRP`. See [which indicator with which
+> index](https://joaogoncalves.cc/severus/articles/methods.html#from-images-to-severity).
 
 ## Your own index
 
@@ -133,8 +138,8 @@ sev_task_check(task("L8OLI"), config)$problems
 #> [1] "L8OLI does not have the bands for NBRE: RE3."
 ```
 
-If your index rises after a fire, multiply it by -1. `RBR` was designed
-for indices from -1 to 1; for others use `DELTA`.
+If your index rises after a fire, multiply it by -1. Your index is
+calculated with `DELTA`: `RBR` and `RDT` were designed for NBR.
 
 The formula is written to the metadata and kept in each job, so changing
 it later does not alter products that are already planned.
