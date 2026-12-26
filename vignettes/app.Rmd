@@ -49,16 +49,22 @@ Choose the project folder, write your Google Cloud project, and connect. **Brows
 
 Choose satellite, index, years and time windows, up to 10 years after the fire.
 
+- **Severity indicators.** Every index is calculated with `DELTA`. `RBR` and `RDT` were designed for NBR, and are only calculated with the burn ratios: NBR, NBR2, NBRSWIR and NBRP. If you choose another index, such as NDVI, a line below the indicators says that it gets `DELTA` only. [How severity is calculated](methods.html#from-images-to-severity) explains why.
 - The box *Which dates do these windows cover?* shows an example.
 - **Count fires and cost** asks Earth Engine for the expected cost.
 - *Divide the work in batches* can stay in Automatic. [Large catalogues and the quota](catalogues.html#batches) compares the options.
+- **Add to jobs** puts them in the list of the Jobs page. Nothing is calculated yet.
 - To follow one fire, click it on the map of the Fires page. It gets a pin, and a yellow box above the map shows its name, date and area, with the button **Follow this fire**. See [Follow a fire over time](follow.html).
+
+![The Plan page with two indices. NBR gets the three indicators; the line below them says that NDVI gets DELTA only.](figures/plan.jpg){width=100%}
 
 ### 4. Jobs
 
 Use **Run**. A bar at the top of every page shows what is happening, and a window says when the work finished. You can close the page, the app and R, and the work goes on.
 
 > **Keep the computer on, awake and connected** until the work finishes.
+
+![The Jobs page while two jobs run. The bar at the top says what is being done, and where: the logo of Earth Engine marks what Google does.](figures/jobs.jpg){width=100%}
 
 - **Long lists** are shown in pages: choose 10, 20, 50, 100 or all rows per page, click the name of a column to change the order, and use the search to find, for example, `failed` or `2018`. **Select all** takes the jobs of all pages, or only those that the search found.
 - **The red buttons remove jobs from the list**, after a question: **Remove from the list** those that are selected, and **Remove all finished** those with the status *Done*. The product files are kept, and stay in the Products page. The messages, the list of fires and the cost are deleted, and a job that is added again is calculated again.
@@ -82,6 +88,24 @@ R does one thing at a time, so the page does not answer while it waits for Googl
 | Red box | Something failed. It says in which step and why, and stays until you close it |
 
 Reading the fires of an asset can take from some seconds to some minutes: they come in parts of 200, and shapes with many points are slower. To make it faster, choose fewer years, a larger *Smallest fire*, or a region in the Setup page. None of this makes products. That only happens with **Run** in the Jobs page and **Start** in the Plan page, which work in the background and show their progress in a bar at the top.
+
+## If Google asks you to sign in again
+
+Google asks for a new login from time to time. When that happens, the app opens this window. Your settings, jobs and files are kept.
+
+![The window that opens when the login has expired, with the button Sign in to Google.](figures/sign-in.jpg){width=100%}
+
+1. Use **Sign in to Google**. A tab opens in your browser.
+2. Choose your Google account and allow access to Earth Engine.
+3. Come back to the app. It connects by itself, and you repeat what you were doing.
+
+If the login does not finish in 5 minutes, or fails, the window says why and has the button **Try again**. If R is on a server, the browser cannot answer it, so the window has the lines to run in R instead: see [Servers, scripts and other ways to log in](servers.html).
+
+| The app says | What to do |
+|---|---|
+| *The Earth Engine login has expired*, or *There is no saved Earth Engine login* | **Sign in to Google**, in the window |
+| *Google paused Earth Engine for the project ... until you confirm again that its use is noncommercial* | Open the address in the message, sign in with the account that owns the Google Cloud project, answer the questions, wait a few minutes and connect again. Projects without a paid plan must do this from time to time; the login is not the problem |
+| *Could not connect to Google with project ...* | Check the Google Cloud project in the Setup page, and that Earth Engine is [enabled for it](setup.html) |
 
 ## See the jobs again after closing the app
 

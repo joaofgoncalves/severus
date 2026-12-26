@@ -1766,6 +1766,7 @@ sev_background_failure <- function(log){
 # computer, a button does it. On a server a code has to be copied to R, so the steps are given.
 sev_app_signin_window <- function(what, config, again = FALSE, mode = sev_login_mode()){
 
+  what <- trimws(sub(SEV_LOGIN_IN_APP, "", what, fixed = TRUE))   # this is the window
   code <- function(x) shiny::tags$pre(class = "log", x)
   file <- file.path(config$projectDir, "severus.yml")
   r    <- c(if(file.exists(file)) sprintf("severus::sev_connect(severus::sev_config_read(\"%s\"))", file) else "severus::sev_connect()",
@@ -1787,7 +1788,7 @@ sev_app_signin_window <- function(what, config, again = FALSE, mode = sev_login_
     title = "Sign in to Google again", shiny::p(what),
     shiny::p("Google asks for a new login from time to time. Your settings, jobs and files are kept."),
     shiny::tags$ol(
-      shiny::tags$li(shiny::strong("Sign in to Google"), ", below, opens a tab in your browser."),
+      shiny::tags$li(shiny::HTML("<strong>Sign in to Google</strong>, below, opens a tab in your browser.")),
       shiny::tags$li("Choose your Google account and allow access to Earth Engine."),
       shiny::tags$li("Come back to this page. It connects by itself, and you can repeat what you were doing.")),
     if(again) shiny::tags$details(shiny::tags$summary("If it does not work, do it in R"), manual),
@@ -1820,7 +1821,7 @@ sev_app_remove_window <- function(id, nDone = 0, all = FALSE){
 
 # Messages without the colours of the terminal, and with the names that the page uses
 sev_app_text <- function(x){
-  x <- gsub("\033\\[[0-9;]*m", "", paste(x, collapse = " "))
+  x <- sev_google_reason(gsub("\033\\[[0-9;]*m", "", paste(x, collapse = " ")))
   x <- gsub("(^|[.] )productVersionFull", "\\1The full version number", x)
   x <- gsub("(^|[.] )productVersion", "\\1The version", x)
   gsub("productVersion", "the version", gsub("productVersionFull", "the full version number", x))

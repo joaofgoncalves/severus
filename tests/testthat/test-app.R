@@ -1074,7 +1074,8 @@ test_that("an expired login opens a window to sign in, and the app connects afte
   fakeLogin$works <- FALSE
   local_mocked_bindings(showModal = function(ui, ...) shown[[length(shown) + 1]] <<- as.character(ui), removeModal = function(...) shown[[length(shown) + 1]] <<- "closed",
                         .package = "shiny")
-  local_mocked_bindings(sev_is_connected = function() FALSE,
+  # A computer with a browser: servers without a screen get the steps for R, tested at the end
+  local_mocked_bindings(sev_is_connected = function() FALSE, sev_login_mode = function() "localhost",
                         sev_ensure_connected = function(...) if(fakeLogin$state == "expired") sev_login_stop(paste("The Earth Engine login has expired.", SEV_LOGIN_IN_APP)),
                         sev_app_signin = function(user, log){
                           if(fakeLogin$works){ fakeLogin$state <- "ok"; return(fake(FALSE, 0L)) }

@@ -7,9 +7,11 @@
 # Jobs only seem to run: no product is made.
 #
 # slow: 1 for the usual times, 0 for no waiting
-# fail: "connect" or "shapes", to see an error there
+# fail: "login", to see the window to sign in to Google (the sign-in then works after 8 seconds);
+#       "connect" or "shapes", to see an error there
+# datasets: burned areas that the project already has, to start in the Plan page
 
-app_demo <- function(port = 4321, slow = 1, fail = "", folder = file.path(tempdir(), "my-project")){
+app_demo <- function(port = 4321, slow = 1, fail = "", folder = file.path(tempdir(), "my-project"), datasets = list()){
 
   pkgload::load_all(quiet = TRUE)
   wait  <- function(seconds) Sys.sleep(seconds * slow)
@@ -61,7 +63,12 @@ app_demo <- function(port = 4321, slow = 1, fail = "", folder = file.path(tempdi
     out
   }
   connect <- function(...){
-    if(!on$connected){ wait(3); stopp("connect", "The Earth Engine login has expired. Close the app, use sev_connect() in R, and open the app again."); on$connected <- TRUE }
+    if(!on$connected){
+      wait(3)
+      stopp("connect", "Could not connect to Google with project 'my-project'. Not signed up for Earth Engine or project is not registered.")
+      if(fail == "login" && !isTRUE(on$signed)) sev_login_stop(paste("The Earth Engine login has expired.", SEV_LOGIN_IN_APP))
+      on$connected <- TRUE
+    }
     invisible(TRUE)
   }
 
@@ -70,6 +77,11 @@ app_demo <- function(port = 4321, slow = 1, fail = "", folder = file.path(tempdi
     sev_is_connected     = function() on$connected,
     sev_ensure_connected = connect,
     sev_connect          = connect,
+    sev_app_signin       = function(user, log){
+      start <- Sys.time()
+      alive <- function() difftime(Sys.time(), start, units = "secs") < 8 * slow
+      list(is_alive = function(){ if(!alive()) on$signed <- TRUE; alive() }, kill = function() NULL, get_exit_status = function() 0L)
+    },
     sev_ee_assets        = function(...){ wait(3); paste0("projects/my-project/assets/", c("annual_fires", "fires_2024", "roads")) },
     sev_ee_asset_sample  = function(...){ wait(3); list(fire_id = sprintf("2015-%04d", 1:100), start_date = as.character(as.Date("2015-01-05") + seq(0, 297, 3)), area_ha = 1:100, cause = "unknown") },
     sev_ee_asset_years   = function(...){ wait(4); total },
@@ -102,6 +114,6 @@ app_demo <- function(port = 4321, slow = 1, fail = "", folder = file.path(tempdi
   for(i in 1:3) sev_recent_add(others[i], Sys.time() - c(40, 6, 1)[i] * 86400)
 
   dir.create(folder, showWarnings = FALSE)
-  config <- sev_config(projectDir = folder, geeProject = "my-project", eecuQuota = 1000, region = c(146, -37.6, 149.6, -35))
+  config <- sev_config(projectDir = folder, geeProject = "my-project", eecuQuota = 1000, region = c(146, -37.6, 149.6, -35), datasets = datasets)
   sev_app(config, port = port, launch.browser = FALSE)
 }

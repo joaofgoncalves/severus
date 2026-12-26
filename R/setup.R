@@ -160,7 +160,7 @@ sev_connect <- function(config = sev_config_get(), drive = config$storage == "dr
       # rgee hides the reason when Earth Engine refuses the connection
       why <- if(!account) tryCatch({ ee$Initialize(project = config$geeProject); NULL }, error = function(e2) conditionMessage(e2))
       stop("Could not connect to Google", if(!is.null(config$geeProject)) paste0(" with project '", config$geeProject, "'"),
-           ". ", sub("\\s*Run `reticulate.*$", "", sub("^[A-Za-z._]*EEException: ", "", (why %||% conditionMessage(e))[1])), call. = FALSE)
+           ". ", sev_google_reason((why %||% conditionMessage(e))[1]), call. = FALSE)
     })
 
   if(!quiet){
@@ -177,6 +177,25 @@ sev_connect <- function(config = sev_config_get(), drive = config$storage == "dr
 ## ----------------------------------------------------------------------------------- ##
 ## INTERNAL HELPERS ----
 ## ----------------------------------------------------------------------------------- ##
+
+
+# The reason that Earth Engine gives for a refusal, without the names of Python and the advice
+# of reticulate. What Google asks the person to do is said in order.
+sev_google_reason <- function(text){
+
+  text <- sub("\\s*Run \\S*reticulate::py_last_error.*$", "", sub("^[A-Za-z._]*EEException: ", "", text))
+
+  # Projects without a paid plan confirm from time to time that their use is noncommercial
+  if(grepl("noncommercial Earth Engine access has expired", text)){
+    project <- sub("^.*Project (\\S+) noncommercial.*$", "\\1", text)
+    text <- paste0("Google paused Earth Engine for the project ", project, " until you confirm again that its use is noncommercial. ",
+                   "(1) Open https://console.cloud.google.com/earth-engine/configuration/register?project=", project,
+                   " and sign in with the Google account that owns the project. ",
+                   "(2) Answer the questions and confirm. (3) Wait a few minutes and connect again. ",
+                   "Your settings, jobs, files and login are not affected.")
+  }
+  return(text)
+}
 
 
 sev_has_package <- function(x) requireNamespace(x, quietly = TRUE)

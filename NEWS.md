@@ -28,6 +28,11 @@ In the app:
   has the button **Sign in to Google**, which opens the browser; the app connects by itself afterwards.
   Before, the message only said to close the app and use `sev_connect()`. Where R is on a server, the
   window gives the exact lines to run in R. Messages in R also say what to do, in order.
+* When Google pauses Earth Engine for a project until its noncommercial use is confirmed again, the message
+  says so in plain words, with the address to open and the steps, in R and in the app.
+* The guide of the app has pictures of the Plan page, of the Jobs page while jobs run, and of the window to
+  sign in, and a table with what to do when the connection fails. `dev/app-pictures.R` makes them from the
+  demo of the app.
 
 * **Use a file**, in the region of the Setup page, reads a file with any shapes, such as a country, a park
   or a study area, and sets the region to the box around them. The file is only read: it is not copied to
