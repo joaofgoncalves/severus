@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">severus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,7 +57,7 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="severus-development-version">severus (development version)<a class="anchor" aria-label="anchor" href="#severus-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="1.2.0" id="severus-120">severus 1.2.0<a class="anchor" aria-label="anchor" href="#severus-120"></a></h2>
 <p>Spectral indices and severity indicators, after an assessment of the 17 indices against the three indicators with fires of five satellites (<code>dev/indicator-rules.md</code>):</p>
 <ul><li>
 <strong><code>RBR</code> and <code>RDT</code> are only calculated with the burn ratios</strong>: <code>NBR</code>, <code>NBR2</code>, <code>NBRSWIR</code> and <code>NBRP</code>. Both were designed for NBR. With other indices they changed sign (<code>RBR</code> of MIRBI), were unstable or only repeated <code>DELTA</code>. Every index is still calculated with <code>DELTA</code>. A task with another pair stops with one sentence that says what to use; <code>sev_config(anyIndicator = TRUE)</code> accepts every pair. The new <code><a href="../reference/sev_indicator_check.html">sev_indicator_check()</a></code> answers for any pair. In the app, indices that are not burn ratios get <code>DELTA</code>, and one line below the indicators says so.</li>
