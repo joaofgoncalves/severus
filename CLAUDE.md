@@ -14,7 +14,7 @@ Any catalogue of timestamped burned areas can be used. Products are multi-sensor
 
 The delta follows the homologous year approach: the pre-fire period is the same period of the year as the post-fire one, in a year before the fire, to avoid phenological/seasonal deviations. The baseline always stays before the fire.
 
-Version 1.1.0 is complete. `ROADMAP.md` has its state, known limits and possible next steps, and `dev/roadmap-1.0.md` the finished plan with its decisions. **No next step is approved yet: agree on it with the user first, and on a design note before any change of the core calculation or of the job engine.**
+Version 1.2.0 is complete. `ROADMAP.md` has its state, known limits and possible next steps, and `dev/roadmap-1.0.md` the finished plan with its decisions. **No next step is approved yet: agree on it with the user first, and on a design note before any change of the core calculation or of the job engine.**
 
 ## Working rules
 

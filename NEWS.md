@@ -1,4 +1,4 @@
-# severus (development version)
+# severus 1.2.0
 
 Spectral indices and severity indicators, after an assessment of the 17 indices against the three
 indicators with fires of five satellites (`dev/indicator-rules.md`):
